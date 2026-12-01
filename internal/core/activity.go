@@ -27,10 +27,16 @@ func (s *Service) Activity(ctx context.Context, since int64, limit int) (*Activi
 	if limit > 1000 {
 		limit = 1000
 	}
-	rows, err := s.Store.ListAudit(ctx, since, limit)
+	// ListAudit returns ascending rows; fetch the window, reverse to newest
+	// first, then apply the caller's limit. Passing limit into the SQL query
+	// would return the *oldest* N and make ?limit=N misleading.
+	rows, err := s.Store.ListAudit(ctx, since, 10000)
 	if err != nil {
 		return nil, err
 	}
 	slices.Reverse(rows)
+	if len(rows) > limit {
+		rows = rows[:limit]
+	}
 	return &ActivityResult{Items: rows}, nil
 }
