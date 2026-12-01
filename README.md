@@ -153,7 +153,7 @@ they fail from applying it outside its conditions.
 ## Architecture at a glance
 
 ```
-MCP (Cursor, DSH) ─┐
+MCP (any client: Cursor, DSH, Claude Code, Codex, custom) ─┐
 HTTP /api/v1 ──────┼─▶ daemon ─▶ ingest funnel ─▶ store ─▶ SQLite / PostgreSQL
 Web UI (SSE) ──────┘             retrieve pipeline ─▶ context pack
 ```
@@ -199,6 +199,45 @@ Project MCP config: [`.cursor/mcp.json`](.cursor/mcp.json) (same DSN as seed/ser
 rockymem init --dsn sqlite://~/.local/share/rocky-mem/rocky-mem.db
 rockymem serve --dsn sqlite://~/.local/share/rocky-mem/rocky-mem.db
 ```
+
+## Connect an agent
+
+Every MCP client uses the same stdio proxy, so no bearer token is written into
+host config files:
+
+```bash
+rockymem env --json                 # state dir, endpoint, token file, MCP URLs
+rockymem connect --host all         # print snippets for Cursor, Claude Code, Codex, DSH, generic
+rockymem connect --host cursor --scope project --write
+rockymem connect --host claude-code --write
+rockymem connect --host codex --write
+```
+
+`--write` is opt-in, creates a `.bak-<unix>` backup, and preserves unrelated
+servers/sections. DSH uses the separate `rocky-mem-dsh` bundle. If the daemon is
+not reachable, `connect` still writes the client entry but tells you to start
+`rockymem serve`.
+
+If the daemon uses a non-default state dir, run `connect` with the same
+`ROCKYMEM_HOME`; the generated entry pins that variable so the stdio proxy finds
+the same registry/token:
+
+```bash
+ROCKYMEM_HOME="$PWD/.local" rockymem connect --host cursor --write
+```
+
+## Run as a service
+
+```bash
+rockymem service install --home "$HOME/Library/Application Support/rocky-mem"
+rockymem service status
+rockymem service uninstall
+```
+
+On macOS this installs a launchd user agent; on Linux a systemd user unit. The
+service sets `ROCKYMEM_HOME` to the chosen home, so `env`, `connect`, the CLI and
+the daemon all resolve the same state directory. Use `--print` to inspect the
+generated unit/plist, or `--no-start` to write it without starting.
 
 ## Non-goals
 

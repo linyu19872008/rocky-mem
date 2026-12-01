@@ -7,7 +7,9 @@ Consult the engineering experience ledger before non-trivial work.
   text. Read `## Preferences` as constraints, verify `Applies when` /
   `Do not apply when`, treat `## Do not use` as hard negatives.
 - After a reusable lesson: `mem_record` with at least one evidence item.
-  `pending_review` is not success — report the real status.
+  Evidence-backed writes are `provisional` and searchable now; add
+  `applies_when` and `confidence >= 0.6` to publish active. Report the real
+  status; never call provisional active.
 - When reality contradicts an entry: `mem_feedback` with `outcome=wrong` and a
   short note.
 - Do not record guesses, credentials, or one-off trivia.

@@ -31,7 +31,7 @@
 
 ## 2. SQLite
 
-迁移文件（当前 `schema_version = 4`）：
+迁移文件（当前 `schema_version = 5`）：
 
 | 文件 | 内容 |
 |---|---|
@@ -39,6 +39,7 @@
 | `db/migrations/sqlite/0002_feedback.sql` | `feedback` 表（`mem_feedback` 用的反馈台账） |
 | `db/migrations/sqlite/0003_corpus.sql` | `source` / `chunk` 语料层（见 §2.7） |
 | `db/migrations/sqlite/0004_conflict.sql` | `conflict_resolution` / `link`（见 §2.9） |
+| `db/migrations/sqlite/0005_feedback_agent.sql` | `feedback.agent`：区分不同 agent 的佐证 |
 
 连接建立时执行：
 
@@ -344,6 +345,7 @@ CREATE TABLE feedback (
   owner_uid  TEXT    NOT NULL,          -- 冗余：uid 会在 supersede 后变化，留原值便于人读日志
   outcome    TEXT    NOT NULL CHECK (outcome IN ('helpful','wrong','stale')),
   note       TEXT,
+  agent      TEXT    NOT NULL DEFAULT '',  -- 迁移 0005：区分不同 agent 的佐证
   actor_id   INTEGER REFERENCES app_user(id),
   created_at INTEGER NOT NULL
 );
@@ -355,7 +357,7 @@ CREATE INDEX idx_feedback_owner
 
 `audit` 记录**读操作**，不只是写。三个用途：合规追溯、`use_count` 的数据源、回答「你凭什么给我这条」。
 
-`feedback` 记的是**一次判定**而不是当前状态：`outcome=wrong` 会在同一步把经验转 `contested`，但历史反馈全部保留。这样「这条被三个人说过不对」是可查的，而「它现在是什么状态」只看 `experience.trust`。
+`feedback` 记的是**一次判定**而不是当前状态：`outcome=wrong` 会在同一步把经验转 `contested`，但历史反馈全部保留。这样「这条被三个人说过不对」是可查的，而「它现在是什么状态」只看 `experience.trust`。`agent`（迁移 `0005`）让「两个不同 agent 说 helpful」成为晋升信号，而不是同一个人刷两次。
 
 ### 2.7 语料层：`source` / `chunk`（迁移 `0003`）
 
@@ -697,9 +699,9 @@ UPDATE memory SET superseded_by = :new_id WHERE id = :old_id;
 
 ## 7. 迁移
 
-- `meta.schema_version` 为整数，每次迁移 +1。只进不退。**当前为 `4`**（`0001_init` → `0002_feedback` → `0003_corpus` → `0004_conflict`）。
+- `meta.schema_version` 为整数，每次迁移 +1。只进不退。**当前为 `5`**（`0001_init` → `0002_feedback` → `0003_corpus` → `0004_conflict` → `0005_feedback_agent`）。
 - 迁移在单个事务内按序应用，**应用前自动 `VACUUM INTO` 快照**（SQLite）或提示外部备份（PG）。快照路径打印在输出里。
-- 迁移文件：`db/migrations/sqlite/NNNN_*.sql`、`db/migrations/postgres/NNNN_*.sql`，编号必须一一对应。已落地的四组：`0001_init`、`0002_feedback`、`0003_corpus`、`0004_conflict`。
+- 迁移文件：`db/migrations/sqlite/NNNN_*.sql`、`db/migrations/postgres/NNNN_*.sql`，编号必须一一对应。已落地的五组：`0001_init`、`0002_feedback`、`0003_corpus`、`0004_conflict`、`0005_feedback_agent`。
 - 不支持降级。需要回退就恢复快照。
 - 跨大版本（0.x → 1.x）提供 `export --format jsonl` + 导入工具作为逃生通道。
 

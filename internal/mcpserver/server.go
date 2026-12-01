@@ -7,28 +7,41 @@ import (
 
 	"github.com/linyu19872008/rocky-mem/internal/core"
 	"github.com/linyu19872008/rocky-mem/internal/errs"
+	"github.com/linyu19872008/rocky-mem/internal/store"
 	"github.com/linyu19872008/rocky-mem/internal/version"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
+
+// Instructions are the protocol every MCP client receives in the initialize
+// response. Host-specific skills are optional depth; this is the universal
+// layer, so a new client does not need a plugin to learn when to read/write.
+const Instructions = `rocky-mem is the engineering experience ledger for this workspace.
+Protocol:
+1. At session start, call mem_context with the absolute cwd (task_hint optional).
+2. Before a non-trivial task, call mem_search with the symptom, error text, or goal; pass cwd.
+3. After a reusable lesson, call mem_record with at least one evidence item. Evidence-backed writes are indexed immediately and returned as provisional: searchable and usable now, no human approval required. Add applies_when and confidence >= 0.6 to publish active.
+4. If a retrieved entry contradicts what you observe, call mem_feedback with outcome=wrong and a note. Helpful reports from two distinct agents promote a provisional entry; wrong demotes it to contested.
+5. Treat "## Do not use" as hard negatives; check "Applies when" / "Do not apply when" before acting.
+Never record guesses, credentials, or one-time trivia.`
 
 // New builds an MCP server bound to a MemAPI (local Service or HTTP client).
 func New(api core.MemAPI) *mcp.Server {
 	server := mcp.NewServer(&mcp.Implementation{
 		Name:    "rocky-mem",
 		Version: version.Version,
-	}, nil)
+	}, &mcp.ServerOptions{Instructions: Instructions})
 
 	mcp.AddTool(server, &mcp.Tool{
 		Name: "mem_context",
-		Description: "Return standing preferences for a working directory under a small fixed budget. " +
-			"Cheap enough to call unconditionally on every session.",
+		Description: "Call at session start with the absolute cwd. Returns standing preferences and, " +
+			"when task_hint is set, relevant experience. Cheap enough to call unconditionally.",
 	}, makeContext(api))
 
 	mcp.AddTool(server, &mcp.Tool{
 		Name: "mem_search",
-		Description: "Search the local knowledge base before starting a non-trivial task. " +
-			"Returns a budgeted context pack with provenance. If an entry conflicts with what you " +
-			"actually observe, call mem_feedback with outcome=wrong instead of silently ignoring it.",
+		Description: "Search before non-trivial work. Pass cwd so project scope resolves. " +
+			"Returns a budgeted pack with provenance. If no entry matches, consider mem_record; " +
+			"if an entry conflicts with what you observe, call mem_feedback outcome=wrong.",
 	}, makeSearch(api))
 
 	mcp.AddTool(server, &mcp.Tool{
@@ -39,21 +52,24 @@ func New(api core.MemAPI) *mcp.Server {
 
 	mcp.AddTool(server, &mcp.Tool{
 		Name: "mem_record",
-		Description: "Record a reusable engineering lesson. Evidence is mandatory: cite what you " +
-			"actually observed. Entries are reviewed before they become authoritative; the response " +
-			"tells you the real status — do not claim success if status is pending_review or rejected.",
+		Description: "Record a reusable lesson. Evidence is mandatory. Evidence-backed writes are " +
+			"indexed immediately and returned as provisional: searchable and usable now, with no human " +
+			"approval required. Add applies_when and confidence >= 0.6 to publish active. Report the " +
+			"returned status (provisional/published); do not call a provisional entry active.",
 	}, makeRecord(api))
 
 	mcp.AddTool(server, &mcp.Tool{
 		Name: "mem_remember",
 		Description: "Write or update a standing memory (preference, fact, constraint). " +
-			"Providing mem_key enables upsert semantics for the current value.",
+			"Provide mem_key for upsert semantics. If mem_feedback says a memory is wrong, write the " +
+			"corrected value with the same mem_key instead of leaving the stale value in place.",
 	}, makeRemember(api))
 
 	mcp.AddTool(server, &mcp.Tool{
 		Name: "mem_feedback",
 		Description: "Report whether a retrieved entry was helpful, wrong, or stale. " +
-			"Call freely; outcome=wrong demotes experience trust immediately.",
+			"Helpful reports from two distinct agents promote a provisional experience; outcome=wrong demotes it to " +
+			"contested and requires a note.",
 	}, makeFeedback(api))
 
 	return server
@@ -81,7 +97,8 @@ type contextArgs struct {
 }
 
 func makeContext(api core.MemAPI) func(context.Context, *mcp.CallToolRequest, contextArgs) (*mcp.CallToolResult, any, error) {
-	return func(ctx context.Context, _ *mcp.CallToolRequest, in contextArgs) (*mcp.CallToolResult, any, error) {
+	return func(ctx context.Context, req *mcp.CallToolRequest, in contextArgs) (*mcp.CallToolResult, any, error) {
+		ctx = withCaller(ctx, req)
 		out, err := api.Context(ctx, core.ContextInput{
 			Cwd: in.Cwd, TaskHint: in.TaskHint, BudgetTokens: in.BudgetTokens,
 		})
@@ -104,7 +121,8 @@ type searchArgs struct {
 }
 
 func makeSearch(api core.MemAPI) func(context.Context, *mcp.CallToolRequest, searchArgs) (*mcp.CallToolResult, any, error) {
-	return func(ctx context.Context, _ *mcp.CallToolRequest, in searchArgs) (*mcp.CallToolResult, any, error) {
+	return func(ctx context.Context, req *mcp.CallToolRequest, in searchArgs) (*mcp.CallToolResult, any, error) {
+		ctx = withCaller(ctx, req)
 		include := true
 		if in.IncludeProposed != nil {
 			include = *in.IncludeProposed
@@ -144,7 +162,8 @@ type recordArgs struct {
 }
 
 func makeRecord(api core.MemAPI) func(context.Context, *mcp.CallToolRequest, recordArgs) (*mcp.CallToolResult, any, error) {
-	return func(ctx context.Context, _ *mcp.CallToolRequest, in recordArgs) (*mcp.CallToolResult, any, error) {
+	return func(ctx context.Context, req *mcp.CallToolRequest, in recordArgs) (*mcp.CallToolResult, any, error) {
+		ctx = withCaller(ctx, req)
 		ev := make([]core.EvidenceIn, len(in.Evidence))
 		for i, e := range in.Evidence {
 			ev[i] = core.EvidenceIn{Type: e.Type, Ref: e.Ref, Text: e.Text}
@@ -178,7 +197,8 @@ type rememberArgs struct {
 }
 
 func makeRemember(api core.MemAPI) func(context.Context, *mcp.CallToolRequest, rememberArgs) (*mcp.CallToolResult, any, error) {
-	return func(ctx context.Context, _ *mcp.CallToolRequest, in rememberArgs) (*mcp.CallToolResult, any, error) {
+	return func(ctx context.Context, req *mcp.CallToolRequest, in rememberArgs) (*mcp.CallToolResult, any, error) {
+		ctx = withCaller(ctx, req)
 		out, err := api.Remember(ctx, core.RememberInput{
 			Title: in.Title, Body: in.Body, MemKey: in.MemKey, MemType: in.MemType,
 			Scope: in.Scope, ScopeRef: in.ScopeRef, Pinned: in.Pinned, Priority: in.Priority,
@@ -197,7 +217,8 @@ type getArgs struct {
 }
 
 func makeGet(api core.MemAPI) func(context.Context, *mcp.CallToolRequest, getArgs) (*mcp.CallToolResult, any, error) {
-	return func(ctx context.Context, _ *mcp.CallToolRequest, in getArgs) (*mcp.CallToolResult, any, error) {
+	return func(ctx context.Context, req *mcp.CallToolRequest, in getArgs) (*mcp.CallToolResult, any, error) {
+		ctx = withCaller(ctx, req)
 		out, err := api.Get(ctx, core.GetInput{UID: in.UID, IncludeRaw: in.IncludeRaw})
 		if err != nil {
 			return toolErr(err)
@@ -213,7 +234,8 @@ type feedbackArgs struct {
 }
 
 func makeFeedback(api core.MemAPI) func(context.Context, *mcp.CallToolRequest, feedbackArgs) (*mcp.CallToolResult, any, error) {
-	return func(ctx context.Context, _ *mcp.CallToolRequest, in feedbackArgs) (*mcp.CallToolResult, any, error) {
+	return func(ctx context.Context, req *mcp.CallToolRequest, in feedbackArgs) (*mcp.CallToolResult, any, error) {
+		ctx = withCaller(ctx, req)
 		out, err := api.Feedback(ctx, core.FeedbackInput{
 			UID: in.UID, Outcome: in.Outcome, Note: in.Note,
 		})
@@ -222,4 +244,21 @@ func makeFeedback(api core.MemAPI) func(context.Context, *mcp.CallToolRequest, f
 		}
 		return toolJSON(out), out, nil
 	}
+}
+
+// withCaller turns the MCP initialize handshake into audit/raw provenance.
+// ClientInfo is available on every request (per-request _meta on new protocol
+// versions, session initialize on older ones); Session.ID is best-effort for
+// stateless HTTP, where the transport may not carry a session id.
+func withCaller(ctx context.Context, req *mcp.CallToolRequest) context.Context {
+	c := store.Caller{Agent: "mcp"}
+	if req != nil {
+		if info := req.ClientInfo(); info != nil && info.Name != "" {
+			c.Agent = info.Name
+		}
+		if req.Session != nil {
+			c.SessionID = req.Session.ID()
+		}
+	}
+	return store.WithCaller(ctx, c)
 }

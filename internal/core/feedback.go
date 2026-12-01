@@ -65,9 +65,10 @@ func (s *Service) feedbackExperience(ctx context.Context, uid, outcome, note str
 
 	var result *FeedbackResult
 	err = s.Store.WithTx(ctx, func(st store.Store) error {
+		caller := store.CallerFrom(ctx)
 		_, err := st.InsertFeedback(ctx, store.Feedback{
 			OwnerType: "experience", OwnerID: e.ID, OwnerUID: e.UID,
-			Outcome: outcome, Note: note, ActorID: &actor,
+			Outcome: outcome, Note: note, Agent: caller.Agent, ActorID: &actor,
 		})
 		if err != nil {
 			return err
@@ -81,6 +82,23 @@ func (s *Service) feedbackExperience(ctx context.Context, uid, outcome, note str
 				return err
 			}
 			effect = "bumped use_count"
+			// Provisional entries earn authority from use, not from a human
+			// rubber stamp. Two distinct agents are enough to promote; one
+			// agent repeating itself is not corroboration.
+			if e.Trust == "proposed" {
+				since := time.Now().Add(-90 * 24 * time.Hour).Unix()
+				if n, err := st.CountDistinctFeedbackAgents(ctx, "experience", e.ID, "helpful", since); err == nil && n >= 2 {
+					if err := st.UpdateExperienceTrust(ctx, e.ID, "active"); err != nil {
+						return err
+					}
+					trust = "active"
+					effect = "promoted to active after helpful feedback from 2 distinct agents"
+					_ = st.WriteSearchDoc(ctx, store.SearchDoc{
+						Kind: "experience", OwnerID: e.ID, Lang: e.Lang,
+						Title: e.Title, Body: experienceSearchBody(*e),
+					})
+				}
+			}
 			updated, _ := st.GetExperience(ctx, e.ID)
 			use := e.UseCount + 1
 			if updated != nil {
@@ -166,9 +184,10 @@ func (s *Service) feedbackMemory(ctx context.Context, uid, outcome, note string,
 
 	var result *FeedbackResult
 	err = s.Store.WithTx(ctx, func(st store.Store) error {
+		caller := store.CallerFrom(ctx)
 		_, err := st.InsertFeedback(ctx, store.Feedback{
 			OwnerType: "memory", OwnerID: m.ID, OwnerUID: m.UID,
-			Outcome: outcome, Note: note, ActorID: &actor,
+			Outcome: outcome, Note: note, Agent: caller.Agent, ActorID: &actor,
 		})
 		if err != nil {
 			return err
@@ -182,7 +201,7 @@ func (s *Service) feedbackMemory(ctx context.Context, uid, outcome, note string,
 			use++
 			effect = "bumped use_count"
 		} else if outcome == "wrong" {
-			effect = "noted; memory stays active until a human edits or archives it"
+			effect = "noted; write the corrected value with mem_remember using the same mem_key (a human can still archive it)"
 		} else {
 			effect = "stale flag recorded on memory"
 		}

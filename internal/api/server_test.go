@@ -118,6 +118,12 @@ func TestCookieAuthAndWebSession(t *testing.T) {
 	if session != token {
 		t.Fatalf("cookie=%q want %q", session, token)
 	}
+	reqA := httptest.NewRequest(http.MethodGet, "/activity", nil)
+	rrA := httptest.NewRecorder()
+	h.ServeHTTP(rrA, reqA)
+	if rrA.Code != http.StatusOK {
+		t.Fatalf("activity page %d", rrA.Code)
+	}
 	body := rr.Body.String()
 	if strings.Contains(body, "const TOKEN") || strings.Contains(body, token) {
 		snip := body
@@ -254,6 +260,9 @@ func TestMCPStreamableHTTPHandshake(t *testing.T) {
 	if !strings.Contains(string(raw), `"serverInfo"`) || !strings.Contains(string(raw), "rocky-mem") {
 		t.Fatalf("unexpected initialize body: %s", raw)
 	}
+	if !strings.Contains(string(raw), `"instructions"`) || !strings.Contains(string(raw), "provisional") {
+		t.Fatalf("initialize must carry the agent protocol instructions: %s", raw)
+	}
 
 	// Stateless mode: GET is not a stream.
 	req, _ = http.NewRequest(http.MethodGet, ts.URL+"/mcp", nil)
@@ -282,5 +291,65 @@ func TestContractDocListsEveryFeature(t *testing.T) {
 	}
 	if !strings.Contains(text, "contract") {
 		t.Error("docs/contract.md must explain the contract field")
+	}
+}
+
+func TestActivityEndpointExposesCaller(t *testing.T) {
+	dir := t.TempDir()
+	st, err := sqlite.Open(filepath.Join(dir, "a.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close()
+	if _, err := st.EnsureLocalUser(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	h := (&api.Server{Svc: core.NewService(st), Token: "t"}).Handler()
+	ts := httptest.NewServer(h)
+	defer ts.Close()
+
+	body := strings.NewReader(`{"title":"pref","body":"dark mode","mem_key":"theme","scope":"global","mem_type":"pref"}`)
+	req, _ := http.NewRequest(http.MethodPost, ts.URL+"/api/v1/remember", body)
+	req.Header.Set("Authorization", "Bearer t")
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("X-Rocky-Agent", "pytest-agent")
+	req.Header.Set("X-Rocky-Session", "session-42")
+	res, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer res.Body.Close()
+	if res.StatusCode != http.StatusOK {
+		t.Fatalf("remember status %d", res.StatusCode)
+	}
+
+	req2, _ := http.NewRequest(http.MethodGet, ts.URL+"/api/v1/activity?since=0", nil)
+	req2.Header.Set("Authorization", "Bearer t")
+	res2, err := http.DefaultClient.Do(req2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer res2.Body.Close()
+	if res2.StatusCode != http.StatusOK {
+		t.Fatalf("activity status %d", res2.StatusCode)
+	}
+	var out struct {
+		Items []struct {
+			Agent     string `json:"agent"`
+			SessionID string `json:"session_id"`
+			Action    string `json:"action"`
+		} `json:"items"`
+	}
+	if err := json.NewDecoder(res2.Body).Decode(&out); err != nil {
+		t.Fatal(err)
+	}
+	found := false
+	for _, item := range out.Items {
+		if item.Agent == "pytest-agent" && item.SessionID == "session-42" && item.Action == "write" {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatalf("activity missing caller provenance: %+v", out.Items)
 	}
 }

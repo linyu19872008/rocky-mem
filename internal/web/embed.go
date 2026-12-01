@@ -55,10 +55,15 @@ func Mount(mux *http.ServeMux, token string) {
 	}
 
 	mux.HandleFunc("GET /{$}", spa)
+	mux.HandleFunc("GET /library", spa)
+	mux.HandleFunc("GET /remember", spa)
+	mux.HandleFunc("GET /record", spa)
 	mux.HandleFunc("GET /review", spa)
 	mux.HandleFunc("GET /entry", spa)
 	mux.HandleFunc("GET /settings", spa)
 	mux.HandleFunc("GET /overview", spa)
+	mux.HandleFunc("GET /activity", spa)
+	mux.HandleFunc("GET /gaps", spa)
 	mux.HandleFunc("GET /ingest", spa)
 }
 

@@ -2,7 +2,7 @@
 name: rocky-mem
 description: Consult and maintain rocky-mem, the engineering experience ledger — standing preferences, provenance-backed lessons, and the conditions where those lessons stop applying. Use before non-trivial debugging, design, or ops work, and after learning a reusable lesson.
 version: 0.1.0
-requires-contract: 1
+requires-contract: 2
 ---
 
 # rocky-mem
@@ -69,12 +69,15 @@ See `references/pack.md` for the full reading rules.
 Record only when the lesson is reusable by someone else in this project. One
 entry per lesson. Evidence is mandatory.
 
-Auto-publish requires **all** of: evidence that resolves, non-empty
-`applies_when`, `confidence >= 0.6`, no conflict with an existing entry, and
-`sensitivity <= 2`. Otherwise you get `pending_review`.
+Evidence-backed writes are indexed immediately. Publishing as `active` requires
+**all** of: evidence that resolves, non-empty `applies_when`, `confidence >= 0.6`,
+no conflict with an existing entry, and `sensitivity <= 2`. Otherwise you get
+`provisional`: **searchable and usable now, with no human approval required**.
+Helpful feedback from two distinct agents promotes a provisional entry to active.
 
-`pending_review` is **not** success. Say so plainly: "recorded as pending
-review" — never "saved" or "remembered".
+Report the real status: "recorded provisionally, searchable now" — never call a
+provisional entry `active`. `pending_review` is reserved for sensitive or
+evidence-exception cases.
 
 See `references/record.md` for field-by-field guidance and the anti-patterns
 that get entries rejected.
@@ -83,7 +86,7 @@ that get entries rejected.
 
 | Outcome | Effect |
 |---|---|
-| `helpful` | use count += 1, last-used timestamp |
+| `helpful` | use count += 1, last-used timestamp; two distinct agents promote a provisional entry |
 | `wrong` | trust `active → contested`, note stored, ranking demoted immediately |
 | `stale` | flag; three independent reports in 90 days moves it to `stale` |
 
@@ -93,7 +96,8 @@ exactly the signal that `invalid_when` needs writing.
 
 ## Rules that matter
 
-1. **Never claim success on `pending_review` or `rejected`.**
+1. **Never call a `provisional` entry `active`; never claim success on
+   `pending_review` or `rejected`.**
 2. **Never silently discard a contradiction.** Either the entry is wrong, or
    your situation is outside its `applies_when` — both are worth a feedback.
 3. **Do not paste logs wholesale.** `symptom` is the signature, not the transcript.

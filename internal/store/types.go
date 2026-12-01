@@ -247,6 +247,7 @@ type Store interface {
 
 	InsertFeedback(ctx context.Context, f Feedback) (Feedback, error)
 	CountFeedback(ctx context.Context, ownerType string, ownerID int64, outcome string, sinceUnix int64) (int, error)
+	CountDistinctFeedbackAgents(ctx context.Context, ownerType string, ownerID int64, outcome string, sinceUnix int64) (int, error)
 
 	// Conflict adjudication and cross-entity relations.
 	UpdateExperienceConditions(ctx context.Context, id int64, appliesWhen, invalidWhen string) error
@@ -293,13 +294,15 @@ type Store interface {
 
 // AuditRow is one audit trail entry.
 type AuditRow struct {
-	ID         int64
-	TS         int64
-	Action     string
-	TargetType string
-	TargetID   *int64
-	TargetUID  string
-	Detail     string
+	ID         int64  `json:"id"`
+	TS         int64  `json:"ts"`
+	Agent      string `json:"agent,omitempty"`
+	SessionID  string `json:"session_id,omitempty"`
+	Action     string `json:"action"`
+	TargetType string `json:"target_type,omitempty"`
+	TargetID   *int64 `json:"target_id,omitempty"`
+	TargetUID  string `json:"target_uid,omitempty"`
+	Detail     string `json:"detail,omitempty"`
 }
 
 // PurgeFilter selects rows to delete.
@@ -325,6 +328,7 @@ type Feedback struct {
 	OwnerUID  string
 	Outcome   string // helpful | wrong | stale
 	Note      string
+	Agent     string
 	ActorID   *int64
 	CreatedAt int64
 }

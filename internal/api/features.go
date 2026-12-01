@@ -2,7 +2,9 @@ package api
 
 // ContractVersion is the client-facing contract generation. Additive changes
 // keep it; removing or reshaping a tool, endpoint, field, or error code bumps it.
-const ContractVersion = 1
+// v2 changes the default mem_record outcome: evidence-backed writes are
+// provisional and searchable immediately instead of waiting for review.
+const ContractVersion = 2
 
 // Features is the single list every client-facing capability is drawn from.
 // `GET /api/v1/doctor` publishes it verbatim, and docs/contract.md must mention
@@ -20,6 +22,8 @@ var Features = []string{
 	"feedback",         // POST /api/v1/feedback
 	"browse",           // POST /api/v1/browse
 	"review",           // POST /api/v1/review/*
+	"activity",         // GET /api/v1/activity
+	"gaps",             // GET /api/v1/gaps
 	"corpus",           // source/chunk storage and the Background section
 	"conflict.resolve", // PUT /api/v1/review/resolve
 

@@ -6,7 +6,7 @@ import { ThemeToggle } from "./ThemeToggle";
 import { Button } from "./Button";
 import "./ui.css";
 
-const APP_VERSION = "0.1.2";
+const APP_VERSION = "0.3.0";
 
 export function AppShell() {
   const { pathname } = useLocation();
@@ -94,6 +94,12 @@ export function AppShell() {
           <div className="nav-group-label">
             <FormattedMessage id="nav.group.system" />
           </div>
+          <NavLink to="/activity" onClick={closeNav}>
+            <FormattedMessage id="nav.activity" />
+          </NavLink>
+          <NavLink to="/gaps" onClick={closeNav}>
+            <FormattedMessage id="nav.gaps" />
+          </NavLink>
           <NavLink to="/overview" onClick={closeNav}>
             <FormattedMessage id="nav.overview" />
           </NavLink>

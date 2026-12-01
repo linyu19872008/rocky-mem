@@ -42,7 +42,9 @@ type RecordResult struct {
 	Rev            int            `json:"rev"`
 	Status         string         `json:"status"`
 	Trust          string         `json:"trust"`
+	Searchable     bool           `json:"searchable"`
 	ReviewRequired bool           `json:"review_required"`
+	Promotion      string         `json:"promotion,omitempty"`
 	Conflict       map[string]any `json:"conflict,omitempty"`
 	Warnings       []string       `json:"warnings,omitempty"`
 	Reason         string         `json:"reason,omitempty"`
@@ -60,7 +62,7 @@ func (s *Service) Record(ctx context.Context, in RecordInput) (*RecordResult, er
 		in.Outcome = "unknown"
 	}
 	if in.Confidence == 0 {
-		in.Confidence = 0.5
+		in.Confidence = inferConfidence(in)
 	}
 	if in.Lang == "" {
 		in.Lang = "und"
@@ -90,7 +92,7 @@ func (s *Service) Record(ctx context.Context, in RecordInput) (*RecordResult, er
 		} else if dup != nil {
 			result = &RecordResult{
 				UID: dup.UID, Rev: dup.Rev, Status: "unchanged", Trust: dup.Trust,
-				ReviewRequired: dup.Trust == "proposed",
+				Searchable: true, ReviewRequired: false,
 			}
 			return nil
 		}
@@ -224,9 +226,53 @@ func (s *Service) Record(ctx context.Context, in RecordInput) (*RecordResult, er
 
 		result = &RecordResult{
 			UID: e.UID, Rev: e.Rev, Status: status, Trust: trust,
-			ReviewRequired: review, Conflict: conflict, Warnings: warnings, Reason: reason,
+			Searchable: true, ReviewRequired: review, Promotion: promotionHint(trust),
+			Conflict: conflict, Warnings: warnings, Reason: reason,
 		}
 		return nil
 	})
 	return result, err
+}
+
+// inferConfidence derives a starting confidence from the evidence the caller
+// actually supplied. Replacing the old 0.5 default removes the trap where an
+// omitted scalar silently pushed every evidence-backed write into review.
+func inferConfidence(in RecordInput) float64 {
+	strong := false
+	for _, ev := range in.Evidence {
+		switch ev.Type {
+		case "commit", "path", "url":
+			strong = true
+		}
+	}
+	switch in.Outcome {
+	case "success":
+		if strong {
+			return 0.7
+		}
+		return 0.65
+	case "failed":
+		if strong {
+			return 0.65
+		}
+		return 0.6
+	default:
+		if strong {
+			return 0.6
+		}
+		return 0.55
+	}
+}
+
+// promotionHint tells the caller what would make a provisional entry active.
+// An empty string means no action is required.
+func promotionHint(trust string) string {
+	switch trust {
+	case "proposed":
+		return "searchable now; add applies_when and confidence >= 0.6, or collect helpful feedback from 2 distinct agents, to promote to active"
+	case "contested":
+		return "conflicting fix detected; a human adjudication is required before this becomes authoritative"
+	default:
+		return ""
+	}
 }

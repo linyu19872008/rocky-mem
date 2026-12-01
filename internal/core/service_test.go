@@ -71,8 +71,8 @@ func TestRecordSearchRoundTrip(t *testing.T) {
 	if !doc.SearchDocOK {
 		t.Fatalf("search_doc drift: %+v", doc)
 	}
-	if doc.SchemaVersion != "4" {
-		t.Fatalf("expected schema 4, got %s", doc.SchemaVersion)
+	if doc.SchemaVersion != "5" {
+		t.Fatalf("expected schema 5, got %s", doc.SchemaVersion)
 	}
 
 	got, err := svc.Get(ctx, core.GetInput{UID: rec.UID, IncludeRaw: true})
