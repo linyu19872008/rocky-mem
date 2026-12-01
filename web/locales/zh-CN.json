@@ -458,5 +458,9 @@
   "activity.prev": "上一页",
   "activity.next": "下一页",
   "activity.open": "详情",
-  "activity.openColumn": "打开"
+  "activity.openColumn": "打开",
+  "activity.filter.allActions": "全部动作",
+  "activity.filter.allClients": "全部客户端",
+  "activity.filter.allTargets": "全部对象",
+  "activity.col.event": "事件"
 }
