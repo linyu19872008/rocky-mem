@@ -200,6 +200,32 @@ rockymem init --dsn sqlite://~/.local/share/rocky-mem/rocky-mem.db
 rockymem serve --dsn sqlite://~/.local/share/rocky-mem/rocky-mem.db
 ```
 
+## Connect an agent
+
+Every MCP client uses the same stdio proxy, so no bearer token is written into
+host config files:
+
+```bash
+rockymem env --json                 # state dir, endpoint, token file, MCP URLs
+rockymem connect --host all         # print snippets for Cursor, Claude Code, Codex, DSH, generic
+rockymem connect --host cursor --scope project --write
+rockymem connect --host claude-code --write
+rockymem connect --host codex --write
+```
+
+`--write` is opt-in, creates a `.bak-<unix>` backup, and preserves unrelated
+servers/sections. DSH uses the separate `rocky-mem-dsh` bundle. If the daemon is
+not reachable, `connect` still writes the client entry but tells you to start
+`rockymem serve`.
+
+If the daemon uses a non-default state dir, run `connect` with the same
+`ROCKYMEM_HOME`; the generated entry pins that variable so the stdio proxy finds
+the same registry/token:
+
+```bash
+ROCKYMEM_HOME="$PWD/.local" rockymem connect --host cursor --write
+```
+
 ## Non-goals
 
 Screen recording and keystroke capture · hosted SaaS · multi-tenant isolation

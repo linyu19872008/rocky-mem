@@ -22,6 +22,13 @@ migration note.
   `X-Rocky-Session`. The existing `agent`/`session_id` columns are now wired.
 - **`GET /api/v1/activity`.** Append-only audit trail (newest first) for the
   observation surface: which agent, session, action and target.
+- **`rockymem env --json` and `rockymem connect`.** One-command client
+  bootstrap for Cursor, Claude Code, Codex, DSH and generic MCP clients.
+  `connect` prints by default; `--write` creates a timestamped backup and
+  preserves existing servers/sections. The generated entry uses the
+  `rockymem mcp` stdio proxy, so host config files never carry the bearer token.
+  The generated entry pins `ROCKYMEM_HOME` so non-default state dirs still find
+  the same daemon registry.
 
 ### Changed
 
