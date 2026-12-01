@@ -253,5 +253,17 @@
   "activity.col.agent": "Agent",
   "activity.col.action": "Action",
   "activity.col.target": "Target",
-  "activity.col.detail": "Detail"
+  "activity.col.detail": "Detail",
+  "nav.gaps": "Gaps",
+  "gaps.title": "Knowledge gaps",
+  "gaps.subtitle": "Queries that returned no knowledge. Each one is either a missing lesson or a wording the index cannot match.",
+  "gaps.refresh": "Refresh",
+  "gaps.recent": "Zero-hit queries",
+  "gaps.empty": "No zero-hit queries in this window.",
+  "gaps.window.7d": "7d",
+  "gaps.window.30d": "30d",
+  "gaps.window.90d": "90d",
+  "gaps.col.query": "Query",
+  "gaps.col.count": "Count",
+  "gaps.col.last": "Last seen"
 }

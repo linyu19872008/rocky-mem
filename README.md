@@ -226,6 +226,19 @@ the same registry/token:
 ROCKYMEM_HOME="$PWD/.local" rockymem connect --host cursor --write
 ```
 
+## Run as a service
+
+```bash
+rockymem service install --home "$HOME/Library/Application Support/rocky-mem"
+rockymem service status
+rockymem service uninstall
+```
+
+On macOS this installs a launchd user agent; on Linux a systemd user unit. The
+service sets `ROCKYMEM_HOME` to the chosen home, so `env`, `connect`, the CLI and
+the daemon all resolve the same state directory. Use `--print` to inspect the
+generated unit/plist, or `--no-start` to write it without starting.
+
 ## Non-goals
 
 Screen recording and keystroke capture · hosted SaaS · multi-tenant isolation

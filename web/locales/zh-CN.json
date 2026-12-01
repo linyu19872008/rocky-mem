@@ -253,5 +253,17 @@
   "activity.col.agent": "Agent",
   "activity.col.action": "动作",
   "activity.col.target": "对象",
-  "activity.col.detail": "详情"
+  "activity.col.detail": "详情",
+  "nav.gaps": "知识缺口",
+  "gaps.title": "知识缺口",
+  "gaps.subtitle": "没有返回任何知识的查询。每条要么缺经验，要么是索引匹配不到的措辞。",
+  "gaps.refresh": "刷新",
+  "gaps.recent": "零命中查询",
+  "gaps.empty": "这个时间窗内没有零命中查询。",
+  "gaps.window.7d": "7 天",
+  "gaps.window.30d": "30 天",
+  "gaps.window.90d": "90 天",
+  "gaps.col.query": "查询",
+  "gaps.col.count": "次数",
+  "gaps.col.last": "最近出现"
 }

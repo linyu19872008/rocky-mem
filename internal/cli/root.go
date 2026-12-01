@@ -24,7 +24,7 @@ func Execute() {
 	root.AddCommand(
 		cmdInit(), cmdServe(), cmdMCP(), cmdSearch(), cmdShow(), cmdRemember(), cmdRecord(),
 		cmdFeedback(), cmdReview(), cmdReindex(), cmdPurge(), cmdExport(), cmdBackup(), cmdRestore(),
-		cmdEval(), cmdAdoptVerify(), cmdDoctor(), cmdEnv(), cmdConnect(), cmdVersion(),
+		cmdEval(), cmdAdoptVerify(), cmdDoctor(), cmdEnv(), cmdConnect(), cmdService(), cmdVersion(),
 	)
 	if err := root.Execute(); err != nil {
 		fmt.Fprintln(os.Stderr, err)

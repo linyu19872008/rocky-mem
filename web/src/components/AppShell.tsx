@@ -97,6 +97,9 @@ export function AppShell() {
           <NavLink to="/activity" onClick={closeNav}>
             <FormattedMessage id="nav.activity" />
           </NavLink>
+          <NavLink to="/gaps" onClick={closeNav}>
+            <FormattedMessage id="nav.gaps" />
+          </NavLink>
           <NavLink to="/overview" onClick={closeNav}>
             <FormattedMessage id="nav.overview" />
           </NavLink>

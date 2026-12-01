@@ -29,6 +29,12 @@ migration note.
   `rockymem mcp` stdio proxy, so host config files never carry the bearer token.
   The generated entry pins `ROCKYMEM_HOME` so non-default state dirs still find
   the same daemon registry.
+- **`rockymem service install` / `status` / `uninstall`.** launchd (macOS) and
+  systemd (Linux) user service, with `--home`/`--dsn`/`--bind`, `--print`, and
+  `--no-start`. The unit pins `ROCKYMEM_HOME` to the chosen state dir.
+- **`GET /api/v1/gaps` and the Gaps page.** Zero-hit `mem_search` queries are
+  recorded as a separate `search_miss:` audit row and grouped for cold-start
+  curation; the normal search audit stream is unchanged.
 
 ### Changed
 

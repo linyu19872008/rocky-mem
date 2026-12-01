@@ -23,6 +23,7 @@ var Features = []string{
 	"browse",           // POST /api/v1/browse
 	"review",           // POST /api/v1/review/*
 	"activity",         // GET /api/v1/activity
+	"gaps",             // GET /api/v1/gaps
 	"corpus",           // source/chunk storage and the Background section
 	"conflict.resolve", // PUT /api/v1/review/resolve
 

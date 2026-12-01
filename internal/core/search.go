@@ -235,6 +235,11 @@ func (s *Service) Search(ctx context.Context, in SearchInput) (*PackResult, erro
 		_ = s.Store.BumpUse(ctx, "chunk", c.ID, time.Now().Unix())
 	}
 	_ = s.Store.InsertAudit(ctx, "read", "pack", nil, "", "mem_search:"+in.Query)
+	if len(uids) == 0 {
+		// Keep zero-hit queries separate from the normal search audit stream so
+		// the gaps dashboard can aggregate them without re-parsing packs.
+		_ = s.Store.InsertAudit(ctx, "read", "pack", nil, "", "search_miss:"+in.Query)
+	}
 
 	var notice *string
 	if len(uids) == 0 {

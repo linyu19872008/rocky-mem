@@ -36,6 +36,7 @@ page by a test, so the list cannot drift from the documentation.
 | `browse` | `POST /api/v1/browse` | paginated listing for UIs |
 | `review` | `POST /api/v1/review/*` | the provisional/contested review queue |
 | `activity` | `GET /api/v1/activity` | append-only audit trail (agent, session, action) |
+| `gaps` | `GET /api/v1/gaps` | zero-hit search queries for cold-start curation |
 | `corpus` | `source` / `chunk` storage | long material returned in `## Background` |
 | `conflict.resolve` | `POST /api/v1/review/resolve` | adjudicate a contested pair |
 | `mcp.stdio` | `rockymem mcp` | MCP over stdio |

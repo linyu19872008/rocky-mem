@@ -29,6 +29,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/v1/doctor", s.auth(s.handleDoctor))
 	mux.HandleFunc("GET /api/v1/stats", s.auth(s.handleStats))
 	mux.HandleFunc("GET /api/v1/activity", s.auth(s.handleActivity))
+	mux.HandleFunc("GET /api/v1/gaps", s.auth(s.handleGaps))
 	mux.HandleFunc("POST /api/v1/context", s.auth(s.handleContext))
 	mux.HandleFunc("POST /api/v1/search", s.auth(s.handleSearch))
 	mux.HandleFunc("POST /api/v1/browse", s.auth(s.handleBrowse))
@@ -95,6 +96,25 @@ func (s *Server) handleDoctor(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) handleStats(w http.ResponseWriter, r *http.Request) {
 	out, err := s.Svc.Stats(r.Context())
+	if err != nil {
+		writeErr(w, statusOf(err), errs.As(err))
+		return
+	}
+	writeJSON(w, http.StatusOK, out)
+}
+
+func (s *Server) handleGaps(w http.ResponseWriter, r *http.Request) {
+	var since int64
+	if v := r.URL.Query().Get("since"); v != "" {
+		since, _ = strconv.ParseInt(v, 10, 64)
+	}
+	limit := 50
+	if v := r.URL.Query().Get("limit"); v != "" {
+		if n, err := strconv.Atoi(v); err == nil {
+			limit = n
+		}
+	}
+	out, err := s.Svc.Gaps(r.Context(), since, limit)
 	if err != nil {
 		writeErr(w, statusOf(err), errs.As(err))
 		return
