@@ -1,22 +1,20 @@
-import { useCallback, useEffect, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 import { FormattedMessage, useIntl } from "react-intl";
 import { apiGet, ApiRequestError } from "../lib/api";
 import { activityDetail, label } from "../lib/labels";
+import {
+  actorLabel,
+  relativeTime,
+  targetHref,
+  targetLabel,
+  summaryHref,
+  type ActivityItem,
+} from "../lib/activity";
+import { ActivityDrawer } from "../components/ActivityDrawer";
 import { PageHeader } from "../components/PageHeader";
-import { DataCard } from "../components/DataCard";
-import { EmptyState } from "../components/EmptyState";
 import { Button } from "../components/Button";
-
-type ActivityItem = {
-  id: number;
-  ts: number;
-  agent?: string;
-  session_id?: string;
-  action: string;
-  target_type?: string;
-  target_uid?: string;
-  detail?: string;
-};
+import { EmptyState } from "../components/EmptyState";
 
 type ActivityResult = {
   items: ActivityItem[];
@@ -27,6 +25,17 @@ const WINDOWS = [
   { hours: 24, label: "activity.window.24h" },
   { hours: 168, label: "activity.window.7d" },
 ];
+const ACTIONS = ["read", "write", "verify", "reject", "resolve", "backup"];
+const TARGET_TYPES = ["memory", "experience", "source", "pack"];
+const PAGE_SIZE = 50;
+
+function dayKey(intl: ReturnType<typeof useIntl>, ts: number): string {
+  return new Intl.DateTimeFormat(intl.locale, {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+  }).format(new Date(ts * 1000));
+}
 
 export function ActivityPage() {
   const intl = useIntl();
@@ -34,14 +43,23 @@ export function ActivityPage() {
   const [items, setItems] = useState<ActivityItem[]>([]);
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
+  const [loaded, setLoaded] = useState(false);
+  const [actionFilter, setActionFilter] = useState("all");
+  const [clientFilter, setClientFilter] = useState("all");
+  const [targetFilter, setTargetFilter] = useState("all");
+  const [q, setQ] = useState("");
+  const [page, setPage] = useState(0);
+  const [selected, setSelected] = useState<ActivityItem | null>(null);
+  const [autoRefresh, setAutoRefresh] = useState(false);
 
   const load = useCallback(async () => {
     setBusy(true);
     setErr("");
     try {
       const since = Math.floor(Date.now() / 1000) - hours * 3600;
-      const out = await apiGet<ActivityResult>(`/api/v1/activity?since=${since}&limit=200`);
+      const out = await apiGet<ActivityResult>(`/api/v1/activity?since=${since}&limit=1000`);
       setItems(out.items || []);
+      setLoaded(true);
     } catch (ex) {
       const code = ex instanceof ApiRequestError ? ex.code : "ERR_INTERNAL";
       setErr(
@@ -56,10 +74,82 @@ export function ActivityPage() {
   }, [hours, intl]);
 
   useEffect(() => {
+    setLoaded(false);
     void load();
   }, [load]);
 
-  const cellStyle = { padding: "0.35rem 0.5rem", verticalAlign: "top" } as const;
+  useEffect(() => {
+    if (!autoRefresh) return;
+    const id = window.setInterval(() => void load(), 30000);
+    return () => window.clearInterval(id);
+  }, [autoRefresh, load]);
+
+  useEffect(() => {
+    setPage(0);
+  }, [hours, actionFilter, clientFilter, targetFilter, q]);
+
+  const clients = useMemo(() => {
+    const seen = new Set<string>();
+    for (const item of items) {
+      if (item.agent) seen.add(item.agent);
+    }
+    return [...seen].sort();
+  }, [items]);
+
+  const filtered = useMemo(() => {
+    const query = q.trim().toLowerCase();
+    return items.filter((item) => {
+      if (actionFilter !== "all" && item.action !== actionFilter) return false;
+      if (clientFilter !== "all" && (item.agent || "") !== clientFilter) return false;
+      if (targetFilter !== "all" && item.target_type !== targetFilter) return false;
+      if (!query) return true;
+      return [item.target_uid, item.target_type, item.session_id, item.detail, item.agent, item.action]
+        .filter(Boolean)
+        .some((value) => String(value).toLowerCase().includes(query));
+    });
+  }, [items, actionFilter, clientFilter, targetFilter, q]);
+
+  const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  useEffect(() => {
+    if (page > 0 && page >= pageCount) setPage(pageCount - 1);
+  }, [page, pageCount]);
+
+  const paged = useMemo(
+    () => filtered.slice(page * PAGE_SIZE, page * PAGE_SIZE + PAGE_SIZE),
+    [filtered, page],
+  );
+
+  const groups = useMemo(() => {
+    const map = new Map<string, ActivityItem[]>();
+    for (const item of paged) {
+      const key = dayKey(intl, item.ts);
+      if (!map.has(key)) map.set(key, []);
+      map.get(key)!.push(item);
+    }
+    return [...map.entries()];
+  }, [paged, intl]);
+
+  const hasFilters =
+    actionFilter !== "all" || clientFilter !== "all" || targetFilter !== "all" || q.trim() !== "";
+
+  function clearFilters() {
+    setActionFilter("all");
+    setClientFilter("all");
+    setTargetFilter("all");
+    setQ("");
+  }
+
+  function renderTarget(item: ActivityItem, onNavigate?: () => void) {
+    const href = targetHref(item);
+    if (href) {
+      return (
+        <Link to={href} className="mono activity-target" onClick={onNavigate}>
+          {targetLabel(intl, item)}
+        </Link>
+      );
+    }
+    return <span className="mono activity-target">{targetLabel(intl, item)}</span>;
+  }
 
   return (
     <>
@@ -67,14 +157,15 @@ export function ActivityPage() {
         title={<FormattedMessage id="activity.title" />}
         actions={
           <Button className="ghost" onClick={() => void load()} disabled={busy}>
-            <FormattedMessage id="activity.refresh" />
+            <FormattedMessage id={busy ? "activity.refreshing" : "activity.refresh"} />
           </Button>
         }
       />
       <p className="meta">
         <FormattedMessage id="activity.subtitle" />
       </p>
-      <div className="toolbar">
+
+      <div className="toolbar activity-toolbar">
         {WINDOWS.map((w) => (
           <Button
             key={w.hours}
@@ -84,111 +175,253 @@ export function ActivityPage() {
             <FormattedMessage id={w.label} />
           </Button>
         ))}
+        <label className="activity-filter">
+          <FormattedMessage id="activity.filter.action" />
+          <select value={actionFilter} onChange={(e) => setActionFilter(e.target.value)}>
+            <option value="all">{intl.formatMessage({ id: "activity.filter.all" })}</option>
+            {ACTIONS.map((action) => (
+              <option key={action} value={action}>
+                {label(intl, "activityAction", action)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="activity-filter">
+          <FormattedMessage id="activity.filter.client" />
+          <select value={clientFilter} onChange={(e) => setClientFilter(e.target.value)}>
+            <option value="all">{intl.formatMessage({ id: "activity.filter.all" })}</option>
+            {clients.map((client) => (
+              <option key={client} value={client}>
+                {actorLabel(intl, client)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="activity-filter">
+          <FormattedMessage id="activity.filter.target" />
+          <select value={targetFilter} onChange={(e) => setTargetFilter(e.target.value)}>
+            <option value="all">{intl.formatMessage({ id: "activity.filter.all" })}</option>
+            {TARGET_TYPES.map((type) => (
+              <option key={type} value={type}>
+                {intl.formatMessage({ id: `activity.target.${type}`, defaultMessage: type })}
+              </option>
+            ))}
+          </select>
+        </label>
+        <input
+          className="activity-search"
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          placeholder={intl.formatMessage({ id: "activity.filter.placeholder" })}
+        />
+        <label className="activity-auto">
+          <input
+            type="checkbox"
+            checked={autoRefresh}
+            onChange={(e) => setAutoRefresh(e.target.checked)}
+          />
+          <FormattedMessage id="activity.autoRefresh" />
+        </label>
+        {hasFilters ? (
+          <Button className="ghost sm" onClick={clearFilters}>
+            <FormattedMessage id="activity.filter.clear" />
+          </Button>
+        ) : null}
       </div>
-      {err ? <p className="err">{err}</p> : null}
-      <DataCard title={<FormattedMessage id="activity.recent" />}>
-        {!items.length ? (
-          <EmptyState>
-            <FormattedMessage id="activity.empty" />
-          </EmptyState>
-        ) : (
-          <>
-            <div className="desktop-table" style={{ overflowX: "auto" }}>
-              <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.85rem" }}>
-                <thead>
-                  <tr>
-                    <th style={{ ...cellStyle, textAlign: "start" }}>
-                      <FormattedMessage id="activity.col.time" />
-                    </th>
-                    <th style={{ ...cellStyle, textAlign: "start" }}>
-                      <FormattedMessage id="activity.col.agent" />
-                    </th>
-                    <th style={{ ...cellStyle, textAlign: "start" }}>
-                      <FormattedMessage id="activity.col.action" />
-                    </th>
-                    <th style={{ ...cellStyle, textAlign: "start" }}>
-                      <FormattedMessage id="activity.col.target" />
-                    </th>
-                    <th style={{ ...cellStyle, textAlign: "start" }}>
-                      <FormattedMessage id="activity.col.detail" />
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {items.map((item) => (
-                    <tr key={item.id} style={{ borderTop: "1px solid var(--border, #ddd)" }}>
-                      <td style={{ ...cellStyle, whiteSpace: "nowrap" }}>
-                        {new Date(item.ts * 1000).toLocaleString(intl.locale)}
-                      </td>
-                      <td style={cellStyle}>
-                        {item.agent || intl.formatMessage({ id: "label.kind.unknown" })}
-                        {item.session_id ? (
-                          <div className="meta mono" style={{ fontSize: "0.75rem", wordBreak: "break-all" }}>
-                            {item.session_id}
-                          </div>
-                        ) : null}
-                      </td>
-                      <td style={cellStyle}>{label(intl, "activityAction", item.action)}</td>
-                      <td style={cellStyle}>
-                        {item.target_uid ? (
-                          <span className="mono" title={item.target_uid} style={{ wordBreak: "break-all" }}>
-                            {item.target_uid}
-                          </span>
-                        ) : null}
-                        {!item.target_uid && item.target_type ? (
-                          <span>{label(intl, "kind", item.target_type)}</span>
-                        ) : null}
-                        {!item.target_uid && !item.target_type ? "—" : null}
-                      </td>
-                      <td style={cellStyle}>
-                        <div>{activityDetail(intl, item.detail)}</div>
-                        {item.detail && activityDetail(intl, item.detail) !== item.detail ? (
-                          <details className="meta" style={{ marginTop: "0.25rem" }}>
-                            <summary>{intl.formatMessage({ id: "activity.technical" })}</summary>
-                            <span className="mono">{item.detail}</span>
-                          </details>
-                        ) : null}
-                      </td>
+
+      {err ? (
+        <p className="err">
+          {err}{" "}
+          <button type="button" className="link-button" onClick={() => void load()}>
+            <FormattedMessage id="activity.retry" />
+          </button>
+        </p>
+      ) : null}
+
+      <div className="activity-count">
+        <FormattedMessage
+          id="activity.resultCount"
+          values={{ shown: filtered.length, total: items.length }}
+        />
+      </div>
+
+      {!loaded && busy ? (
+        <div className="activity-skeleton" aria-label={intl.formatMessage({ id: "common.loading" })}>
+          {[0, 1, 2, 3, 4].map((i) => (
+            <div key={i} className="activity-skeleton-row" />
+          ))}
+        </div>
+      ) : !filtered.length ? (
+        <EmptyState>
+          {hasFilters ? (
+            <>
+              <FormattedMessage id="activity.emptyFiltered" />{" "}
+              <button type="button" className="link-button" onClick={clearFilters}>
+                <FormattedMessage id="activity.filter.clear" />
+              </button>
+            </>
+          ) : (
+            <>
+              <FormattedMessage id="activity.empty" />{" "}
+              <button type="button" className="link-button" onClick={() => setHours(168)}>
+                <FormattedMessage id="activity.widen" />
+              </button>
+            </>
+          )}
+        </EmptyState>
+      ) : (
+        <>
+          <div className="desktop-table activity-table-wrap">
+            <table className="activity-table">
+              <thead>
+                <tr>
+                  <th>
+                    <FormattedMessage id="activity.col.time" />
+                  </th>
+                  <th>
+                    <FormattedMessage id="activity.col.agent" />
+                  </th>
+                  <th>
+                    <FormattedMessage id="activity.col.action" />
+                  </th>
+                  <th>
+                    <FormattedMessage id="activity.col.target" />
+                  </th>
+                  <th>
+                    <FormattedMessage id="activity.col.detail" />
+                  </th>
+                  <th>{intl.formatMessage({ id: "activity.openColumn" })}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {groups.map(([day, rows]) => (
+                  <Fragment key={day}>
+                    <tr className="activity-day-row">
+                      <td colSpan={6}>{day}</td>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            <div className="mobile-cards">
-              {items.map((item) => (
-                <article className="mobile-card" key={item.id}>
-                  <div className="hit-meta">
-                    <span className="meta">{new Date(item.ts * 1000).toLocaleString(intl.locale)}</span>
-                    <span className="badge">{item.agent || intl.formatMessage({ id: "label.kind.unknown" })}</span>
-                  </div>
-                  <h4>{label(intl, "activityAction", item.action)}</h4>
-                  {item.target_uid ? (
-                    <p className="meta mono" style={{ wordBreak: "break-all" }}>
-                      {item.target_uid}
-                    </p>
-                  ) : item.target_type ? (
-                    <p className="meta">{label(intl, "kind", item.target_type)}</p>
-                  ) : null}
-                  <p className="meta">{activityDetail(intl, item.detail)}</p>
-                  {item.session_id ? (
-                    <p className="meta mono" style={{ wordBreak: "break-all" }}>
-                      {item.session_id}
-                    </p>
-                  ) : null}
-                  {item.detail && activityDetail(intl, item.detail) !== item.detail ? (
-                    <details className="meta">
-                      <summary>{intl.formatMessage({ id: "activity.technical" })}</summary>
-                      <span className="mono" style={{ wordBreak: "break-all" }}>
-                        {item.detail}
+                    {rows.map((item) => (
+                      <tr
+                        key={item.id}
+                        className="activity-row"
+                        onClick={() => setSelected(item)}
+                      >
+                        <td className="activity-time">
+                          <span>{relativeTime(intl, item.ts)}</span>
+                          <span className="meta">
+                            {new Date(item.ts * 1000).toLocaleTimeString(intl.locale)}
+                          </span>
+                        </td>
+                        <td title={item.agent || undefined}>
+                          <span>{actorLabel(intl, item.agent)}</span>
+                        </td>
+                        <td>
+                          <span className={`activity-action ${item.action}`}>
+                            {label(intl, "activityAction", item.action)}
+                          </span>
+                        </td>
+                        <td onClick={(e) => e.stopPropagation()}>
+                          {renderTarget(item)}
+                          {item.target_type && item.target_uid ? (
+                            <span className="meta"> · {label(intl, "kind", item.target_type)}</span>
+                          ) : null}
+                        </td>
+                        <td className="activity-summary" onClick={(e) => e.stopPropagation()}>
+                          {summaryHref(item) ? (
+                            <Link to={summaryHref(item)!}>{activityDetail(intl, item.detail)}</Link>
+                          ) : (
+                            activityDetail(intl, item.detail)
+                          )}
+                        </td>
+                        <td>
+                          <button
+                            type="button"
+                            className="activity-chevron"
+                            aria-label={intl.formatMessage({ id: "activity.openDetail" })}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setSelected(item);
+                            }}
+                          >
+                            {intl.formatMessage({ id: "activity.open" })} <span aria-hidden>›</span>
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </Fragment>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <div className="mobile-cards">
+            {groups.map(([day, rows]) => (
+              <Fragment key={day}>
+                <div className="activity-day-label">{day}</div>
+                {rows.map((item) => (
+                  <article
+                    className="mobile-card activity-mobile-card"
+                    key={item.id}
+                    onClick={() => setSelected(item)}
+                  >
+                    <div className="hit-meta">
+                      <span className="meta">{relativeTime(intl, item.ts)}</span>
+                      <span className="badge">{actorLabel(intl, item.agent)}</span>
+                    </div>
+                    <h4>
+                      <span className={`activity-action ${item.action}`}>
+                        {label(intl, "activityAction", item.action)}
                       </span>
-                    </details>
-                  ) : null}
-                </article>
-              ))}
-            </div>
-          </>
-        )}
-      </DataCard>
+                    </h4>
+                    <div className="activity-mobile-target" onClick={(e) => e.stopPropagation()}>
+                      {renderTarget(item)}
+                    </div>
+                    <p className="meta" onClick={(e) => e.stopPropagation()}>
+                      {summaryHref(item) ? (
+                        <Link to={summaryHref(item)!}>{activityDetail(intl, item.detail)}</Link>
+                      ) : (
+                        activityDetail(intl, item.detail)
+                      )}
+                    </p>
+                    <button
+                      type="button"
+                      className="activity-chevron activity-mobile-open"
+                      aria-label={intl.formatMessage({ id: "activity.openDetail" })}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setSelected(item);
+                      }}
+                    >
+                      {intl.formatMessage({ id: "activity.open" })} <span aria-hidden>›</span>
+                    </button>
+                  </article>
+                ))}
+              </Fragment>
+            ))}
+          </div>
+
+          <div className="activity-pager">
+            <Button
+              className="ghost"
+              disabled={page === 0}
+              onClick={() => setPage((current) => Math.max(0, current - 1))}
+            >
+              <FormattedMessage id="activity.prev" />
+            </Button>
+            <span className="meta">
+              <FormattedMessage id="activity.page" values={{ page: page + 1, pages: pageCount }} />
+            </span>
+            <Button
+              className="ghost"
+              disabled={page + 1 >= pageCount}
+              onClick={() => setPage((current) => Math.min(pageCount - 1, current + 1))}
+            >
+              <FormattedMessage id="activity.next" />
+            </Button>
+          </div>
+        </>
+      )}
+
+      {selected ? <ActivityDrawer item={selected} onClose={() => setSelected(null)} /> : null}
     </>
   );
 }

@@ -1,5 +1,5 @@
-import { useState, type FormEvent } from "react";
-import { Link } from "react-router-dom";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import { FormattedMessage, useIntl } from "react-intl";
 import { api, ApiRequestError } from "../lib/api";
 import { label } from "../lib/labels";
@@ -26,7 +26,10 @@ type PackResult = {
 
 export function SearchPage() {
   const intl = useIntl();
-  const [q, setQ] = useState("");
+  const [params] = useSearchParams();
+  const initialQuery = params.get("q") || "";
+  const [q, setQ] = useState(initialQuery);
+  const booted = useRef(false);
   const [hits, setHits] = useState<HitSummary[]>([]);
   const [pack, setPack] = useState("");
   const [err, setErr] = useState("");
@@ -60,6 +63,15 @@ export function SearchPage() {
       setBusy(false);
     }
   }
+
+  useEffect(() => {
+    if (booted.current) return;
+    const query = params.get("q") || "";
+    if (!query.trim()) return;
+    booted.current = true;
+    setQ(query);
+    void runSearch(query);
+  }, [params]);
 
   function onSubmit(e: FormEvent) {
     e.preventDefault();
