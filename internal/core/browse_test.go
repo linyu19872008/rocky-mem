@@ -86,4 +86,39 @@ func TestBrowseListsMemoryAndExperience(t *testing.T) {
 	if filtered.Total < 1 {
 		t.Fatal("expected pnpm hit")
 	}
+
+	page1, err := svc.Browse(ctx, core.BrowseInput{Limit: 1})
+	if err != nil {
+		t.Fatal(err)
+	}
+	page2, err := svc.Browse(ctx, core.BrowseInput{Limit: 1, Offset: 1})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(page1.Items) != 1 || len(page2.Items) != 1 || page1.Items[0].UID == page2.Items[0].UID {
+		t.Fatalf("pagination failed: %+v / %+v", page1.Items, page2.Items)
+	}
+
+	byTitle, err := svc.Browse(ctx, core.BrowseInput{Sort: "title"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i := 1; i < len(byTitle.Items); i++ {
+		if byTitle.Items[i-1].Title > byTitle.Items[i].Title {
+			t.Fatalf("title sort failed: %+v", byTitle.Items)
+		}
+	}
+
+	langUnd, err := svc.Browse(ctx, core.BrowseInput{Lang: "und"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if langUnd.Total < 1 {
+		t.Fatalf("expected und entries, got %+v", langUnd)
+	}
+	for _, it := range langUnd.Items {
+		if it.Lang != "und" {
+			t.Fatalf("language filter leaked %+v", it)
+		}
+	}
 }

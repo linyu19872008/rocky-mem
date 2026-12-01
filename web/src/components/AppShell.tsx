@@ -6,7 +6,7 @@ import { ThemeToggle } from "./ThemeToggle";
 import { Button } from "./Button";
 import "./ui.css";
 
-const APP_VERSION = "0.5.0";
+const APP_VERSION = "0.6.0";
 
 export function AppShell() {
   const { pathname } = useLocation();

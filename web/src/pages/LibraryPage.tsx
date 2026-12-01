@@ -16,6 +16,7 @@ type BrowseItem = {
   trust?: string;
   subtype?: string;
   preview?: string;
+  lang?: string;
   pinned?: boolean;
   updated_at: number;
 };
@@ -27,6 +28,9 @@ type BrowseResult = {
 
 type KindFilter = "all" | "memory" | "experience";
 type TrustFilter = "active" | "proposed" | "all";
+type SortMode = "updated" | "title";
+type LangFilter = "all" | "zh" | "en";
+const PAGE_SIZE = 20;
 
 function kindsFor(filter: KindFilter): string[] | undefined {
   if (filter === "memory") return ["memory"];
@@ -49,6 +53,10 @@ export function LibraryPage() {
     kindParam === "memory" || kindParam === "experience" || kindParam === "all" ? kindParam : "all";
   const trust: TrustFilter =
     trustParam === "proposed" || trustParam === "all" || trustParam === "active" ? trustParam : "active";
+  const sort: SortMode = params.get("sort") === "title" ? "title" : "updated";
+  const langParam = params.get("lang");
+  const lang: LangFilter = langParam === "zh" || langParam === "en" ? langParam : "all";
+  const page = Math.max(0, Number(params.get("page") || "0") || 0);
   const [q, setQ] = useState(params.get("q") || "");
   const [draftQ, setDraftQ] = useState(params.get("q") || "");
   const [items, setItems] = useState<BrowseItem[]>([]);
@@ -60,6 +68,7 @@ export function LibraryPage() {
     const next = new URLSearchParams(params);
     if (k === "all") next.delete("kind");
     else next.set("kind", k);
+    next.delete("page");
     setParams(next, { replace: true });
   };
 
@@ -67,6 +76,30 @@ export function LibraryPage() {
     const next = new URLSearchParams(params);
     if (t === "active") next.delete("trust");
     else next.set("trust", t);
+    next.delete("page");
+    setParams(next, { replace: true });
+  };
+
+  const setSort = (value: SortMode) => {
+    const next = new URLSearchParams(params);
+    if (value === "updated") next.delete("sort");
+    else next.set("sort", value);
+    next.delete("page");
+    setParams(next, { replace: true });
+  };
+
+  const setLang = (value: LangFilter) => {
+    const next = new URLSearchParams(params);
+    if (value === "all") next.delete("lang");
+    else next.set("lang", value);
+    next.delete("page");
+    setParams(next, { replace: true });
+  };
+
+  const setPage = (value: number) => {
+    const next = new URLSearchParams(params);
+    if (value <= 0) next.delete("page");
+    else next.set("page", String(value));
     setParams(next, { replace: true });
   };
 
@@ -78,7 +111,10 @@ export function LibraryPage() {
         kinds: kindsFor(kind),
         trusts: trustsFor(trust),
         q: q || undefined,
-        limit: 50,
+        lang: lang === "all" ? undefined : lang,
+        sort,
+        limit: PAGE_SIZE,
+        offset: page * PAGE_SIZE,
       });
       setItems(out.items || []);
       setTotal(out.total || 0);
@@ -95,7 +131,7 @@ export function LibraryPage() {
     } finally {
       setBusy(false);
     }
-  }, [intl, kind, trust, q]);
+  }, [intl, kind, trust, q, lang, sort, page]);
 
   useEffect(() => {
     void load();
@@ -119,12 +155,22 @@ export function LibraryPage() {
     [intl],
   );
 
+  const langChips = useMemo(
+    () => [
+      { id: "all" as const, label: intl.formatMessage({ id: "library.lang.all" }) },
+      { id: "zh" as const, label: intl.formatMessage({ id: "library.lang.zh" }) },
+      { id: "en" as const, label: intl.formatMessage({ id: "library.lang.en" }) },
+    ],
+    [intl],
+  );
+
   function onFilterSubmit(e: FormEvent) {
     e.preventDefault();
     const next = new URLSearchParams(params);
     const trimmed = draftQ.trim();
     if (trimmed) next.set("q", trimmed);
     else next.delete("q");
+    next.delete("page");
     setParams(next, { replace: true });
     setQ(trimmed);
   }
@@ -145,6 +191,21 @@ export function LibraryPage() {
 
       <FilterChips items={kindChips} value={kind} onChange={setKind} />
       {kind !== "memory" ? <FilterChips items={trustChips} value={trust} onChange={setTrust} /> : null}
+      <FilterChips items={langChips} value={lang} onChange={setLang} />
+      <div className="toolbar" style={{ marginBlockEnd: "0.5rem" }}>
+        <label className="meta" style={{ display: "inline-flex", gap: "0.4rem", alignItems: "center" }}>
+          <FormattedMessage id="library.sort.label" />
+          <select
+            className="field-control"
+            style={{ width: "auto", minHeight: "2rem", padding: "0.25rem 0.5rem" }}
+            value={sort}
+            onChange={(e) => setSort(e.target.value as SortMode)}
+          >
+            <option value="updated">{intl.formatMessage({ id: "library.sort.updated" })}</option>
+            <option value="title">{intl.formatMessage({ id: "library.sort.title" })}</option>
+          </select>
+        </label>
+      </div>
 
       <form className="search-field" onSubmit={onFilterSubmit}>
         <input
@@ -200,6 +261,24 @@ export function LibraryPage() {
           ))}
         </div>
       )}
+      <div className="toolbar" style={{ justifyContent: "space-between", marginBlockStart: "1rem" }}>
+        <Button className="ghost" disabled={busy || page === 0} onClick={() => setPage(page - 1)}>
+          <FormattedMessage id="library.prev" />
+        </Button>
+        <span className="meta">
+          <FormattedMessage
+            id="library.page"
+            values={{ page: page + 1, pages: Math.max(1, Math.ceil(total / PAGE_SIZE)) }}
+          />
+        </span>
+        <Button
+          className="ghost"
+          disabled={busy || (page + 1) * PAGE_SIZE >= total}
+          onClick={() => setPage(page + 1)}
+        >
+          <FormattedMessage id="library.next" />
+        </Button>
+      </div>
     </>
   );
 }
