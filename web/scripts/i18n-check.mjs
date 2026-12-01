@@ -53,6 +53,8 @@ const sameAllowed = new Set([
   "overview.stat.unknown",
   "record.cwdHint",
   "remember.cwdHint",
+  "library.lang.en",
+  "library.lang.zh",
 ]);
 const same = enKeys.filter(
   (k) =>

@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 
-export function DataCard({ title, children, className = "" }: { title?: ReactNode; children: ReactNode; className?: string }) {
+export function DataCard({ title, children, className = "", id }: { title?: ReactNode; children: ReactNode; className?: string; id?: string }) {
   return (
-    <div className={`data-card ${className}`.trim()}>
+    <div id={id} className={`data-card ${className}`.trim()}>
       {title ? <h2>{title}</h2> : null}
       {children}
     </div>

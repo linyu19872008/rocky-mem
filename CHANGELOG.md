@@ -9,6 +9,26 @@ Until `1.0.0`, minor versions may include breaking changes. Breaking changes are
 always marked `!` in the commit subject and listed under **Changed** with a
 migration note.
 
+## [0.6.0] — 2026-12-02
+
+### Changed
+
+- **Review**: fix preview per row, row selection, select-all, bulk approve/reject,
+  and explicit confirmation before rejection.
+- **Library**: language filter, updated/title sort, and paginated browsing
+  (20 per page) backed by `browse` offset/lang/sort.
+- **Entry**: sticky page header, on-page TOC, copy-UID action, anchor scroll
+  offsets; raw JSON remains under technical details.
+- **Overview**: two-column layout with pending review first; flatter list rows.
+- **Navigation**: clearer labels for entry/import/new-memory.
+- Reduced-motion preference is now respected by transitions/animations.
+
+### Notes
+
+- No API/schema break: browse gains additive `lang`, `sort`, `offset`;
+  review items gain `fix_md`; contract 2, schema 5 unchanged.
+- Entry edit/archive/merge is deferred because no API exists for those actions.
+
 ## [0.5.0] — 2026-12-01
 
 ### Changed

@@ -11,7 +11,10 @@ type BrowseInput struct {
 	Kinds  []string `json:"kinds,omitempty"`  // memory | experience; default both
 	Trusts []string `json:"trusts,omitempty"` // experience trusts; default ["active"]
 	Q      string   `json:"q,omitempty"`      // case-insensitive title/preview filter
+	Lang   string   `json:"lang,omitempty"`   // optional language prefix, e.g. zh / en
+	Sort   string   `json:"sort,omitempty"`   // updated (default) | title
 	Limit  int      `json:"limit,omitempty"`
+	Offset int      `json:"offset,omitempty"`
 }
 
 // BrowseItem is one library card.
@@ -22,6 +25,7 @@ type BrowseItem struct {
 	Trust     string `json:"trust,omitempty"`
 	Subtype   string `json:"subtype,omitempty"` // mem_type or exp_type
 	Preview   string `json:"preview,omitempty"`
+	Lang      string `json:"lang,omitempty"`
 	Pinned    bool   `json:"pinned,omitempty"`
 	UpdatedAt int64  `json:"updated_at"`
 }
@@ -47,6 +51,7 @@ func (s *Service) Browse(ctx context.Context, in BrowseInput) (*BrowseResult, er
 		limit = 200
 	}
 	q := strings.ToLower(strings.TrimSpace(in.Q))
+	lang := strings.ToLower(strings.TrimSpace(in.Lang))
 
 	var items []BrowseItem
 	wantMem := kinds["memory"]
@@ -61,12 +66,15 @@ func (s *Service) Browse(ctx context.Context, in BrowseInput) (*BrowseResult, er
 			preview := trunc(strings.TrimSpace(m.BodyMD), 160)
 			it := BrowseItem{
 				UID: m.UID, Kind: "memory", Title: m.Title, Trust: m.Status,
-				Subtype: m.MemType, Preview: preview, Pinned: m.Pinned, UpdatedAt: m.CreatedAt,
+				Subtype: m.MemType, Preview: preview, Lang: m.Lang, Pinned: m.Pinned, UpdatedAt: m.CreatedAt,
 			}
 			if m.TLastUsed != nil && *m.TLastUsed > it.UpdatedAt {
 				it.UpdatedAt = *m.TLastUsed
 			}
 			if q != "" && !browseMatch(q, it.Title, it.Preview, it.Subtype) {
+				continue
+			}
+			if lang != "" && !strings.HasPrefix(strings.ToLower(it.Lang), lang) {
 				continue
 			}
 			items = append(items, it)
@@ -98,6 +106,9 @@ func (s *Service) Browse(ctx context.Context, in BrowseInput) (*BrowseResult, er
 			if q != "" && !browseMatch(q, it.Title, it.Preview, it.Subtype) {
 				continue
 			}
+			if lang != "" && !strings.HasPrefix(strings.ToLower(it.Lang), lang) {
+				continue
+			}
 			items = append(items, it)
 		}
 	}
@@ -106,13 +117,24 @@ func (s *Service) Browse(ctx context.Context, in BrowseInput) (*BrowseResult, er
 		if items[i].Pinned != items[j].Pinned {
 			return items[i].Pinned
 		}
+		if in.Sort == "title" {
+			return strings.ToLower(items[i].Title) < strings.ToLower(items[j].Title)
+		}
 		return items[i].UpdatedAt > items[j].UpdatedAt
 	})
 	total := len(items)
-	if len(items) > limit {
-		items = items[:limit]
+	offset := in.Offset
+	if offset < 0 {
+		offset = 0
 	}
-	return &BrowseResult{Items: items, Total: total}, nil
+	if offset > total {
+		offset = total
+	}
+	end := offset + limit
+	if end > total {
+		end = total
+	}
+	return &BrowseResult{Items: items[offset:end], Total: total}, nil
 }
 
 func normalizeBrowseKinds(kinds []string) map[string]bool {

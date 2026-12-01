@@ -17,6 +17,7 @@ type ReviewItem struct {
 	ExpType       string  `json:"exp_type"`
 	Confidence    float64 `json:"confidence"`
 	Symptom       string  `json:"symptom,omitempty"`
+	FixMD         string  `json:"fix_md,omitempty"`
 	AppliesWhen   string  `json:"applies_when"`
 	ConflictGroup string  `json:"conflict_group,omitempty"`
 	TCreated      int64   `json:"t_created"`
@@ -38,7 +39,7 @@ func (s *Service) ReviewList(ctx context.Context, trusts []string, limit int) ([
 	for _, e := range rows {
 		out = append(out, ReviewItem{
 			UID: e.UID, Title: e.Title, Trust: e.Trust, ExpType: e.ExpType,
-			Confidence: e.Confidence, Symptom: e.Symptom, AppliesWhen: e.AppliesWhen,
+			Confidence: e.Confidence, Symptom: e.Symptom, FixMD: e.FixMD, AppliesWhen: e.AppliesWhen,
 			ConflictGroup: e.ConflictGroup, TCreated: e.TCreated,
 		})
 	}

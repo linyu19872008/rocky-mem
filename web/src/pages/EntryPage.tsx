@@ -81,6 +81,7 @@ export function EntryPage() {
   const [err, setErr] = useState("");
   const [data, setData] = useState<GetResult | null>(null);
   const [note, setNote] = useState("");
+  const [copied, setCopied] = useState(false);
 
   const load = useCallback(async () => {
     if (!uid) {
@@ -122,28 +123,49 @@ export function EntryPage() {
     hasPeer &&
     Boolean(e.conflict_group);
 
-  const headerActions = canReview ? (
+  async function copyUid() {
+    if (!data?.uid) return;
+    try {
+      await navigator.clipboard.writeText(data.uid);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1500);
+    } catch {
+      // Clipboard is unavailable in some embedded browsers; leave the UID visible.
+    }
+  }
+
+  const headerActions = (
     <>
-      <Button
-        variant="ok"
-        onClick={async () => {
-          await api("/api/v1/review/approve", { uid: data!.uid });
-          await load();
-        }}
-      >
-        <FormattedMessage id="review.action.approve" />
-      </Button>
-      <Button
-        variant="bad"
-        onClick={async () => {
-          await api("/api/v1/review/reject", { uid: data!.uid, reason: "web-reject" });
-          await load();
-        }}
-      >
-        <FormattedMessage id="review.action.reject" />
-      </Button>
+      {data ? (
+        <Button className="ghost" onClick={() => void copyUid()} title={data.uid}>
+          <FormattedMessage id={copied ? "entry.copiedUid" : "entry.copyUid"} />
+        </Button>
+      ) : null}
+      {canReview ? (
+        <>
+          <Button
+            variant="ok"
+            onClick={async () => {
+              await api("/api/v1/review/approve", { uid: data!.uid });
+              await load();
+            }}
+          >
+            <FormattedMessage id="review.action.approve" />
+          </Button>
+          <Button
+            variant="bad"
+            onClick={async () => {
+              if (!window.confirm(intl.formatMessage({ id: "review.rejectConfirm" }, { title }))) return;
+              await api("/api/v1/review/reject", { uid: data!.uid, reason: "web-reject" });
+              await load();
+            }}
+          >
+            <FormattedMessage id="review.action.reject" />
+          </Button>
+        </>
+      ) : null}
     </>
-  ) : undefined;
+  );
 
   if (!uid) {
     return (
@@ -163,6 +185,7 @@ export function EntryPage() {
   return (
     <>
       <PageHeader
+        className="sticky-page-header"
         title={
           <span style={{ display: "inline-flex", gap: "0.5rem", alignItems: "center", flexWrap: "wrap" }}>
             <span lang={lang}>{title}</span>
@@ -185,7 +208,17 @@ export function EntryPage() {
             </Banner>
           ) : null}
 
-          <DataCard>
+          <nav className="entry-toc" aria-label={intl.formatMessage({ id: "entry.toc" })}>
+            <a href="#entry-summary">{intl.formatMessage({ id: "entry.toc.summary" })}</a>
+            {e.fix_md ? <a href="#entry-fix">{intl.formatMessage({ id: "entry.toc.fix" })}</a> : null}
+            {e.body_md ? <a href="#entry-body">{intl.formatMessage({ id: "entry.toc.body" })}</a> : null}
+            {data.related?.length ? <a href="#entry-compare">{intl.formatMessage({ id: "entry.toc.compare" })}</a> : null}
+            {data.evidence?.length ? <a href="#entry-evidence">{intl.formatMessage({ id: "entry.toc.evidence" })}</a> : null}
+            <a href="#entry-json">{intl.formatMessage({ id: "entry.toc.json" })}</a>
+            <a href="#entry-feedback">{intl.formatMessage({ id: "entry.toc.feedback" })}</a>
+          </nav>
+
+          <DataCard id="entry-summary">
             {field(
               intl.formatMessage({ id: "entry.field.type" }),
               e.exp_type
@@ -215,7 +248,7 @@ export function EntryPage() {
           ) : null}
 
           {data.resolutions && data.resolutions.length > 0 ? (
-            <DataCard title={<FormattedMessage id="resolve.history" />}>
+            <DataCard id="entry-resolution" title={<FormattedMessage id="resolve.history" />}>
               <ul className="resolve-history">
                 {data.resolutions.map((r, i) => (
                   <li key={i}>
@@ -229,18 +262,18 @@ export function EntryPage() {
           ) : null}
 
           {e.fix_md ? (
-            <DataCard title={<FormattedMessage id="entry.fix" />}>
+            <DataCard id="entry-fix" title={<FormattedMessage id="entry.fix" />}>
               <pre lang={lang}>{String(e.fix_md)}</pre>
             </DataCard>
           ) : null}
           {e.body_md ? (
-            <DataCard title={<FormattedMessage id="entry.body" />}>
+            <DataCard id="entry-body" title={<FormattedMessage id="entry.body" />}>
               <pre lang={lang}>{String(e.body_md)}</pre>
             </DataCard>
           ) : null}
 
           {data.related && data.related.length > 0 ? (
-            <DataCard title={<FormattedMessage id="entry.compare" />}>
+            <DataCard id="entry-compare" title={<FormattedMessage id="entry.compare" />}>
               <div className="compare">
                 <Col
                   title={title}
@@ -278,7 +311,7 @@ export function EntryPage() {
           ) : null}
 
           {data.evidence && data.evidence.length > 0 ? (
-            <DataCard title={<FormattedMessage id="entry.evidence" />}>
+            <DataCard id="entry-evidence" title={<FormattedMessage id="entry.evidence" />}>
               {data.evidence.map((ev, i) => (
                 <div className="field" key={i}>
                   <b>{label(intl, "evidenceRole", String(ev.role || "support"))}</b>
@@ -289,14 +322,14 @@ export function EntryPage() {
             </DataCard>
           ) : null}
 
-          <DataCard title={<FormattedMessage id="entry.rawJson" />}>
+          <DataCard id="entry-json" title={<FormattedMessage id="entry.rawJson" />}>
             <details className="meta">
               <summary>{intl.formatMessage({ id: "entry.technical" })}</summary>
               <pre style={{ maxHeight: "16rem", marginTop: "0.5rem" }}>{JSON.stringify(data, null, 2)}</pre>
             </details>
           </DataCard>
 
-          <DataCard title={<FormattedMessage id="entry.feedback" />}>
+          <DataCard id="entry-feedback" title={<FormattedMessage id="entry.feedback" />}>
             <textarea
               value={note}
               onChange={(ev) => setNote(ev.target.value)}

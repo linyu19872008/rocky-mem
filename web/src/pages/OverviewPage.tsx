@@ -110,53 +110,55 @@ export function OverviewPage() {
         ]}
       />
 
-      <DataCard title={<FormattedMessage id="overview.recentActive" />}>
-        {!recent.length ? (
-          <EmptyState>
-            <FormattedMessage id="overview.recentActiveEmpty" />{" "}
-            <Link to="/ingest">
-              <FormattedMessage id="library.emptyIngest" />
-            </Link>
-          </EmptyState>
-        ) : (
-          recent.map((r) => (
-            <div key={r.uid} className="row" style={{ marginBlockEnd: "0.45rem" }}>
-              <div>
-                <h3>
-                  <Link to={`/entry?uid=${encodeURIComponent(r.uid)}`}>{r.title}</Link>{" "}
-                  <span className="badge">
-                    <FormattedMessage
-                      id={r.kind === "memory" ? "library.kind.memory" : "library.kind.experience"}
-                    />
-                  </span>{" "}
-                  {r.trust ? <TrustBadge trust={r.trust} /> : null}
-                </h3>
-                {r.preview ? <p>{r.preview}</p> : <p className="meta mono">{r.uid}</p>}
+      <div className="overview-grid">
+        <DataCard title={<FormattedMessage id="overview.recent" />}>
+          {!pending.length ? (
+            <EmptyState>
+              <FormattedMessage id="overview.empty" />
+            </EmptyState>
+          ) : (
+            pending.map((r) => (
+              <div key={r.uid} className="list-row">
+                <div>
+                  <h3>
+                    <Link to={`/entry?uid=${encodeURIComponent(r.uid)}`}>{r.title}</Link>{" "}
+                    <TrustBadge trust={r.trust} />
+                  </h3>
+                  <p className="meta">{r.uid}</p>
+                </div>
               </div>
-            </div>
-          ))
-        )}
-      </DataCard>
+            ))
+          )}
+        </DataCard>
 
-      <DataCard title={<FormattedMessage id="overview.recent" />}>
-        {!pending.length ? (
-          <EmptyState>
-            <FormattedMessage id="overview.empty" />
-          </EmptyState>
-        ) : (
-          pending.map((r) => (
-            <div key={r.uid} className={`row ${r.trust}`} style={{ marginBlockEnd: "0.45rem" }}>
-              <div>
-                <h3>
-                  <Link to={`/entry?uid=${encodeURIComponent(r.uid)}`}>{r.title}</Link>{" "}
-                  <TrustBadge trust={r.trust} />
-                </h3>
-                <p>{r.uid}</p>
+        <DataCard title={<FormattedMessage id="overview.recentActive" />}>
+          {!recent.length ? (
+            <EmptyState>
+              <FormattedMessage id="overview.recentActiveEmpty" />{" "}
+              <Link to="/ingest">
+                <FormattedMessage id="library.emptyIngest" />
+              </Link>
+            </EmptyState>
+          ) : (
+            recent.map((r) => (
+              <div key={r.uid} className="list-row">
+                <div>
+                  <h3>
+                    <Link to={`/entry?uid=${encodeURIComponent(r.uid)}`}>{r.title}</Link>{" "}
+                    <span className="badge">
+                      <FormattedMessage
+                        id={r.kind === "memory" ? "library.kind.memory" : "library.kind.experience"}
+                      />
+                    </span>{" "}
+                    {r.trust ? <TrustBadge trust={r.trust} /> : null}
+                  </h3>
+                  {r.preview ? <p>{r.preview}</p> : <p className="meta mono">{r.uid}</p>}
+                </div>
               </div>
-            </div>
-          ))
-        )}
-      </DataCard>
+            ))
+          )}
+        </DataCard>
+      </div>
     </>
   );
 }
