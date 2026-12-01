@@ -9,6 +9,31 @@ Until `1.0.0`, minor versions may include breaking changes. Breaking changes are
 always marked `!` in the commit subject and listed under **Changed** with a
 migration note.
 
+## [0.7.0] — 2026-12-02
+
+### Changed
+
+- **Activity is now a feed, not a raw audit table.** Rows are compact and
+  scannable; target UIDs and "查看条目" link to the entry; every row has an
+  explicit detail action.
+- **Detail drawer** shows timestamp, client, session, action, target, summary,
+  target/search links, copyable raw JSON and the original event. It closes with
+  Esc/backdrop and is a bottom sheet on mobile.
+- **Client labels** map `http`, `dsh`, `cold-start`, `rocky-mem-dsh` to readable
+  names while keeping raw values in tooltips/drawer.
+- **Filters and pagination**: action, client, target type, free-text search,
+  auto-refresh toggle, 50 rows/page, result counts.
+- **Day grouping and sticky header**; skeleton loading; filtered/widen empty
+  states; reduced row height.
+- `/search?q=…` now runs the query automatically, so Activity search links land
+  on results.
+- Mobile cards open the same detail sheet; technical details no longer repeat
+  inline.
+
+### Notes
+
+- Frontend-only change; contract 2/schema 5 unchanged.
+
 ## [0.6.0] — 2026-12-02
 
 ### Changed
