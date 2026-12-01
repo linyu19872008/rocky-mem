@@ -134,7 +134,7 @@ export function LibraryPage() {
       <PageHeader
         title={<FormattedMessage id="library.title" />}
         actions={
-          <Button variant="primary" disabled={busy} onClick={() => void load()}>
+          <Button className="ghost" disabled={busy} onClick={() => void load()}>
             <FormattedMessage id="common.refresh" />
           </Button>
         }

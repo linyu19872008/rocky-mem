@@ -66,7 +66,7 @@ export function ActivityPage() {
       <PageHeader
         title={<FormattedMessage id="activity.title" />}
         actions={
-          <Button variant="primary" onClick={() => void load()} disabled={busy}>
+          <Button className="ghost" onClick={() => void load()} disabled={busy}>
             <FormattedMessage id="activity.refresh" />
           </Button>
         }
@@ -74,7 +74,7 @@ export function ActivityPage() {
       <p className="meta">
         <FormattedMessage id="activity.subtitle" />
       </p>
-      <div className="row" style={{ gap: "0.4rem", marginBlockEnd: "0.75rem" }}>
+      <div className="toolbar">
         {WINDOWS.map((w) => (
           <Button
             key={w.hours}
@@ -92,63 +92,101 @@ export function ActivityPage() {
             <FormattedMessage id="activity.empty" />
           </EmptyState>
         ) : (
-          <div style={{ overflowX: "auto" }}>
-            <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.85rem" }}>
-              <thead>
-                <tr>
-                  <th style={{ ...cellStyle, textAlign: "start" }}>
-                    <FormattedMessage id="activity.col.time" />
-                  </th>
-                  <th style={{ ...cellStyle, textAlign: "start" }}>
-                    <FormattedMessage id="activity.col.agent" />
-                  </th>
-                  <th style={{ ...cellStyle, textAlign: "start" }}>
-                    <FormattedMessage id="activity.col.action" />
-                  </th>
-                  <th style={{ ...cellStyle, textAlign: "start" }}>
-                    <FormattedMessage id="activity.col.target" />
-                  </th>
-                  <th style={{ ...cellStyle, textAlign: "start" }}>
-                    <FormattedMessage id="activity.col.detail" />
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {items.map((item) => (
-                  <tr key={item.id} style={{ borderTop: "1px solid var(--border, #ddd)" }}>
-                    <td style={{ ...cellStyle, whiteSpace: "nowrap" }}>
-                      {new Date(item.ts * 1000).toLocaleString(intl.locale)}
-                    </td>
-                    <td style={cellStyle}>
-                      {item.agent || intl.formatMessage({ id: "label.kind.unknown" })}
-                      {item.session_id ? (
-                        <div className="meta mono" style={{ fontSize: "0.75rem" }}>
-                          {item.session_id}
-                        </div>
-                      ) : null}
-                    </td>
-                    <td style={cellStyle}>{label(intl, "activityAction", item.action)}</td>
-                    <td style={cellStyle}>
-                      {item.target_uid ? <span className="mono">{item.target_uid}</span> : null}
-                      {!item.target_uid && item.target_type ? (
-                        <span>{label(intl, "kind", item.target_type)}</span>
-                      ) : null}
-                      {!item.target_uid && !item.target_type ? "—" : null}
-                    </td>
-                    <td style={cellStyle}>
-                      <div>{activityDetail(intl, item.detail)}</div>
-                      {item.detail && activityDetail(intl, item.detail) !== item.detail ? (
-                        <details className="meta" style={{ marginTop: "0.25rem" }}>
-                          <summary>{intl.formatMessage({ id: "activity.technical" })}</summary>
-                          <span className="mono">{item.detail}</span>
-                        </details>
-                      ) : null}
-                    </td>
+          <>
+            <div className="desktop-table" style={{ overflowX: "auto" }}>
+              <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.85rem" }}>
+                <thead>
+                  <tr>
+                    <th style={{ ...cellStyle, textAlign: "start" }}>
+                      <FormattedMessage id="activity.col.time" />
+                    </th>
+                    <th style={{ ...cellStyle, textAlign: "start" }}>
+                      <FormattedMessage id="activity.col.agent" />
+                    </th>
+                    <th style={{ ...cellStyle, textAlign: "start" }}>
+                      <FormattedMessage id="activity.col.action" />
+                    </th>
+                    <th style={{ ...cellStyle, textAlign: "start" }}>
+                      <FormattedMessage id="activity.col.target" />
+                    </th>
+                    <th style={{ ...cellStyle, textAlign: "start" }}>
+                      <FormattedMessage id="activity.col.detail" />
+                    </th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody>
+                  {items.map((item) => (
+                    <tr key={item.id} style={{ borderTop: "1px solid var(--border, #ddd)" }}>
+                      <td style={{ ...cellStyle, whiteSpace: "nowrap" }}>
+                        {new Date(item.ts * 1000).toLocaleString(intl.locale)}
+                      </td>
+                      <td style={cellStyle}>
+                        {item.agent || intl.formatMessage({ id: "label.kind.unknown" })}
+                        {item.session_id ? (
+                          <div className="meta mono" style={{ fontSize: "0.75rem", wordBreak: "break-all" }}>
+                            {item.session_id}
+                          </div>
+                        ) : null}
+                      </td>
+                      <td style={cellStyle}>{label(intl, "activityAction", item.action)}</td>
+                      <td style={cellStyle}>
+                        {item.target_uid ? (
+                          <span className="mono" title={item.target_uid} style={{ wordBreak: "break-all" }}>
+                            {item.target_uid}
+                          </span>
+                        ) : null}
+                        {!item.target_uid && item.target_type ? (
+                          <span>{label(intl, "kind", item.target_type)}</span>
+                        ) : null}
+                        {!item.target_uid && !item.target_type ? "—" : null}
+                      </td>
+                      <td style={cellStyle}>
+                        <div>{activityDetail(intl, item.detail)}</div>
+                        {item.detail && activityDetail(intl, item.detail) !== item.detail ? (
+                          <details className="meta" style={{ marginTop: "0.25rem" }}>
+                            <summary>{intl.formatMessage({ id: "activity.technical" })}</summary>
+                            <span className="mono">{item.detail}</span>
+                          </details>
+                        ) : null}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <div className="mobile-cards">
+              {items.map((item) => (
+                <article className="mobile-card" key={item.id}>
+                  <div className="hit-meta">
+                    <span className="meta">{new Date(item.ts * 1000).toLocaleString(intl.locale)}</span>
+                    <span className="badge">{item.agent || intl.formatMessage({ id: "label.kind.unknown" })}</span>
+                  </div>
+                  <h4>{label(intl, "activityAction", item.action)}</h4>
+                  {item.target_uid ? (
+                    <p className="meta mono" style={{ wordBreak: "break-all" }}>
+                      {item.target_uid}
+                    </p>
+                  ) : item.target_type ? (
+                    <p className="meta">{label(intl, "kind", item.target_type)}</p>
+                  ) : null}
+                  <p className="meta">{activityDetail(intl, item.detail)}</p>
+                  {item.session_id ? (
+                    <p className="meta mono" style={{ wordBreak: "break-all" }}>
+                      {item.session_id}
+                    </p>
+                  ) : null}
+                  {item.detail && activityDetail(intl, item.detail) !== item.detail ? (
+                    <details className="meta">
+                      <summary>{intl.formatMessage({ id: "activity.technical" })}</summary>
+                      <span className="mono" style={{ wordBreak: "break-all" }}>
+                        {item.detail}
+                      </span>
+                    </details>
+                  ) : null}
+                </article>
+              ))}
+            </div>
+          </>
         )}
       </DataCard>
     </>

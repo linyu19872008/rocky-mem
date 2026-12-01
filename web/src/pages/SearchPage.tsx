@@ -33,13 +33,14 @@ export function SearchPage() {
   const [busy, setBusy] = useState(false);
   const [searched, setSearched] = useState(false);
 
-  async function onSubmit(e: FormEvent) {
-    e.preventDefault();
+  async function runSearch(raw: string) {
+    const query = raw.trim();
+    if (!query) return;
     setBusy(true);
     setErr("");
     try {
       const data = await api<PackResult>("/api/v1/search", {
-        query: q,
+        query,
         include_proposed: true,
         budget_tokens: 1200,
       });
@@ -60,9 +61,23 @@ export function SearchPage() {
     }
   }
 
+  function onSubmit(e: FormEvent) {
+    e.preventDefault();
+    void runSearch(q);
+  }
+
+  const examples = [
+    "search.example1",
+    "search.example2",
+    "search.example3",
+  ];
+
   return (
     <>
       <PageHeader title={<FormattedMessage id="search.title" />} />
+      <p className="hero-copy">
+        <FormattedMessage id="search.intro" />
+      </p>
       <form className="search-field" onSubmit={onSubmit}>
         <input
           value={q}
@@ -71,22 +86,58 @@ export function SearchPage() {
           autoFocus
         />
         <Button type="submit" variant="primary" disabled={busy}>
-          <FormattedMessage id="search.submit" />
+          <FormattedMessage id={busy ? "search.searching" : "search.submit"} />
         </Button>
       </form>
+      <div className="example-list" aria-label={intl.formatMessage({ id: "search.examplesLabel" })}>
+        {examples.map((id) => {
+          const example = intl.formatMessage({ id });
+          return (
+            <Button
+              key={id}
+              className="ghost sm"
+              onClick={() => {
+                setQ(example);
+                void runSearch(example);
+              }}
+              disabled={busy}
+            >
+              {example}
+            </Button>
+          );
+        })}
+      </div>
       {err ? <p className="err">{err}</p> : null}
       {!searched && !err ? (
-        <p className="meta">
-          {intl.formatMessage({ id: "search.empty" })}{" "}
-          <Link to="/library">
-            <FormattedMessage id="search.browseLibrary" />
-          </Link>
-        </p>
+        <>
+          <p className="meta">{intl.formatMessage({ id: "search.empty" })}</p>
+          <div className="empty-actions">
+            <Link to="/library">
+              <FormattedMessage id="search.browseLibrary" />
+            </Link>
+            <Link to="/record">
+              <FormattedMessage id="search.recordLesson" />
+            </Link>
+            <Link to="/gaps">
+              <FormattedMessage id="search.openGaps" />
+            </Link>
+          </div>
+        </>
       ) : null}
       {searched ? (
         <p className="meta">
           <FormattedMessage id="search.hits" values={{ count: hits.length }} />
         </p>
+      ) : null}
+      {searched && !hits.length && !err ? (
+        <div className="empty-actions">
+          <Link to="/record">
+            <FormattedMessage id="search.recordThis" />
+          </Link>
+          <Link to="/gaps">
+            <FormattedMessage id="search.openGaps" />
+          </Link>
+        </div>
       ) : null}
       {hits.length > 0 ? (
         <div className="hit-list">
@@ -125,9 +176,12 @@ export function SearchPage() {
       ) : null}
       {pack ? (
         <DataCard title={<FormattedMessage id="search.pack" />}>
-          <pre className="mono" style={{ maxHeight: "28rem" }}>
-            {pack}
-          </pre>
+          <details className="meta">
+            <summary>{intl.formatMessage({ id: "search.technical" })}</summary>
+            <pre className="mono" style={{ maxHeight: "28rem", marginTop: "0.5rem" }}>
+              {pack}
+            </pre>
+          </details>
         </DataCard>
       ) : null}
     </>
