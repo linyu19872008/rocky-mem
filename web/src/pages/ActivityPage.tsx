@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 import { apiGet, ApiRequestError } from "../lib/api";
+import { activityDetail, label } from "../lib/labels";
 import { PageHeader } from "../components/PageHeader";
 import { DataCard } from "../components/DataCard";
 import { EmptyState } from "../components/EmptyState";
@@ -119,20 +120,30 @@ export function ActivityPage() {
                       {new Date(item.ts * 1000).toLocaleString(intl.locale)}
                     </td>
                     <td style={cellStyle}>
-                      {item.agent || "unknown"}
+                      {item.agent || intl.formatMessage({ id: "label.kind.unknown" })}
                       {item.session_id ? (
                         <div className="meta mono" style={{ fontSize: "0.75rem" }}>
                           {item.session_id}
                         </div>
                       ) : null}
                     </td>
-                    <td style={cellStyle}>{item.action}</td>
+                    <td style={cellStyle}>{label(intl, "activityAction", item.action)}</td>
                     <td style={cellStyle}>
                       {item.target_uid ? <span className="mono">{item.target_uid}</span> : null}
-                      {!item.target_uid && item.target_type ? <span>{item.target_type}</span> : null}
+                      {!item.target_uid && item.target_type ? (
+                        <span>{label(intl, "kind", item.target_type)}</span>
+                      ) : null}
                       {!item.target_uid && !item.target_type ? "—" : null}
                     </td>
-                    <td style={cellStyle}>{item.detail || "—"}</td>
+                    <td style={cellStyle}>
+                      <div>{activityDetail(intl, item.detail)}</div>
+                      {item.detail && activityDetail(intl, item.detail) !== item.detail ? (
+                        <details className="meta" style={{ marginTop: "0.25rem" }}>
+                          <summary>{intl.formatMessage({ id: "activity.technical" })}</summary>
+                          <span className="mono">{item.detail}</span>
+                        </details>
+                      ) : null}
+                    </td>
                   </tr>
                 ))}
               </tbody>

@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { FormattedMessage, useIntl } from "react-intl";
-import { api, ApiRequestError } from "../lib/api";
+import { api, formatApiError } from "../lib/api";
+import { label } from "../lib/labels";
 import { PageHeader } from "../components/PageHeader";
 import { DataCard } from "../components/DataCard";
 import { Button } from "../components/Button";
@@ -45,12 +46,7 @@ export function RememberPage() {
       setMemKey("");
       setPinned(false);
     } catch (ex) {
-      const code = ex instanceof ApiRequestError ? ex.code : "ERR_INTERNAL";
-      setErr(
-        ex instanceof ApiRequestError && ex.message
-          ? ex.message
-          : intl.formatMessage({ id: `error.${code}`, defaultMessage: intl.formatMessage({ id: "error.generic" }) }),
-      );
+      setErr(formatApiError(intl, ex));
     } finally {
       setBusy(false);
     }
@@ -67,8 +63,10 @@ export function RememberPage() {
         <DataCard title={<FormattedMessage id="remember.done" />}>
           <p>
             <Link to={`/entry?uid=${encodeURIComponent(done.uid)}`}>{done.uid}</Link>
-            {done.status ? ` · ${done.status}` : ""}
-            {done.rev != null ? ` · rev ${done.rev}` : ""}
+            {done.status ? ` · ${label(intl, "status", done.status)}` : ""}
+            {done.rev != null
+              ? ` · ${intl.formatMessage({ id: "remember.rev" }, { rev: done.rev })}`
+              : ""}
           </p>
           <p className="meta">
             <Link to="/library?kind=memory">
@@ -133,10 +131,10 @@ export function RememberPage() {
                 onChange={(e) => setMemType(e.target.value)}
                 disabled={busy}
               >
-                <option value="pref">pref</option>
-                <option value="fact">fact</option>
-                <option value="constraint">constraint</option>
-                <option value="glossary">glossary</option>
+                <option value="pref">{label(intl, "memType", "pref")}</option>
+                <option value="fact">{label(intl, "memType", "fact")}</option>
+                <option value="constraint">{label(intl, "memType", "constraint")}</option>
+                <option value="glossary">{label(intl, "memType", "glossary")}</option>
               </select>
             </label>
             <label className="field" style={{ display: "flex", alignItems: "center", gap: "0.5rem", marginTop: "0.75rem" }}>

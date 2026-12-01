@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { FormattedMessage, useIntl } from "react-intl";
 import { api, ApiRequestError } from "../lib/api";
+import { label } from "../lib/labels";
 import { Button } from "../components/Button";
 import { TrustBadge } from "../components/Badge";
 import { Toast } from "../components/Toast";
@@ -129,7 +130,7 @@ export function ReviewPage() {
       {err ? <p className="err">{err}</p> : <p className="meta">{status}</p>}
       <div>
         {[...groups.entries()].map(([key, items]) => {
-          const label =
+          const groupLabel =
             key === "_proposed"
               ? intl.formatMessage({ id: "review.group.proposed" })
               : key === "_contested_ungrouped"
@@ -137,7 +138,7 @@ export function ReviewPage() {
                 : intl.formatMessage({ id: "review.group.conflict" }, { group: key });
           return (
             <div key={key}>
-              <div className="group-label">{label}</div>
+              <div className="group-label">{groupLabel}</div>
               {items.map((r) => (
                 <div key={r.uid} className={`row ${r.trust || ""}`}>
                   <div>
@@ -146,7 +147,14 @@ export function ReviewPage() {
                       <TrustBadge trust={r.trust} />
                     </h3>
                     <p>
-                      {[r.uid, r.exp_type, r.confidence != null ? `conf ${r.confidence}` : "", r.symptom?.slice(0, 80)]
+                      {[
+                        r.uid,
+                        label(intl, "expType", r.exp_type),
+                        r.confidence != null
+                          ? `${intl.formatMessage({ id: "entry.field.confidence" })} ${r.confidence}`
+                          : "",
+                        r.symptom?.slice(0, 80),
+                      ]
                         .filter(Boolean)
                         .join(" · ")}
                     </p>

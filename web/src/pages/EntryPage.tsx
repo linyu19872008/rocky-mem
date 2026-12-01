@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { FormattedMessage, useIntl } from "react-intl";
-import { api, ApiRequestError } from "../lib/api";
+import { api, formatApiError } from "../lib/api";
+import { label } from "../lib/labels";
 import { Button } from "../components/Button";
 import { TrustBadge } from "../components/Badge";
 import { Banner } from "../components/Banner";
@@ -92,10 +93,9 @@ export function EntryPage() {
     try {
       const got = await api<GetResult>("/api/v1/get", { uid, include_raw: true });
       setData(got);
-      setStatus(`${got.type} · ${got.uid}`);
+      setStatus(`${label(intl, "kind", got.type)} · ${got.uid}`);
     } catch (ex) {
-      const code = ex instanceof ApiRequestError ? ex.code : "ERR_INTERNAL";
-      setErr(intl.formatMessage({ id: `error.${code}`, defaultMessage: intl.formatMessage({ id: "error.generic" }) }));
+      setErr(formatApiError(intl, ex));
       setData(null);
     }
   }, [uid, intl]);
@@ -186,13 +186,18 @@ export function EntryPage() {
           ) : null}
 
           <DataCard>
-            {field(intl.formatMessage({ id: "entry.field.type" }), e.exp_type || e.mem_type)}
+            {field(
+              intl.formatMessage({ id: "entry.field.type" }),
+              e.exp_type
+                ? label(intl, "expType", String(e.exp_type))
+                : label(intl, "memType", String(e.mem_type)),
+            )}
             {field(
               intl.formatMessage({ id: "entry.field.scope" }),
-              `${e.scope || ""}${e.scope_ref ? "/" + e.scope_ref : ""}`,
+              `${label(intl, "scope", String(e.scope))}${e.scope_ref ? "/" + e.scope_ref : ""}`,
             )}
             {field(intl.formatMessage({ id: "entry.field.confidence" }), e.confidence)}
-            {field(intl.formatMessage({ id: "entry.field.outcome" }), e.outcome)}
+            {field(intl.formatMessage({ id: "entry.field.outcome" }), label(intl, "outcome", String(e.outcome)))}
             {field(intl.formatMessage({ id: "entry.field.appliesWhen" }), e.applies_when)}
             {field(intl.formatMessage({ id: "entry.field.invalidWhen" }), e.invalid_when)}
             {field(intl.formatMessage({ id: "entry.field.symptom" }), e.symptom)}
@@ -214,8 +219,8 @@ export function EntryPage() {
               <ul className="resolve-history">
                 {data.resolutions.map((r, i) => (
                   <li key={i}>
-                    <strong>{r.action}</strong>{" "}
-                    <span className="meta">{new Date(r.created_at * 1000).toLocaleString()}</span>
+                    <strong>{label(intl, "review", r.action)}</strong>{" "}
+                    <span className="meta">{new Date(r.created_at * 1000).toLocaleString(intl.locale)}</span>
                     <div>{r.note}</div>
                   </li>
                 ))}
@@ -242,12 +247,12 @@ export function EntryPage() {
                   trust={trust}
                   cls="current"
                   fields={[
-                    ["symptom", e.symptom],
-                    ["fix", e.fix_md],
-                    ["applies_when", e.applies_when],
-                    ["invalid_when", e.invalid_when],
-                    ["outcome", e.outcome],
-                    ["confidence", e.confidence],
+                    [intl.formatMessage({ id: "entry.field.symptom" }), e.symptom],
+                    [intl.formatMessage({ id: "entry.field.fix" }), e.fix_md],
+                    [intl.formatMessage({ id: "entry.field.appliesWhen" }), e.applies_when],
+                    [intl.formatMessage({ id: "entry.field.invalidWhen" }), e.invalid_when],
+                    [intl.formatMessage({ id: "entry.field.outcome" }), label(intl, "outcome", String(e.outcome))],
+                    [intl.formatMessage({ id: "entry.field.confidence" }), e.confidence],
                   ]}
                 />
                 {data.related.map((r) => (
@@ -258,13 +263,13 @@ export function EntryPage() {
                     trust={r.trust}
                     cls="peer"
                     fields={[
-                      ["symptom", r.symptom],
-                      ["fix", r.fix_md],
-                      ["applies_when", r.applies_when],
-                      ["invalid_when", r.invalid_when],
-                      ["outcome", r.outcome],
-                      ["confidence", r.confidence],
-                      ["relation", r.relation],
+                      [intl.formatMessage({ id: "entry.field.symptom" }), r.symptom],
+                      [intl.formatMessage({ id: "entry.field.fix" }), r.fix_md],
+                      [intl.formatMessage({ id: "entry.field.appliesWhen" }), r.applies_when],
+                      [intl.formatMessage({ id: "entry.field.invalidWhen" }), r.invalid_when],
+                      [intl.formatMessage({ id: "entry.field.outcome" }), label(intl, "outcome", r.outcome)],
+                      [intl.formatMessage({ id: "entry.field.confidence" }), r.confidence],
+                      [intl.formatMessage({ id: "entry.field.relation" }), label(intl, "relation", r.relation)],
                     ]}
                   />
                 ))}
@@ -276,8 +281,8 @@ export function EntryPage() {
             <DataCard title={<FormattedMessage id="entry.evidence" />}>
               {data.evidence.map((ev, i) => (
                 <div className="field" key={i}>
-                  <b>{String(ev.role || "evidence")}</b>
-                  {ev.channel ? ` · ${String(ev.channel)}` : ""}
+                  <b>{label(intl, "evidenceRole", String(ev.role || "support"))}</b>
+                  {ev.channel ? ` · ${label(intl, "channel", String(ev.channel))}` : ""}
                   {ev.quote || ev.excerpt ? <pre>{String(ev.quote || ev.excerpt)}</pre> : null}
                 </div>
               ))}

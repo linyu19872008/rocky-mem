@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { useIntl } from "react-intl";
 
 export type DiffSegment = {
   kind: "eq" | "del" | "ins" | string;
@@ -7,6 +8,7 @@ export type DiffSegment = {
 };
 
 export function RedactDiff({ segments }: { segments: DiffSegment[] }) {
+  const intl = useIntl();
   const nodes: ReactNode[] = [];
   for (let i = 0; i < segments.length; i++) {
     const s = segments[i];
@@ -20,7 +22,7 @@ export function RedactDiff({ segments }: { segments: DiffSegment[] }) {
     }
     if (s.kind === "del") {
       nodes.push(
-        <del key={i} className="diff-del" title={s.rule || "redacted"}>
+        <del key={i} className="diff-del" title={s.rule || intl.formatMessage({ id: "redact.redacted" })}>
           {s.text}
         </del>,
       );
@@ -35,7 +37,7 @@ export function RedactDiff({ segments }: { segments: DiffSegment[] }) {
     }
   }
   return (
-    <pre className="redact-diff mono" aria-label="redaction diff">
+    <pre className="redact-diff mono" aria-label={intl.formatMessage({ id: "redact.diffLabel" })}>
       {nodes}
     </pre>
   );
