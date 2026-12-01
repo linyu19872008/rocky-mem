@@ -21,9 +21,9 @@
 because they do not know a fix; they fail because they applied it where it does
 not hold.
 
-## Auto-publish gate
+## Publish gate
 
-An entry publishes immediately only when **all** of these hold:
+An entry publishes as **active** only when **all** of these hold:
 
 1. evidence resolves to at least one raw record;
 2. `applies_when` is non-empty;
@@ -31,8 +31,10 @@ An entry publishes immediately only when **all** of these hold:
 4. no `symptom_key` conflict with an existing entry;
 5. `sensitivity <= 2`.
 
-Otherwise it is created with `trust=proposed` and enters the review queue. The
-response says so; repeat that status to the user.
+Otherwise it is created with `trust=proposed` and `status=provisional`:
+already indexed and searchable, no human approval required. Helpful feedback from two distinct agents promotes it to active. The response says so; report the real
+status to the user. `pending_review` is reserved for sensitive or
+evidence-exception cases.
 
 ## Anti-patterns that get entries rejected or ignored
 

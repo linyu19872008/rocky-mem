@@ -26,8 +26,12 @@ hold standing instructions; rocky-mem holds searchable lessons with provenance.
    `outcome=wrong` and a short `note` — do not silently ignore it.
 5. **When you finish a lesson worth reusing:** call `mem_record` with at least
    one evidence item (`quote` / `commit` / `path`). Include `applies_when` and
-   `invalid_when` whenever you can. Do not claim success if status is
-   `pending_review` or `rejected`.
+   `invalid_when` whenever you can. Evidence-backed writes are indexed
+   immediately as `provisional`: searchable and usable now, with no
+   human approval required. Include `applies_when` and `confidence >= 0.6` to
+   publish `active`. Report the real status (`published`, `provisional`, or
+   `pending_review` for sensitive/evidence exceptions); never call a
+   `provisional` entry `active`.
 6. **Standing rules for this repo:** call `mem_remember` (use a stable
    `mem_key` when updating).
 

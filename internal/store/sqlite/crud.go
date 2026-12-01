@@ -609,9 +609,10 @@ func (db *DB) BumpUse(ctx context.Context, kind string, id int64, ts int64) erro
 }
 
 func (db *DB) InsertAudit(ctx context.Context, action, targetType string, targetID *int64, targetUID, detail string) error {
+	c := store.CallerFrom(ctx)
 	_, err := db.q().ExecContext(ctx,
-		`INSERT INTO audit(ts, actor_id, action, target_type, target_id, target_uid, detail) VALUES (?,?,?,?,?,?,?)`,
-		now(), 1, action, nullStr(targetType), nullInt64(targetID), nullStr(targetUID), nullStr(detail),
+		`INSERT INTO audit(ts, actor_id, agent, session_id, action, target_type, target_id, target_uid, detail) VALUES (?,?,?,?,?,?,?,?,?)`,
+		now(), 1, nullStr(c.Agent), nullStr(c.SessionID), action, nullStr(targetType), nullInt64(targetID), nullStr(targetUID), nullStr(detail),
 	)
 	return err
 }
@@ -621,7 +622,7 @@ func (db *DB) ListAudit(ctx context.Context, sinceUnix int64, limit int) ([]stor
 		limit = 200
 	}
 	rows, err := db.q().QueryContext(ctx, `
-		SELECT id, ts, action, target_type, target_id, target_uid, detail
+		SELECT id, ts, agent, session_id, action, target_type, target_id, target_uid, detail
 		FROM audit WHERE ts >= ? ORDER BY ts ASC, id ASC LIMIT ?`, sinceUnix, limit)
 	if err != nil {
 		return nil, err
@@ -630,11 +631,13 @@ func (db *DB) ListAudit(ctx context.Context, sinceUnix int64, limit int) ([]stor
 	var out []store.AuditRow
 	for rows.Next() {
 		var r store.AuditRow
-		var targetType, targetUID, detail sql.NullString
+		var agent, sessionID, targetType, targetUID, detail sql.NullString
 		var targetID sql.NullInt64
-		if err := rows.Scan(&r.ID, &r.TS, &r.Action, &targetType, &targetID, &targetUID, &detail); err != nil {
+		if err := rows.Scan(&r.ID, &r.TS, &agent, &sessionID, &r.Action, &targetType, &targetID, &targetUID, &detail); err != nil {
 			return nil, err
 		}
+		r.Agent = agent.String
+		r.SessionID = sessionID.String
 		r.TargetType = targetType.String
 		r.TargetUID = targetUID.String
 		r.Detail = detail.String

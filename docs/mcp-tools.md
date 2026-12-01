@@ -41,15 +41,16 @@ that is expected, not a fault. Protocol revisions `2024-11-05` through
 The following sentences are part of the tool descriptions, verbatim. Agents read
 tool descriptions, not documentation.
 
-> **mem_search** — "Search the local knowledge base before starting a non-trivial
-> task. Returns a budgeted context pack with provenance. If an entry conflicts
-> with what you actually observe, call mem_feedback with outcome=wrong instead of
-> silently ignoring it."
+> **mem_search** — "Search before non-trivial work. Pass cwd so project scope
+> resolves. Returns a budgeted pack with provenance. If no entry matches,
+> consider mem_record; if an entry conflicts with what you observe, call
+> mem_feedback outcome=wrong."
 
-> **mem_record** — "Record a reusable engineering lesson. Evidence is mandatory:
-> cite what you actually observed. Entries are reviewed before they become
-> authoritative; the response tells you the real status — do not claim success if
-> status is pending_review or rejected."
+> **mem_record** — "Record a reusable lesson. Evidence is mandatory.
+> Evidence-backed writes are indexed immediately and returned as provisional:
+> searchable and usable now, with no human approval required. Add applies_when
+> and confidence >= 0.6 to publish active. Report the returned status
+> (provisional/published); do not call a provisional entry active."
 
 These two sentences encode the behavioural contract. They are not marketing copy.
 
@@ -340,7 +341,8 @@ Write an experience. Always treated as a claim, never as fact.
     "invalid_when": { "type": "string", "maxLength": 1000,
                       "description": "Conditions where this advice is wrong or harmful. Strongly recommended." },
     "outcome": { "type": "string", "enum": ["success", "failed", "unknown"], "default": "unknown" },
-    "confidence": { "type": "number", "minimum": 0, "maximum": 1, "default": 0.5 },
+    "confidence": { "type": "number", "minimum": 0, "maximum": 1,
+                    "description": "Optional. When omitted the server derives a starting value from evidence type and outcome." },
     "scope": { "type": "string", "enum": ["global", "team", "project", "session"] },
     "scope_ref": { "type": "string" },
     "evidence": {
@@ -386,18 +388,26 @@ response includes a `warnings` entry. Empty evidence after resolution is skipped
 {
   "uid": "e_01J9K…",
   "rev": 1,
-  "status": "pending_review",
+  "status": "provisional",
   "trust": "proposed",
-  "review_required": true,
+  "searchable": true,
+  "review_required": false,
+  "promotion": "searchable now; add applies_when and confidence >= 0.6, or collect helpful feedback from 2 distinct agents, to promote to active",
   "conflict": null,
   "warnings": [],
   "reason": "applies_when missing"
 }
 ```
 
-`status` is `published`, `pending_review`, or `rejected`.
+`status` is `published`, `provisional`, or `pending_review`.
 
-Auto-publish requires **all** of:
+**Provisional is usable.** The entry is in `search_doc` in the same transaction
+as the insert and is returned by `mem_search` (with `include_proposed=true`,
+which is the default). It needs no human approval. Two helpful feedback reports
+promote it to `active`; adding `applies_when` and `confidence >= 0.6` also
+publishes it as active on the next write.
+
+Active publish requires **all** of:
 
 1. `evidence` resolves to at least one `raw` row
 2. `applies_when` is non-empty
@@ -405,9 +415,10 @@ Auto-publish requires **all** of:
 4. no `symptom_key` conflict with an existing entry
 5. `sensitivity <= 2`
 
-Otherwise the entry is created with `trust='proposed'` and appears in the review
-queue. `rejected` is returned only when content is L4, the payload exceeds
-limits, or redaction cannot complete.
+Otherwise the entry is created with `trust='proposed'` and `status='provisional'`
+(searchable; no review required). `pending_review` is reserved for sensitive or
+evidence-exception cases. `rejected` is returned only when content is L4, the
+payload exceeds limits, or redaction cannot complete.
 
 When a conflict is detected, `conflict` is populated and **both** entries move to
 `contested`:

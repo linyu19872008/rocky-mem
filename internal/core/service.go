@@ -117,13 +117,19 @@ func (s *Service) putRaw(ctx context.Context, text, channel, sourceRef, cwd stri
 		return *existing, nil
 	}
 	actor, _ := s.Store.EnsureLocalUser(ctx)
+	caller := store.CallerFrom(ctx)
+	agent := caller.Agent
+	if agent == "" {
+		agent = "rockymem"
+	}
 	return s.Store.InsertRaw(ctx, store.Raw{
 		UID:         uid.Raw(),
 		Hash:        h,
 		Channel:     channel,
 		SourceRef:   sourceRef,
 		ActorID:     &actor,
-		Agent:       "rockymem",
+		Agent:       agent,
+		SessionID:   caller.SessionID,
 		Cwd:         cwd,
 		ProjectID:   projectID,
 		Lang:        "und",
@@ -149,7 +155,15 @@ func qualityGate(e store.Experience, evidenceCount int) (trust, status, reason s
 		reasons = append(reasons, "sensitivity > 2")
 	}
 	if len(reasons) > 0 {
-		return "proposed", "pending_review", strings.Join(reasons, "; "), true
+		// A provisional entry is searchable immediately. It only needs a human
+		// when the evidence itself is unsafe or missing; missing enrichment is
+		// something another agent can correct later.
+		needsHuman := evidenceCount < 1 || e.Sensitivity > 2
+		status := "provisional"
+		if needsHuman {
+			status = "pending_review"
+		}
+		return "proposed", status, strings.Join(reasons, "; "), needsHuman
 	}
 	return "active", "published", "", false
 }
@@ -229,7 +243,7 @@ func trustWeight(t string) float64 {
 	case "contested":
 		return 0.7
 	case "proposed":
-		return 0.5
+		return 0.8
 	case "stale":
 		return 0.4
 	case "falsified":

@@ -31,6 +31,7 @@ var ProtocolMarkers = []string{
 	"## Do not use",
 	"outcome=wrong",
 	"pending_review",
+	"provisional",
 	"applies_when",
 	"invalid_when",
 }

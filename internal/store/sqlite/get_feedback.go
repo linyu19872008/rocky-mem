@@ -77,9 +77,9 @@ func (db *DB) InsertFeedback(ctx context.Context, f store.Feedback) (store.Feedb
 		f.CreatedAt = now()
 	}
 	res, err := db.q().ExecContext(ctx, `
-		INSERT INTO feedback(owner_type, owner_id, owner_uid, outcome, note, actor_id, created_at)
-		VALUES (?,?,?,?,?,?,?)`,
-		f.OwnerType, f.OwnerID, f.OwnerUID, f.Outcome, nullStr(f.Note), nullInt64(f.ActorID), f.CreatedAt,
+		INSERT INTO feedback(owner_type, owner_id, owner_uid, outcome, note, agent, actor_id, created_at)
+		VALUES (?,?,?,?,?,?,?,?)`,
+		f.OwnerType, f.OwnerID, f.OwnerUID, f.Outcome, nullStr(f.Note), f.Agent, nullInt64(f.ActorID), f.CreatedAt,
 	)
 	if err != nil {
 		return store.Feedback{}, err
@@ -97,6 +97,16 @@ func (db *DB) CountFeedback(ctx context.Context, ownerType string, ownerID int64
 	err := db.q().QueryRowContext(ctx, `
 		SELECT COUNT(*) FROM feedback
 		WHERE owner_type=? AND owner_id=? AND outcome=? AND created_at>=?`,
+		ownerType, ownerID, outcome, sinceUnix,
+	).Scan(&n)
+	return n, err
+}
+
+func (db *DB) CountDistinctFeedbackAgents(ctx context.Context, ownerType string, ownerID int64, outcome string, sinceUnix int64) (int, error) {
+	var n int
+	err := db.q().QueryRowContext(ctx, `
+		SELECT COUNT(DISTINCT agent) FROM feedback
+		WHERE owner_type=? AND owner_id=? AND outcome=? AND created_at>=? AND agent <> ''`,
 		ownerType, ownerID, outcome, sinceUnix,
 	).Scan(&n)
 	return n, err

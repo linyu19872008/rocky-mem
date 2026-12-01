@@ -11,6 +11,7 @@ import { IngestPage } from "./pages/IngestPage";
 import { LibraryPage } from "./pages/LibraryPage";
 import { RememberPage } from "./pages/RememberPage";
 import { RecordPage } from "./pages/RecordPage";
+import { ActivityPage } from "./pages/ActivityPage";
 
 export function App() {
   return (
@@ -27,6 +28,7 @@ export function App() {
               <Route path="entry" element={<EntryPage />} />
               <Route path="settings" element={<SettingsPage />} />
               <Route path="overview" element={<OverviewPage />} />
+              <Route path="activity" element={<ActivityPage />} />
               <Route path="ingest" element={<IngestPage />} />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Route>

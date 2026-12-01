@@ -1,8 +1,10 @@
 # Client contract
 
-Two clients ship today — the DSH bundle and Cursor — and both reach the server
-over the same two surfaces: the REST API and MCP. This page is the compatibility
-contract they may rely on. Anything not listed here is an implementation detail.
+Any MCP client — Cursor, DeepSeek Harness, Claude Code, Codex, or a custom
+agent — reaches the server over the same two surfaces: the REST API and MCP.
+This page is the compatibility contract they may rely on. Anything not listed
+here is an implementation detail. The current contract generation is **2**;
+the change from 1 is the `provisional` write status described below.
 
 ## Versioning
 
@@ -32,7 +34,8 @@ page by a test, so the list cannot drift from the documentation.
 | `record` | `POST /api/v1/record` | append an experience claim (evidence required) |
 | `feedback` | `POST /api/v1/feedback` | helpful / wrong / stale |
 | `browse` | `POST /api/v1/browse` | paginated listing for UIs |
-| `review` | `POST /api/v1/review/*` | the pending-review queue |
+| `review` | `POST /api/v1/review/*` | the provisional/contested review queue |
+| `activity` | `GET /api/v1/activity` | append-only audit trail (agent, session, action) |
 | `corpus` | `source` / `chunk` storage | long material returned in `## Background` |
 | `conflict.resolve` | `POST /api/v1/review/resolve` | adjudicate a contested pair |
 | `mcp.stdio` | `rockymem mcp` | MCP over stdio |
@@ -46,6 +49,12 @@ Six MCP tools, identical on both transports:
 `skills/rocky-mem/tools.json` and checked against `internal/mcpserver` by
 `scripts/check-skill-versions.mjs`.
 
+`mem_record` returns `status=published`, `provisional`, or `pending_review`.
+Provisional means the entry is already indexed and searchable; it needs no
+human approval to be used, and can be promoted to active by helpful
+feedback from two distinct agents or by adding `applies_when` plus `confidence >= 0.6`.
+`pending_review` is reserved for sensitive or evidence-exception cases.
+
 The context pack keeps four fixed English headings — `## Preferences`,
 `## Applies`, `## Do not use`, `## Background` — so clients and prompts can rely
 on structure. The body stays in the language the entry was written in.
@@ -58,7 +67,10 @@ listed there, never the message text.
 
 ## Auth
 
-`Authorization: Bearer <token>` on every REST route and on `/mcp`. The token is
+`Authorization: Bearer <token>` on every REST route and on `/mcp`. REST clients
+that need caller attribution (audit, distinct-agent feedback) send
+`X-Rocky-Agent` and optional `X-Rocky-Session`; MCP clients are attributed from
+the initialize `clientInfo`. The token is
 written next to the database (`<db-stem>.token`, mode 600) or under
 `$ROCKYMEM_HOME/pg-<hash>/`. `ROCKYMEM_URL` and `ROCKYMEM_TOKEN` override
 discovery for clients that cannot read those files.

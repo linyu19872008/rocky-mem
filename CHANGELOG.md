@@ -9,6 +9,46 @@ Until `1.0.0`, minor versions may include breaking changes. Breaking changes are
 always marked `!` in the commit subject and listed under **Changed** with a
 migration note.
 
+## [0.3.0] — 2026-12-01
+
+### Added
+
+- **MCP `instructions` on initialize.** Every MCP client now receives the
+  session/search/record/feedback protocol without a host-specific skill. This
+  is the universal teaching layer for Cursor, DSH, Claude Code, Codex and
+  custom agents.
+- **Caller provenance in audit and raw rows.** MCP requests derive the agent
+  from the initialize `clientInfo`; REST clients may send `X-Rocky-Agent` /
+  `X-Rocky-Session`. The existing `agent`/`session_id` columns are now wired.
+- **`GET /api/v1/activity`.** Append-only audit trail (newest first) for the
+  observation surface: which agent, session, action and target.
+
+### Changed
+
+- **`mem_record` is agent-first by default.** Evidence-backed writes are indexed
+  in the same transaction and returned as `status=provisional`: searchable and
+  usable immediately, with `review_required=false`. `applies_when` and
+  `confidence >= 0.6` still publish `active`; `pending_review` is reserved for
+  sensitive or evidence-exception cases.
+- **Confidence is inferred when omitted** from evidence type and outcome,
+  instead of the old 0.5 default that pushed almost every write into review.
+- **Helpful feedback from two distinct agents promotes a provisional experience**
+  to active. One agent repeating itself is not corroboration. Wrong feedback
+  still demotes to `contested`.
+- **Provisional retrieval weight is 0.8** (was 0.5), so usable-but-unverified
+  knowledge ranks close to active rather than behind it.
+- **Contract generation is 2.** The `mem_record` status/default changed in a
+  way clients can observe; the new `activity` feature is additive.
+
+### Notes
+
+- Migration `0005_feedback_agent` adds `feedback.agent` so corroboration is
+  counted per distinct agent, not per repeated call. `audit.agent`,
+  `audit.session_id` and `raw.session_id` already existed; this release wires
+  them.
+- Host-specific skills remain optional depth; they no longer carry the only copy
+  of the write protocol.
+
 ## [0.2.2] — 2026-11-27
 
 ### Fixed

@@ -32,8 +32,8 @@ pnpm --dir web dev  # terminal 2 — proxies /api to :7432
 
 ## Layout
 
-- **Top bar:** brand, `v0.1.x` pill, EN/中文 segmented, theme segmented, Local pill.
-- **Side nav:** Work (Search, Library, Review, Entry) · Capture (Ingest) · System (Overview, Settings).
+- **Top bar:** brand, version pill, EN/中文 segmented, theme segmented, Local pill.
+- **Side nav:** Work (Search, Library, Review, Entry) · Capture (Ingest) · System (Activity, Overview, Settings).
 - **Page body:** `PageHeader` (title + actions) → optional `StatStrip` / `FilterChips` → content cards.
 
 ## Routes
@@ -47,6 +47,7 @@ pnpm --dir web dev  # terminal 2 — proxies /api to :7432
 | `/review` | Review queue with KPI + counted filter chips |
 | `/entry` | Entry detail + conflict compare; approve/reject in page header |
 | `/settings` | Preferences / doctor / **one-click backup** (`POST /api/v1/backup`) |
+| `/activity` | Append-only audit trail via `GET /api/v1/activity` (agent, session, action, target) |
 | `/overview` | KPIs (clickable → Library filters) + recent library + pending review |
 | `/ingest` | Two-phase ingest: drop/paste → **extract** (plain/docx/xlsx/pdf text) → redact preview → confirm |
 

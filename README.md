@@ -153,7 +153,7 @@ they fail from applying it outside its conditions.
 ## Architecture at a glance
 
 ```
-MCP (Cursor, DSH) ─┐
+MCP (any client: Cursor, DSH, Claude Code, Codex, custom) ─┐
 HTTP /api/v1 ──────┼─▶ daemon ─▶ ingest funnel ─▶ store ─▶ SQLite / PostgreSQL
 Web UI (SSE) ──────┘             retrieve pipeline ─▶ context pack
 ```
