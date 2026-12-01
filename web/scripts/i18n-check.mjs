@@ -51,6 +51,8 @@ const sameAllowed = new Set([
   "locale.zhCNShort",
   "entry.openPlaceholder",
   "overview.stat.unknown",
+  "record.cwdHint",
+  "remember.cwdHint",
 ]);
 const same = enKeys.filter(
   (k) =>

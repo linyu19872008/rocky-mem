@@ -290,7 +290,10 @@ export function EntryPage() {
           ) : null}
 
           <DataCard title={<FormattedMessage id="entry.rawJson" />}>
-            <pre style={{ maxHeight: "16rem" }}>{JSON.stringify(data, null, 2)}</pre>
+            <details className="meta">
+              <summary>{intl.formatMessage({ id: "entry.technical" })}</summary>
+              <pre style={{ maxHeight: "16rem", marginTop: "0.5rem" }}>{JSON.stringify(data, null, 2)}</pre>
+            </details>
           </DataCard>
 
           <DataCard title={<FormattedMessage id="entry.feedback" />}>

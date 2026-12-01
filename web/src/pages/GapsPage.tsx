@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { FormattedMessage, useIntl } from "react-intl";
 import { apiGet, ApiRequestError } from "../lib/api";
 import { PageHeader } from "../components/PageHeader";
@@ -61,7 +62,7 @@ export function GapsPage() {
       <PageHeader
         title={<FormattedMessage id="gaps.title" />}
         actions={
-          <Button variant="primary" onClick={() => void load()} disabled={busy}>
+          <Button className="ghost" onClick={() => void load()} disabled={busy}>
             <FormattedMessage id="gaps.refresh" />
           </Button>
         }
@@ -69,7 +70,7 @@ export function GapsPage() {
       <p className="meta">
         <FormattedMessage id="gaps.subtitle" />
       </p>
-      <div className="row" style={{ gap: "0.4rem", marginBlockEnd: "0.75rem" }}>
+      <div className="toolbar">
         {WINDOWS.map((w) => (
           <Button
             key={w.days}
@@ -83,11 +84,22 @@ export function GapsPage() {
       {err ? <p className="err">{err}</p> : null}
       <DataCard title={<FormattedMessage id="gaps.recent" />}>
         {!items.length ? (
-          <EmptyState>
-            <FormattedMessage id="gaps.empty" />
-          </EmptyState>
+          <>
+            <EmptyState>
+              <FormattedMessage id="gaps.empty" />
+            </EmptyState>
+            <div className="empty-actions">
+              <Link to="/record">
+                <FormattedMessage id="gaps.recordLesson" />
+              </Link>
+              <Link to="/">
+                <FormattedMessage id="gaps.trySearch" />
+              </Link>
+            </div>
+          </>
         ) : (
-          <div style={{ overflowX: "auto" }}>
+          <>
+            <div className="desktop-table" style={{ overflowX: "auto" }}>
             <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.85rem" }}>
               <thead>
                 <tr>
@@ -114,7 +126,19 @@ export function GapsPage() {
                 ))}
               </tbody>
             </table>
-          </div>
+            </div>
+            <div className="mobile-cards">
+              {items.map((item) => (
+                <article className="mobile-card" key={item.query}>
+                  <h4 style={{ wordBreak: "break-word" }}>{item.query}</h4>
+                  <p className="meta">
+                    <FormattedMessage id="gaps.col.count" />: {item.count}
+                  </p>
+                  <p className="meta">{new Date(item.last_seen * 1000).toLocaleString(intl.locale)}</p>
+                </article>
+              ))}
+            </div>
+          </>
         )}
       </DataCard>
     </>

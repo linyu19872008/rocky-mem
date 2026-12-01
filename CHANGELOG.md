@@ -9,6 +9,31 @@ Until `1.0.0`, minor versions may include breaking changes. Breaking changes are
 always marked `!` in the commit subject and listed under **Changed** with a
 migration note.
 
+## [0.5.0] — 2026-12-01
+
+### Changed
+
+- **Search first screen** now explains what to search, offers example queries and
+  next-step links; zero-hit results link to Record/Gaps; the retrieval pack is
+  collapsed under technical details.
+- **Record/Remember forms** expose scope (`global`/`project`), project path,
+  outcome, confidence and optional source quote. Top and sticky save actions
+  keep the primary action visible.
+- **Ingest** now has an accessible file picker (click, keyboard, drag/drop),
+  including mobile.
+- **Activity/Gaps** use a compact toolbar and render card lists below 720px
+  instead of clipped tables; refresh is a secondary action.
+- **Empty states** for Search, Review and Gaps now link to the next action.
+- **Entry raw JSON** is collapsed under technical details.
+- Count labels distinguish retrievable experiences from total experiences;
+  library shows the current filter count.
+- Settings backup guidance points at the launchd maintenance job.
+
+### Notes
+
+- No API/schema change: contract 2, schema 5.
+- Stored content and technical identifiers remain untranslated by design.
+
 ## [0.4.0] — 2026-12-01
 
 ### Changed

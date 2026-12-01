@@ -98,7 +98,7 @@ export function ReviewPage() {
       <PageHeader
         title={<FormattedMessage id="review.title" />}
         actions={
-          <Button variant="primary" onClick={() => void refresh()}>
+          <Button className="ghost" onClick={() => void refresh()}>
             <FormattedMessage id="review.refresh" />
           </Button>
         }

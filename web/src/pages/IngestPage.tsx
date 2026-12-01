@@ -1,4 +1,4 @@
-import { useCallback, useState, type DragEvent, type FormEvent } from "react";
+import { useCallback, useRef, useState, type ChangeEvent, type DragEvent, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { FormattedMessage, useIntl } from "react-intl";
 import { api, formatApiError } from "../lib/api";
@@ -74,6 +74,7 @@ export function IngestPage() {
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<ConfirmResult | null>(null);
   const [distill, setDistill] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const applyPreview = useCallback((out: Preview, filename: string) => {
     setPreview(out);
@@ -120,9 +121,7 @@ export function IngestPage() {
     [intl, applyPreview],
   );
 
-  async function onDrop(e: DragEvent) {
-    e.preventDefault();
-    const file = e.dataTransfer.files?.[0];
+  async function onFile(file: File | undefined) {
     if (!file) return;
     if (file.size > 15 * 1024 * 1024) {
       setErr(intl.formatMessage({ id: "ingest.tooLarge" }));
@@ -130,6 +129,17 @@ export function IngestPage() {
     }
     const b64 = await fileToBase64(file);
     await runPreviewBytes(b64, file.name, file.type);
+  }
+
+  async function onDrop(e: DragEvent) {
+    e.preventDefault();
+    await onFile(e.dataTransfer.files?.[0]);
+  }
+
+  function onFileInput(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    void onFile(file);
+    e.target.value = "";
   }
 
   async function onPasteSubmit(e: FormEvent) {
@@ -250,13 +260,47 @@ export function IngestPage() {
 
       {!preview && !done ? (
         <>
-          <div className="drop-zone" onDragOver={(e) => e.preventDefault()} onDrop={(ev) => void onDrop(ev)}>
+          <div
+            className="drop-zone"
+            role="button"
+            tabIndex={0}
+            aria-label={intl.formatMessage({ id: "ingest.dropAria" })}
+            onClick={() => fileInputRef.current?.click()}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                fileInputRef.current?.click();
+              }
+            }}
+            onDragOver={(e) => e.preventDefault()}
+            onDrop={(ev) => void onDrop(ev)}
+          >
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept=".md,.txt,.docx,.xlsx,.pdf"
+              style={{ display: "none" }}
+              onChange={onFileInput}
+              disabled={busy}
+            />
             <div style={{ fontWeight: 650, marginBottom: "0.5rem" }}>
               <FormattedMessage id="ingest.drop" />
             </div>
             <p className="meta" style={{ margin: 0 }}>
               <FormattedMessage id="ingest.hint" />
             </p>
+            <div style={{ marginTop: "0.75rem" }}>
+              <Button
+                type="button"
+                disabled={busy}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  fileInputRef.current?.click();
+                }}
+              >
+                <FormattedMessage id="ingest.chooseFile" />
+              </Button>
+            </div>
           </div>
           <DataCard title={<FormattedMessage id="ingest.paste" />}>
             <form onSubmit={(e) => void onPasteSubmit(e)}>
