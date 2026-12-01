@@ -4,10 +4,12 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { apiGet, ApiRequestError } from "../lib/api";
 import { activityDetail, label } from "../lib/labels";
 import {
+  actorClass,
   actorLabel,
   relativeTime,
   targetHref,
   targetLabel,
+  targetTypeLabel,
   summaryHref,
   type ActivityItem,
 } from "../lib/activity";
@@ -161,265 +163,310 @@ export function ActivityPage() {
           </Button>
         }
       />
-      <p className="meta">
+      <p className="meta activity-lead">
         <FormattedMessage id="activity.subtitle" />
       </p>
 
-      <div className="toolbar activity-toolbar">
-        {WINDOWS.map((w) => (
-          <Button
-            key={w.hours}
-            className={hours === w.hours ? undefined : "ghost"}
-            onClick={() => setHours(w.hours)}
-          >
-            <FormattedMessage id={w.label} />
-          </Button>
-        ))}
-        <label className="activity-filter">
-          <FormattedMessage id="activity.filter.action" />
-          <select value={actionFilter} onChange={(e) => setActionFilter(e.target.value)}>
-            <option value="all">{intl.formatMessage({ id: "activity.filter.all" })}</option>
-            {ACTIONS.map((action) => (
-              <option key={action} value={action}>
-                {label(intl, "activityAction", action)}
-              </option>
+      <div className="activity-filter-panel">
+        <div className="activity-toolbar">
+          <div className="activity-segments">
+            {WINDOWS.map((w) => (
+              <Button
+                key={w.hours}
+                className={hours === w.hours ? undefined : "ghost"}
+                onClick={() => setHours(w.hours)}
+              >
+                <FormattedMessage id={w.label} />
+              </Button>
             ))}
-          </select>
-        </label>
-        <label className="activity-filter">
-          <FormattedMessage id="activity.filter.client" />
-          <select value={clientFilter} onChange={(e) => setClientFilter(e.target.value)}>
-            <option value="all">{intl.formatMessage({ id: "activity.filter.all" })}</option>
-            {clients.map((client) => (
-              <option key={client} value={client}>
-                {actorLabel(intl, client)}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="activity-filter">
-          <FormattedMessage id="activity.filter.target" />
-          <select value={targetFilter} onChange={(e) => setTargetFilter(e.target.value)}>
-            <option value="all">{intl.formatMessage({ id: "activity.filter.all" })}</option>
-            {TARGET_TYPES.map((type) => (
-              <option key={type} value={type}>
-                {intl.formatMessage({ id: `activity.target.${type}`, defaultMessage: type })}
-              </option>
-            ))}
-          </select>
-        </label>
-        <input
-          className="activity-search"
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          placeholder={intl.formatMessage({ id: "activity.filter.placeholder" })}
-        />
-        <label className="activity-auto">
+          </div>
+          <div className="activity-filters">
+            <select
+              className="activity-select"
+              aria-label={intl.formatMessage({ id: "activity.filter.action" })}
+              value={actionFilter}
+              onChange={(e) => setActionFilter(e.target.value)}
+            >
+              <option value="all">{intl.formatMessage({ id: "activity.filter.allActions" })}</option>
+              {ACTIONS.map((action) => (
+                <option key={action} value={action}>
+                  {label(intl, "activityAction", action)}
+                </option>
+              ))}
+            </select>
+            <select
+              className="activity-select"
+              aria-label={intl.formatMessage({ id: "activity.filter.client" })}
+              value={clientFilter}
+              onChange={(e) => setClientFilter(e.target.value)}
+            >
+              <option value="all">{intl.formatMessage({ id: "activity.filter.allClients" })}</option>
+              {clients.map((client) => (
+                <option key={client} value={client}>
+                  {actorLabel(intl, client)}
+                </option>
+              ))}
+            </select>
+            <select
+              className="activity-select"
+              aria-label={intl.formatMessage({ id: "activity.filter.target" })}
+              value={targetFilter}
+              onChange={(e) => setTargetFilter(e.target.value)}
+            >
+              <option value="all">{intl.formatMessage({ id: "activity.filter.allTargets" })}</option>
+              {TARGET_TYPES.map((type) => (
+                <option key={type} value={type}>
+                  {intl.formatMessage({ id: `activity.target.${type}`, defaultMessage: type })}
+                </option>
+              ))}
+            </select>
+          </div>
           <input
-            type="checkbox"
-            checked={autoRefresh}
-            onChange={(e) => setAutoRefresh(e.target.checked)}
+            className="activity-search"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder={intl.formatMessage({ id: "activity.filter.placeholder" })}
           />
-          <FormattedMessage id="activity.autoRefresh" />
-        </label>
-        {hasFilters ? (
-          <Button className="ghost sm" onClick={clearFilters}>
-            <FormattedMessage id="activity.filter.clear" />
-          </Button>
-        ) : null}
-      </div>
-
-      {err ? (
-        <p className="err">
-          {err}{" "}
-          <button type="button" className="link-button" onClick={() => void load()}>
-            <FormattedMessage id="activity.retry" />
-          </button>
-        </p>
-      ) : null}
-
-      <div className="activity-count">
-        <FormattedMessage
-          id="activity.resultCount"
-          values={{ shown: filtered.length, total: items.length }}
-        />
-      </div>
-
-      {!loaded && busy ? (
-        <div className="activity-skeleton" aria-label={intl.formatMessage({ id: "common.loading" })}>
-          {[0, 1, 2, 3, 4].map((i) => (
-            <div key={i} className="activity-skeleton-row" />
-          ))}
-        </div>
-      ) : !filtered.length ? (
-        <EmptyState>
+          <label className="activity-auto">
+            <input
+              type="checkbox"
+              checked={autoRefresh}
+              onChange={(e) => setAutoRefresh(e.target.checked)}
+            />
+            <FormattedMessage id="activity.autoRefresh" />
+          </label>
           {hasFilters ? (
-            <>
-              <FormattedMessage id="activity.emptyFiltered" />{" "}
-              <button type="button" className="link-button" onClick={clearFilters}>
-                <FormattedMessage id="activity.filter.clear" />
-              </button>
-            </>
-          ) : (
-            <>
-              <FormattedMessage id="activity.empty" />{" "}
-              <button type="button" className="link-button" onClick={() => setHours(168)}>
-                <FormattedMessage id="activity.widen" />
-              </button>
-            </>
-          )}
-        </EmptyState>
-      ) : (
-        <>
-          <div className="desktop-table activity-table-wrap">
-            <table className="activity-table">
-              <thead>
-                <tr>
-                  <th>
-                    <FormattedMessage id="activity.col.time" />
-                  </th>
-                  <th>
-                    <FormattedMessage id="activity.col.agent" />
-                  </th>
-                  <th>
-                    <FormattedMessage id="activity.col.action" />
-                  </th>
-                  <th>
-                    <FormattedMessage id="activity.col.target" />
-                  </th>
-                  <th>
-                    <FormattedMessage id="activity.col.detail" />
-                  </th>
-                  <th>{intl.formatMessage({ id: "activity.openColumn" })}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {groups.map(([day, rows]) => (
-                  <Fragment key={day}>
-                    <tr className="activity-day-row">
-                      <td colSpan={6}>{day}</td>
-                    </tr>
-                    {rows.map((item) => (
-                      <tr
-                        key={item.id}
-                        className="activity-row"
-                        onClick={() => setSelected(item)}
-                      >
-                        <td className="activity-time">
-                          <span>{relativeTime(intl, item.ts)}</span>
-                          <span className="meta">
-                            {new Date(item.ts * 1000).toLocaleTimeString(intl.locale)}
-                          </span>
-                        </td>
-                        <td title={item.agent || undefined}>
-                          <span>{actorLabel(intl, item.agent)}</span>
-                        </td>
-                        <td>
-                          <span className={`activity-action ${item.action}`}>
-                            {label(intl, "activityAction", item.action)}
-                          </span>
-                        </td>
-                        <td onClick={(e) => e.stopPropagation()}>
+            <Button className="ghost sm" onClick={clearFilters}>
+              <FormattedMessage id="activity.filter.clear" />
+            </Button>
+          ) : null}
+        </div>
+      </div>
+
+      <div className="activity-panel">
+        <div className="activity-panel-head">
+          <h2>
+            <FormattedMessage id="activity.recent" />
+          </h2>
+          <span className="meta">
+            <FormattedMessage
+              id="activity.resultCount"
+              values={{ shown: filtered.length, total: items.length }}
+            />
+          </span>
+        </div>
+
+        {err ? (
+          <p className="err">
+            {err}{" "}
+            <button type="button" className="link-button" onClick={() => void load()}>
+              <FormattedMessage id="activity.retry" />
+            </button>
+          </p>
+        ) : null}
+
+        {!loaded && busy ? (
+          <div className="activity-skeleton" aria-label={intl.formatMessage({ id: "common.loading" })}>
+            {[0, 1, 2, 3, 4].map((i) => (
+              <div key={i} className="activity-skeleton-row" />
+            ))}
+          </div>
+        ) : !filtered.length ? (
+          <div className="activity-empty">
+            <EmptyState>
+              {hasFilters ? (
+                <>
+                  <FormattedMessage id="activity.emptyFiltered" />{" "}
+                  <button type="button" className="link-button" onClick={clearFilters}>
+                    <FormattedMessage id="activity.filter.clear" />
+                  </button>
+                </>
+              ) : (
+                <>
+                  <FormattedMessage id="activity.empty" />{" "}
+                  <button type="button" className="link-button" onClick={() => setHours(168)}>
+                    <FormattedMessage id="activity.widen" />
+                  </button>
+                </>
+              )}
+            </EmptyState>
+          </div>
+        ) : (
+          <>
+            <div className="desktop-table activity-table-wrap">
+              <table className="activity-table">
+                <thead>
+                  <tr>
+                    <th>
+                      <FormattedMessage id="activity.col.time" />
+                    </th>
+                    <th>
+                      <FormattedMessage id="activity.col.agent" />
+                    </th>
+                    <th>
+                      <FormattedMessage id="activity.col.event" />
+                    </th>
+                    <th aria-label={intl.formatMessage({ id: "activity.col.open" })} />
+                  </tr>
+                </thead>
+                <tbody>
+                  {groups.map(([day, rows]) => (
+                    <Fragment key={day}>
+                      <tr className="activity-day-row">
+                        <td colSpan={4}>{day}</td>
+                      </tr>
+                      {rows.map((item) => (
+                        <tr
+                          key={item.id}
+                          className="activity-row"
+                          onClick={() => setSelected(item)}
+                        >
+                          <td className="activity-time">
+                            <span>{relativeTime(intl, item.ts)}</span>
+                            <span className="meta">
+                              {new Date(item.ts * 1000).toLocaleTimeString(intl.locale)}
+                            </span>
+                          </td>
+                          <td>
+                            <span className="activity-actor" title={item.agent || undefined}>
+                              <span className={`activity-actor-dot ${actorClass(item.agent)}`} aria-hidden />
+                              {actorLabel(intl, item.agent)}
+                            </span>
+                          </td>
+                          <td>
+                            <div className="activity-event">
+                              <span className={`activity-action ${item.action}`}>
+                                {label(intl, "activityAction", item.action)}
+                              </span>
+                              {targetTypeLabel(intl, item) ? (
+                                <span className="activity-target-type">
+                                  {targetTypeLabel(intl, item)}
+                                </span>
+                              ) : null}
+                              <span
+                                className="activity-target-wrap"
+                                onClick={(e) => e.stopPropagation()}
+                              >
+                                {renderTarget(item)}
+                              </span>
+                              {item.detail && item.detail !== "mem_get" ? (
+                                <span
+                                  className="activity-summary"
+                                  onClick={(e) => e.stopPropagation()}
+                                >
+                                  {summaryHref(item) ? (
+                                    <Link to={summaryHref(item)!}>{activityDetail(intl, item.detail)}</Link>
+                                  ) : (
+                                    activityDetail(intl, item.detail)
+                                  )}
+                                </span>
+                              ) : null}
+                            </div>
+                          </td>
+                          <td>
+                            <button
+                              type="button"
+                              className="activity-chevron"
+                              title={intl.formatMessage({ id: "activity.openDetail" })}
+                              aria-label={intl.formatMessage({ id: "activity.openDetail" })}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setSelected(item);
+                              }}
+                            >
+                              ›
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </Fragment>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <div className="mobile-cards">
+              {groups.map(([day, rows]) => (
+                <Fragment key={day}>
+                  <div className="activity-day-label">{day}</div>
+                  {rows.map((item) => (
+                    <article
+                      className="mobile-card activity-mobile-card"
+                      key={item.id}
+                      onClick={() => setSelected(item)}
+                    >
+                      <div className="activity-mobile-top">
+                        <span className="meta">
+                          {relativeTime(intl, item.ts)} ·{" "}
+                          {new Date(item.ts * 1000).toLocaleTimeString(intl.locale)}
+                        </span>
+                        <span className="activity-actor" title={item.agent || undefined}>
+                          <span className={`activity-actor-dot ${actorClass(item.agent)}`} aria-hidden />
+                          {actorLabel(intl, item.agent)}
+                        </span>
+                      </div>
+                      <div className="activity-event">
+                        <span className={`activity-action ${item.action}`}>
+                          {label(intl, "activityAction", item.action)}
+                        </span>
+                        {targetTypeLabel(intl, item) ? (
+                          <span className="activity-target-type">{targetTypeLabel(intl, item)}</span>
+                        ) : null}
+                        <span
+                          className="activity-target-wrap"
+                          onClick={(e) => e.stopPropagation()}
+                        >
                           {renderTarget(item)}
-                          {item.target_type && item.target_uid ? (
-                            <span className="meta"> · {label(intl, "kind", item.target_type)}</span>
-                          ) : null}
-                        </td>
-                        <td className="activity-summary" onClick={(e) => e.stopPropagation()}>
+                        </span>
+                      </div>
+                      {item.detail && item.detail !== "mem_get" ? (
+                        <p className="activity-mobile-summary" onClick={(e) => e.stopPropagation()}>
                           {summaryHref(item) ? (
                             <Link to={summaryHref(item)!}>{activityDetail(intl, item.detail)}</Link>
                           ) : (
                             activityDetail(intl, item.detail)
                           )}
-                        </td>
-                        <td>
-                          <button
-                            type="button"
-                            className="activity-chevron"
-                            aria-label={intl.formatMessage({ id: "activity.openDetail" })}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setSelected(item);
-                            }}
-                          >
-                            {intl.formatMessage({ id: "activity.open" })} <span aria-hidden>›</span>
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                  </Fragment>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                        </p>
+                      ) : null}
+                      <button
+                        type="button"
+                        className="activity-chevron activity-mobile-open"
+                        aria-label={intl.formatMessage({ id: "activity.openDetail" })}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setSelected(item);
+                        }}
+                      >
+                        ›
+                      </button>
+                    </article>
+                  ))}
+                </Fragment>
+              ))}
+            </div>
 
-          <div className="mobile-cards">
-            {groups.map(([day, rows]) => (
-              <Fragment key={day}>
-                <div className="activity-day-label">{day}</div>
-                {rows.map((item) => (
-                  <article
-                    className="mobile-card activity-mobile-card"
-                    key={item.id}
-                    onClick={() => setSelected(item)}
-                  >
-                    <div className="hit-meta">
-                      <span className="meta">{relativeTime(intl, item.ts)}</span>
-                      <span className="badge">{actorLabel(intl, item.agent)}</span>
-                    </div>
-                    <h4>
-                      <span className={`activity-action ${item.action}`}>
-                        {label(intl, "activityAction", item.action)}
-                      </span>
-                    </h4>
-                    <div className="activity-mobile-target" onClick={(e) => e.stopPropagation()}>
-                      {renderTarget(item)}
-                    </div>
-                    <p className="meta" onClick={(e) => e.stopPropagation()}>
-                      {summaryHref(item) ? (
-                        <Link to={summaryHref(item)!}>{activityDetail(intl, item.detail)}</Link>
-                      ) : (
-                        activityDetail(intl, item.detail)
-                      )}
-                    </p>
-                    <button
-                      type="button"
-                      className="activity-chevron activity-mobile-open"
-                      aria-label={intl.formatMessage({ id: "activity.openDetail" })}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setSelected(item);
-                      }}
-                    >
-                      {intl.formatMessage({ id: "activity.open" })} <span aria-hidden>›</span>
-                    </button>
-                  </article>
-                ))}
-              </Fragment>
-            ))}
-          </div>
-
-          <div className="activity-pager">
-            <Button
-              className="ghost"
-              disabled={page === 0}
-              onClick={() => setPage((current) => Math.max(0, current - 1))}
-            >
-              <FormattedMessage id="activity.prev" />
-            </Button>
-            <span className="meta">
-              <FormattedMessage id="activity.page" values={{ page: page + 1, pages: pageCount }} />
-            </span>
-            <Button
-              className="ghost"
-              disabled={page + 1 >= pageCount}
-              onClick={() => setPage((current) => Math.min(pageCount - 1, current + 1))}
-            >
-              <FormattedMessage id="activity.next" />
-            </Button>
-          </div>
-        </>
-      )}
+            <div className="activity-pager">
+              <Button
+                className="ghost"
+                disabled={page === 0}
+                onClick={() => setPage((current) => Math.max(0, current - 1))}
+              >
+                <FormattedMessage id="activity.prev" />
+              </Button>
+              <span className="meta">
+                <FormattedMessage id="activity.page" values={{ page: page + 1, pages: pageCount }} />
+              </span>
+              <Button
+                className="ghost"
+                disabled={page + 1 >= pageCount}
+                onClick={() => setPage((current) => Math.min(pageCount - 1, current + 1))}
+              >
+                <FormattedMessage id="activity.next" />
+              </Button>
+            </div>
+          </>
+        )}
+      </div>
 
       {selected ? <ActivityDrawer item={selected} onClose={() => setSelected(null)} /> : null}
     </>

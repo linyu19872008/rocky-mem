@@ -458,5 +458,9 @@
   "activity.prev": "Previous",
   "activity.next": "Next",
   "activity.open": "Open",
-  "activity.openColumn": "Open"
+  "activity.openColumn": "Open",
+  "activity.filter.allActions": "All actions",
+  "activity.filter.allClients": "All clients",
+  "activity.filter.allTargets": "All targets",
+  "activity.col.event": "Event"
 }

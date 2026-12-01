@@ -9,6 +9,28 @@ Until `1.0.0`, minor versions may include breaking changes. Breaking changes are
 always marked `!` in the commit subject and listed under **Changed** with a
 migration note.
 
+## [0.8.0] — 2026-12-02
+
+### Changed
+
+- **Activity visual system v2.** The page now has a real filter panel and a
+  surface panel around the feed, with a shaded sticky header, day grouping,
+  compact rows, hover/focus states and panel footer pagination.
+- **Activity row model:** actor dot + readable client, action pill, target type
+  chip and target link, inline summary, and a single chevron detail action.
+  Removed the duplicate action/target/summary columns and repeated "查看条目".
+- **Filter bar:** segmented time control, inline selectors with clear
+  placeholders, search, auto-refresh and result count in one grouped surface.
+- **Mobile:** card rows use the same actor/event/target hierarchy; detail opens
+  as a bottom sheet; filters remain usable at 390px.
+- Activity detail drawer keeps target/search links, copyable raw JSON and
+  Esc/backdrop close.
+
+### Notes
+
+- Frontend-only visual/UX change; contract 2/schema 5 unchanged.
+- No API or storage contract changes.
+
 ## [0.7.0] — 2026-12-02
 
 ### Changed

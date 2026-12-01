@@ -48,6 +48,16 @@ export function summaryHref(item: ActivityItem): string | null {
   return null;
 }
 
+export function targetTypeLabel(intl: IntlShape, item: ActivityItem): string {
+  if (item.target_type === "pack") return intl.formatMessage({ id: "activity.target.pack" });
+  if (item.target_type) return label(intl, "kind", item.target_type);
+  return "";
+}
+
+export function actorClass(agent?: string | null): string {
+  return (agent || "unknown").toLowerCase().replace(/[^a-z0-9-]/g, "-");
+}
+
 export function targetLabel(intl: IntlShape, item: ActivityItem): string {
   if (item.target_uid) return item.target_uid;
   if (item.target_type === "pack") return intl.formatMessage({ id: "activity.target.pack" });
