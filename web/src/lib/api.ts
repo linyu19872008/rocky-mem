@@ -1,3 +1,5 @@
+import type { IntlShape } from "react-intl";
+
 export type ApiError = {
   code?: string;
   message?: string;
@@ -30,4 +32,14 @@ export async function api<T = unknown>(path: string, body?: unknown, method = "P
 
 export async function apiGet<T = unknown>(path: string): Promise<T> {
   return api<T>(path, undefined, "GET");
+}
+
+/** Localized user-facing error. Raw server messages stay out of the main UI;
+ * callers can show the code/message in a technical details area if needed. */
+export function formatApiError(intl: IntlShape, ex: unknown): string {
+  const code = ex instanceof ApiRequestError ? ex.code : "ERR_INTERNAL";
+  return intl.formatMessage({
+    id: `error.${code}`,
+    defaultMessage: intl.formatMessage({ id: "error.generic" }),
+  });
 }

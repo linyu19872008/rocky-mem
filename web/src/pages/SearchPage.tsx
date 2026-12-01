@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { FormattedMessage, useIntl } from "react-intl";
 import { api, ApiRequestError } from "../lib/api";
+import { label } from "../lib/labels";
 import { Button } from "../components/Button";
 import { PageHeader } from "../components/PageHeader";
 import { DataCard } from "../components/DataCard";
@@ -96,7 +97,7 @@ export function SearchPage() {
                   <Link to={`/entry?uid=${encodeURIComponent(h.uid)}`}>{h.title || h.uid}</Link>
                 </h3>
                 <div className="hit-meta">
-                  <span className="meta">{h.kind}</span>
+                  <span className="meta">{label(intl, "kind", h.kind)}</span>
                   {h.trust ? <TrustBadge trust={h.trust} /> : null}
                 </div>
               </header>

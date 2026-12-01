@@ -1,11 +1,24 @@
 import { useEffect, useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
-import { api, apiGet, ApiRequestError } from "../lib/api";
+import { api, apiGet, formatApiError } from "../lib/api";
 import { DataCard } from "../components/DataCard";
 import { LocaleSelect } from "../components/LocaleSelect";
 import { ThemeToggle } from "../components/ThemeToggle";
 import { PageHeader } from "../components/PageHeader";
 import { Button } from "../components/Button";
+
+type Doctor = {
+  version?: string;
+  contract?: number;
+  schema_version?: string;
+  fts_available?: boolean;
+  search_doc_ok?: boolean;
+  active_memory?: number;
+  experience_count?: number;
+  source_count?: number;
+  chunk_count?: number;
+  [key: string]: unknown;
+};
 
 type BackupResult = {
   path: string;
@@ -20,6 +33,7 @@ export function SettingsPage() {
   const [status, setStatus] = useState(intl.formatMessage({ id: "settings.doctorLoading" }));
   const [ok, setOk] = useState<boolean | null>(null);
   const [doctor, setDoctor] = useState("");
+  const [doctorData, setDoctorData] = useState<Doctor | null>(null);
   const [backupBusy, setBackupBusy] = useState(false);
   const [backupMsg, setBackupMsg] = useState("");
   const [backupErr, setBackupErr] = useState("");
@@ -27,7 +41,7 @@ export function SettingsPage() {
   useEffect(() => {
     (async () => {
       try {
-        const data = await apiGet<Record<string, unknown>>("/api/v1/doctor");
+        const data = await apiGet<Doctor>("/api/v1/doctor");
         const good = data.search_doc_ok !== false;
         setOk(good);
         setStatus(
@@ -35,11 +49,12 @@ export function SettingsPage() {
             ? intl.formatMessage({ id: "settings.doctorOk" })
             : intl.formatMessage({ id: "settings.doctorBad" }),
         );
+        setDoctorData(data);
         setDoctor(JSON.stringify(data, null, 2));
       } catch (ex) {
-        const code = ex instanceof ApiRequestError ? ex.code : "ERR_INTERNAL";
         setOk(false);
-        setStatus(intl.formatMessage({ id: `error.${code}`, defaultMessage: intl.formatMessage({ id: "error.generic" }) }));
+        setStatus(formatApiError(intl, ex));
+        setDoctorData(null);
         setDoctor("");
       }
     })();
@@ -59,12 +74,7 @@ export function SettingsPage() {
         ),
       );
     } catch (ex) {
-      const code = ex instanceof ApiRequestError ? ex.code : "ERR_INTERNAL";
-      setBackupErr(
-        ex instanceof ApiRequestError && ex.message
-          ? ex.message
-          : intl.formatMessage({ id: `error.${code}`, defaultMessage: intl.formatMessage({ id: "error.generic" }) }),
-      );
+      setBackupErr(formatApiError(intl, ex));
     } finally {
       setBackupBusy(false);
     }
@@ -92,7 +102,49 @@ export function SettingsPage() {
         </div>
       </DataCard>
       <DataCard title={<FormattedMessage id="settings.health" />}>
-        <pre className="mono">{doctor || "…"}</pre>
+        {doctorData ? (
+          <div className="fields">
+            <div className="field">
+              <b>{intl.formatMessage({ id: "settings.summary.version" })}:</b> {doctorData.version || "—"}
+            </div>
+            <div className="field">
+              <b>{intl.formatMessage({ id: "settings.summary.contract" })}:</b> {doctorData.contract ?? "—"}
+            </div>
+            <div className="field">
+              <b>{intl.formatMessage({ id: "settings.summary.schema" })}:</b> {doctorData.schema_version || "—"}
+            </div>
+            <div className="field">
+              <b>{intl.formatMessage({ id: "settings.summary.fts" })}:</b>{" "}
+              {doctorData.fts_available
+                ? intl.formatMessage({ id: "settings.summary.ok" })
+                : intl.formatMessage({ id: "settings.summary.bad" })}
+            </div>
+            <div className="field">
+              <b>{intl.formatMessage({ id: "settings.summary.index" })}:</b>{" "}
+              {doctorData.search_doc_ok
+                ? intl.formatMessage({ id: "settings.summary.ok" })
+                : intl.formatMessage({ id: "settings.summary.bad" })}
+            </div>
+            <div className="field">
+              <b>{intl.formatMessage({ id: "settings.summary.memories" })}:</b> {doctorData.active_memory ?? "—"}
+            </div>
+            <div className="field">
+              <b>{intl.formatMessage({ id: "settings.summary.experiences" })}:</b> {doctorData.experience_count ?? "—"}
+            </div>
+            <div className="field">
+              <b>{intl.formatMessage({ id: "settings.summary.sources" })}:</b> {doctorData.source_count ?? "—"}
+            </div>
+            <div className="field">
+              <b>{intl.formatMessage({ id: "settings.summary.chunks" })}:</b> {doctorData.chunk_count ?? "—"}
+            </div>
+            <details className="meta" style={{ marginTop: "0.75rem" }}>
+              <summary>{intl.formatMessage({ id: "settings.technical" })}</summary>
+              <pre className="mono">{doctor}</pre>
+            </details>
+          </div>
+        ) : (
+          <pre className="mono">{doctor || "…"}</pre>
+        )}
       </DataCard>
       <DataCard title={<FormattedMessage id="settings.ops" />}>
         <p className="meta" style={{ marginTop: 0 }}>

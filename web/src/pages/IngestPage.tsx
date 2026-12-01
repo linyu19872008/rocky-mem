@@ -1,7 +1,7 @@
 import { useCallback, useState, type DragEvent, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { FormattedMessage, useIntl } from "react-intl";
-import { api, ApiRequestError } from "../lib/api";
+import { api, formatApiError } from "../lib/api";
 import { PageHeader } from "../components/PageHeader";
 import { DataCard } from "../components/DataCard";
 import { Button } from "../components/Button";
@@ -93,12 +93,7 @@ export function IngestPage() {
         });
         applyPreview(out, filename);
       } catch (ex) {
-        const code = ex instanceof ApiRequestError ? ex.code : "ERR_INTERNAL";
-        const msg =
-          ex instanceof ApiRequestError && ex.message
-            ? ex.message
-            : intl.formatMessage({ id: `error.${code}`, defaultMessage: intl.formatMessage({ id: "error.generic" }) });
-        setErr(msg);
+        setErr(formatApiError(intl, ex));
         setPreview(null);
       } finally {
         setBusy(false);
@@ -116,12 +111,7 @@ export function IngestPage() {
         const out = await api<Preview>("/api/v1/ingest/preview", { text, filename });
         applyPreview(out, filename);
       } catch (ex) {
-        const code = ex instanceof ApiRequestError ? ex.code : "ERR_INTERNAL";
-        const msg =
-          ex instanceof ApiRequestError && ex.message
-            ? ex.message
-            : intl.formatMessage({ id: `error.${code}`, defaultMessage: intl.formatMessage({ id: "error.generic" }) });
-        setErr(msg);
+        setErr(formatApiError(intl, ex));
         setPreview(null);
       } finally {
         setBusy(false);
@@ -166,12 +156,7 @@ export function IngestPage() {
       setTitle("");
       setDistill(false);
     } catch (ex) {
-      const code = ex instanceof ApiRequestError ? ex.code : "ERR_INTERNAL";
-      const msg =
-        ex instanceof ApiRequestError && ex.message
-          ? ex.message
-          : intl.formatMessage({ id: `error.${code}`, defaultMessage: intl.formatMessage({ id: "error.generic" }) });
-      setErr(msg);
+      setErr(formatApiError(intl, ex));
     } finally {
       setBusy(false);
     }

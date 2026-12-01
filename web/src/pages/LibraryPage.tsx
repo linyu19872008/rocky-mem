@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react
 import { Link, useSearchParams } from "react-router-dom";
 import { FormattedMessage, useIntl } from "react-intl";
 import { api, ApiRequestError } from "../lib/api";
+import { labelAny } from "../lib/labels";
 import { PageHeader } from "../components/PageHeader";
 import { FilterChips } from "../components/FilterChips";
 import { TrustBadge } from "../components/Badge";
@@ -187,7 +188,9 @@ export function LibraryPage() {
                       id={it.kind === "memory" ? "library.kind.memory" : "library.kind.experience"}
                     />
                   </span>
-                  {it.subtype ? <span className="meta">{it.subtype}</span> : null}
+                  {it.subtype ? (
+                    <span className="meta">{labelAny(intl, ["expType", "memType"], it.subtype)}</span>
+                  ) : null}
                   {it.trust ? <TrustBadge trust={it.trust} /> : null}
                 </div>
               </header>

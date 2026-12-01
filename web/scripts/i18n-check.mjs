@@ -40,5 +40,29 @@ if (empty.length) {
   console.error("Empty strings:", [...new Set(empty)].join(", "));
   failed = true;
 }
+
+// Brand, native language names, UID placeholders and em dashes are intentionally
+// identical across locales. Everything else with zh === en is usually a
+// forgotten translation, not a technical identifier.
+const sameAllowed = new Set([
+  "nav.brand",
+  "locale.en",
+  "locale.zhCN",
+  "locale.zhCNShort",
+  "entry.openPlaceholder",
+  "overview.stat.unknown",
+]);
+const same = enKeys.filter(
+  (k) =>
+    typeof enFlat[k] === "string" &&
+    typeof zhFlat[k] === "string" &&
+    enFlat[k].trim() === zhFlat[k].trim() &&
+    !sameAllowed.has(k),
+);
+if (same.length) {
+  console.error("zh-CN still equals en (add a translation or allowlist it):", same.join(", "));
+  failed = true;
+}
+
 if (failed) process.exit(1);
-console.log(`OK: i18n parity (${enKeys.length} keys)`);
+console.log(`OK: i18n parity (${enKeys.length} keys, no untranslated duplicates)`);

@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { FormattedMessage, useIntl } from "react-intl";
-import { api, ApiRequestError } from "../lib/api";
+import { api, formatApiError } from "../lib/api";
+import { label } from "../lib/labels";
 import { PageHeader } from "../components/PageHeader";
 import { DataCard } from "../components/DataCard";
 import { Button } from "../components/Button";
@@ -55,12 +56,7 @@ export function RecordPage() {
       setInvalidWhen("");
       setEvidence("");
     } catch (ex) {
-      const code = ex instanceof ApiRequestError ? ex.code : "ERR_INTERNAL";
-      setErr(
-        ex instanceof ApiRequestError && ex.message
-          ? ex.message
-          : intl.formatMessage({ id: `error.${code}`, defaultMessage: intl.formatMessage({ id: "error.generic" }) }),
-      );
+      setErr(formatApiError(intl, ex));
     } finally {
       setBusy(false);
     }
@@ -122,10 +118,10 @@ export function RecordPage() {
                 <FormattedMessage id="record.fieldType" />
               </b>
               <select className="field-control" value={expType} onChange={(e) => setExpType(e.target.value)} disabled={busy}>
-                <option value="howto">howto</option>
-                <option value="pitfall">pitfall</option>
-                <option value="decision">decision</option>
-                <option value="postmortem">postmortem</option>
+                <option value="howto">{label(intl, "expType", "howto")}</option>
+                <option value="pitfall">{label(intl, "expType", "pitfall")}</option>
+                <option value="decision">{label(intl, "expType", "decision")}</option>
+                <option value="postmortem">{label(intl, "expType", "postmortem")}</option>
               </select>
             </label>
             <label className="field field-stack">

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
-import { api, ApiRequestError } from "../lib/api";
+import { api, formatApiError } from "../lib/api";
 import { Button } from "./Button";
 import { DataCard } from "./DataCard";
 
@@ -78,12 +78,7 @@ export function ResolvePanel(props: {
       setNote("");
       await onDone();
     } catch (ex) {
-      const code = ex instanceof ApiRequestError ? ex.code : "ERR_SYS_INTERNAL";
-      setErr(
-        ex instanceof ApiRequestError && ex.message
-          ? ex.message
-          : intl.formatMessage({ id: `error.${code}`, defaultMessage: intl.formatMessage({ id: "error.generic" }) }),
-      );
+      setErr(formatApiError(intl, ex));
     } finally {
       setBusy(false);
     }

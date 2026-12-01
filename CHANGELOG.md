@@ -9,6 +9,32 @@ Until `1.0.0`, minor versions may include breaking changes. Breaking changes are
 always marked `!` in the commit subject and listed under **Changed** with a
 migration note.
 
+## [0.4.0] — 2026-12-01
+
+### Changed
+
+- **Web UI localization is now value-aware.** Enum/status/action labels are
+  mapped for display (exp_type, mem_type, outcome, scope, trust, relation,
+  evidence role, channel, activity action, write status) while API payloads and
+  stored values stay English.
+- **Errors are localized by code** instead of showing the server's English
+  message. Raw codes/messages move to technical details.
+- **Activity and Gaps separate signal from technical detail.** Activity action
+  and detail summaries are localized; raw `mem_search:`/paths/UIDs remain in an
+  expandable technical row.
+- **Settings shows a localized health summary**; the raw doctor JSON is under
+  "Technical details (raw keys)".
+- Shell/a11y/date polish: skip link, menu label, redaction diff label, entry
+  date formatting, unknown trust badge.
+- `i18n:check` now fails when zh-CN still equals en outside a small allowlist,
+  in addition to key parity.
+
+### Notes
+
+- No API or schema change: contract 2, schema 5.
+- Stored content, pack headings, UIDs, error codes and paths are intentionally
+  not auto-translated.
+
 ## [0.3.0] — 2026-12-01
 
 ### Added

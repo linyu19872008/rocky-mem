@@ -6,7 +6,7 @@ import { ThemeToggle } from "./ThemeToggle";
 import { Button } from "./Button";
 import "./ui.css";
 
-const APP_VERSION = "0.3.0";
+const APP_VERSION = "0.4.0";
 
 export function AppShell() {
   const { pathname } = useLocation();
@@ -22,11 +22,15 @@ export function AppShell() {
   return (
     <div className={`app-shell ${navOpen ? "nav-open" : ""}`}>
       <a className="skip-link" href="#main">
-        Skip to content
+        <FormattedMessage id="app.skipToContent" />
       </a>
       <header className="top-bar">
         <div className="top-bar-left">
-          <Button className="ghost sm nav-toggle" onClick={() => setNavOpen((v) => !v)} aria-label="Menu">
+          <Button
+            className="ghost sm nav-toggle"
+            onClick={() => setNavOpen((v) => !v)}
+            aria-label={intl.formatMessage({ id: "app.menu" })}
+          >
             ☰
           </Button>
           <NavLink to="/" className="brand-compact" end onClick={closeNav}>
