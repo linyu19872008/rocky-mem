@@ -46,7 +46,8 @@ tool descriptions, not documentation.
 > consider mem_record; if an entry conflicts with what you observe, call
 > mem_feedback outcome=wrong."
 
-> **mem_record** — "Record a reusable lesson. Evidence is mandatory.
+> **mem_record** — "Call automatically at the end of a non-trivial task; do not
+> wait to be asked. Record a reusable lesson. Evidence is mandatory.
 > Evidence-backed writes are indexed immediately and returned as provisional:
 > searchable and usable now, with no human approval required. Add applies_when
 > and confidence >= 0.6 to publish active. Report the returned status

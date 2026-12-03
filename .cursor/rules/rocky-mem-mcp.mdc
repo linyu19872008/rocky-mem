@@ -12,7 +12,7 @@ You have access to the rocky-mem MCP server. Use it as the project experience la
 1. At the start of non-trivial work in this repo, call `mem_context` with `cwd` set to the workspace path.
 2. Before implementing or debugging a non-trivial task, call `mem_search` with a concrete query (error string, symptom, or goal).
 3. If a retrieved entry conflicts with what you observe, call `mem_feedback` with `outcome=wrong` and a `note`. Do not silently ignore it.
-4. After solving something reusable, call `mem_record` with mandatory `evidence`. Include `applies_when` and `invalid_when` whenever you can. Evidence-backed writes are indexed immediately as `provisional`: searchable and usable now, with no human approval required. Include `applies_when` and `confidence >= 0.6` to publish `active`. Report the real status (`published`, `provisional`, or `pending_review` for sensitive/evidence exceptions).
+4. At the end of every non-trivial task, call `mem_record` automatically, without waiting for the user. Mandatory `evidence`. Include `applies_when` and `invalid_when` whenever you can. Evidence-backed writes are indexed immediately as `provisional`: searchable and usable now, with no human approval required. Include `applies_when` and `confidence >= 0.6` to publish `active`. Report the real status (`published`, `provisional`, or `pending_review` for sensitive/evidence exceptions). Never record guesses or one-time trivia.
 5. For standing preferences or constraints, call `mem_remember` (prefer a stable `mem_key`).
 
 ## How to read results

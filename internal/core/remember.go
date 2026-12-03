@@ -48,6 +48,9 @@ func (s *Service) Remember(ctx context.Context, in RememberInput) (*RememberResu
 	if err != nil && in.Cwd != "" {
 		return nil, err
 	}
+	if in.Scope == "project" {
+		in.ScopeRef = s.normalizeProjectRef(ctx, in.ScopeRef, resolved)
+	}
 	scope, ref := writeScope(in.Scope, in.ScopeRef, resolved)
 	title := textnorm.NFC(strings.TrimSpace(in.Title))
 	body := textnorm.NFC(strings.TrimSpace(in.Body))

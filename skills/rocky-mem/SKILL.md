@@ -25,7 +25,7 @@ learnt something reusable.
 | A new non-trivial session starts | `mem_context` with the working directory |
 | Before debugging, designing, or changing ops config | `mem_search` with the symptom or error text |
 | A pack item needs its evidence or neighbours | `mem_get` |
-| You finished a task and learnt something reusable | `mem_record` |
+| You finished a non-trivial task | `mem_record` automatically, without waiting to be asked |
 | A standing preference/fact/constraint changed | `mem_remember` |
 | A retrieved item helped, misled you, or is stale | `mem_feedback` |
 
@@ -66,8 +66,9 @@ See `references/pack.md` for the full reading rules.
 
 ### 3. After work — `mem_record`
 
-Record only when the lesson is reusable by someone else in this project. One
-entry per lesson. Evidence is mandatory.
+Call this automatically at the end of a non-trivial task; do not wait for the
+user to say "record this". Record only when the lesson is reusable by someone
+else in this project. One entry per lesson. Evidence is mandatory.
 
 Evidence-backed writes are indexed immediately. Publishing as `active` requires
 **all** of: evidence that resolves, non-empty `applies_when`, `confidence >= 0.6`,

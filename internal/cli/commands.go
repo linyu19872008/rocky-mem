@@ -43,7 +43,7 @@ func cmdMCP() *cobra.Command {
 		Use:   "mcp",
 		Short: "Run the MCP server on stdio (for Cursor / other clients)",
 		RunE: func(cmd *cobra.Command, args []string) error {
-			sess, err := openSession()
+			sess, err := openProxySession()
 			if err != nil {
 				return err
 			}

@@ -11,7 +11,7 @@ hold standing instructions; rocky-mem holds searchable lessons with provenance.
 | `mem_context` | Start of every non-trivial session (cheap; call unconditionally) |
 | `mem_search` | Before starting a non-trivial task |
 | `mem_get` | When a pack item needs full evidence or neighbours |
-| `mem_record` | After you learn a reusable engineering lesson (evidence mandatory) |
+| `mem_record` | Automatically after a non-trivial task (evidence mandatory) |
 | `mem_remember` | When a standing preference/fact/constraint changes |
 | `mem_feedback` | When a retrieved entry was helpful, wrong, or stale |
 
@@ -24,14 +24,15 @@ hold standing instructions; rocky-mem holds searchable lessons with provenance.
    `Applies when` / `Do not apply when`. Treat `## Do not use` as hard negatives.
 4. **If reality conflicts with an entry:** call `mem_feedback` with
    `outcome=wrong` and a short `note` — do not silently ignore it.
-5. **When you finish a lesson worth reusing:** call `mem_record` with at least
-   one evidence item (`quote` / `commit` / `path`). Include `applies_when` and
-   `invalid_when` whenever you can. Evidence-backed writes are indexed
-   immediately as `provisional`: searchable and usable now, with no
-   human approval required. Include `applies_when` and `confidence >= 0.6` to
-   publish `active`. Report the real status (`published`, `provisional`, or
-   `pending_review` for sensitive/evidence exceptions); never call a
-   `provisional` entry `active`.
+5. **When you finish a non-trivial task:** call `mem_record` automatically,
+   without waiting for the user. Use at least one evidence item (`quote` /
+   `commit` / `path`). Include `applies_when` and `invalid_when` whenever you
+   can. Evidence-backed writes are indexed immediately as `provisional`:
+   searchable and usable now, with no human approval required. Include
+   `applies_when` and `confidence >= 0.6` to publish `active`. Report the real
+   status (`published`, `provisional`, or `pending_review` for
+   sensitive/evidence exceptions); never call a `provisional` entry `active`.
+   Do not record guesses or one-time trivia.
 6. **Standing rules for this repo:** call `mem_remember` (use a stable
    `mem_key` when updating).
 
@@ -60,3 +61,16 @@ every launch. Prefer the checked-in helper:
 
 `--use-mock-keychain` uses a throwaway encryption key for the temp profile; never
 sign into a real account inside such a profile.
+
+## MCP transport (one live store)
+
+Cursor and DSH must talk to **one** live SQLite DB, not a per-workspace
+`.local/rocky-mem.db`. Use the checked-in launcher:
+
+```bash
+./scripts/rockymem-mcp.sh
+```
+
+It runs the installed binary at `$HOME/.local/bin/rockymem` against
+`$HOME/Library/Application Support/rocky-mem/rocky-mem.db`; override with
+`ROCKYMEM_BIN`, `ROCKYMEM_HOME`, or `ROCKYMEM_DSN` if needed.

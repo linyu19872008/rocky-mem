@@ -8,6 +8,7 @@ import (
 	"sort"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/linyu19872008/rocky-mem/internal/errs"
 	"github.com/linyu19872008/rocky-mem/internal/store"
@@ -75,7 +76,7 @@ const (
 // Context returns standing preferences for a working directory.
 func (s *Service) Context(ctx context.Context, in ContextInput) (*PackResult, error) {
 	if in.BudgetTokens <= 0 {
-		in.BudgetTokens = 600
+		in.BudgetTokens = 800
 	}
 	_, resolved, err := s.resolveProject(ctx, in.Cwd)
 	if err != nil && in.Cwd != "" {
@@ -93,19 +94,42 @@ func (s *Service) Context(ctx context.Context, in ContextInput) (*PackResult, er
 	if err != nil {
 		return nil, err
 	}
-	// Optional: light search on task hint for pinned-ish experiences.
+	// Always give the agent a project-level brief. A preference-only pack is
+	// cheap but useless: it does not tell the agent what this project has
+	// already learned. The task hint only improves the ordering.
 	var exps []store.Experience
 	if strings.TrimSpace(in.TaskHint) != "" {
-		cands, _ := s.Store.SearchCandidates(ctx, in.TaskHint, "experience", 10)
+		cands, _ := s.Store.SearchCandidates(ctx, in.TaskHint, "experience", 20)
 		ids := ownerIDs(cands, "experience")
-		exps, _ = s.Store.ListExperiencesByIDs(ctx, ids)
-		exps = filterVisible(exps, true)
+		got, _ := s.Store.ListExperiencesByIDs(ctx, ids)
+		exps = rerankExperiences(got, in.TaskHint, resolved, true)
 	}
+	brief := s.projectBrief(ctx, resolved, 3)
+	if len(exps) == 0 {
+		exps = brief
+	} else {
+		exps = mergeExperiences(exps, brief)
+	}
+	if len(exps) > 3 {
+		exps = exps[:3]
+	}
+
 	pack, uids, trunc, omitted := assemblePreferences(mems, exps, in.BudgetTokens)
+	pack = strings.TrimSpace(pack)
+	if len(exps) == 0 {
+		pack += "\n\n## Next\n- No project experience yet. Record build/test/run facts with mem_record; it is searchable immediately.\n"
+	} else {
+		pack += "\n\n## Next\n- Before finishing a non-trivial task, call mem_record without asking; provisional entries are searchable immediately.\n"
+	}
 	_ = s.Store.InsertAudit(ctx, "read", "pack", nil, "", "mem_context")
+	var notice *string
+	if len(exps) == 0 {
+		n := "no project experience yet; record build/test/run facts with mem_record"
+		notice = &n
+	}
 	return &PackResult{
 		Pack: pack, UIDs: uids, Truncated: trunc, Omitted: omitted,
-		ScopeResolved: resolved, RequestID: uid.Request(),
+		ScopeResolved: resolved, Notice: notice, RequestID: uid.Request(),
 		Sections: sectionCounts(pack),
 	}, nil
 }
@@ -116,10 +140,10 @@ func (s *Service) Search(ctx context.Context, in SearchInput) (*PackResult, erro
 		return nil, fmt.Errorf("query required")
 	}
 	if in.BudgetTokens <= 0 {
-		in.BudgetTokens = 1200
+		in.BudgetTokens = 1800
 	}
 	if in.Limit <= 0 {
-		in.Limit = 12
+		in.Limit = 5
 	}
 	in.IncludeProposed = true // default per contract
 
@@ -148,6 +172,10 @@ func (s *Service) Search(ctx context.Context, in SearchInput) (*PackResult, erro
 			}{e.Query, e.Weight})
 		}
 	}
+	// Long natural-language queries should not be an implicit AND. FTS/trigram
+	// can require every token to match. A single OR query over the terms is the
+	// fallback; doing one query per token was measured at ~4s.
+	tokens := searchTokenQueries(in.Query)
 
 	var mems []store.Memory
 	var exps []store.Experience
@@ -184,6 +212,16 @@ func (s *Service) Search(ctx context.Context, in SearchInput) (*PackResult, erro
 				sc := c.Score * eq.Weight
 				if prev, ok := merged[c.OwnerID]; !ok || sc > prev {
 					merged[c.OwnerID] = sc
+				}
+			}
+		}
+		if len(tokens) > 1 {
+			if cands, err := s.Store.SearchCandidatesAny(ctx, tokens, k, 50); err == nil {
+				for _, c := range cands {
+					sc := c.Score * 0.35
+					if prev, ok := merged[c.OwnerID]; !ok || sc > prev {
+						merged[c.OwnerID] = sc
+					}
 				}
 			}
 		}
@@ -402,6 +440,87 @@ func rerankExperiences(exps []store.Experience, query string, resolved *ScopeRes
 	return out
 }
 
+func searchTokenQueries(query string) []string {
+	seen := map[string]struct{}{strings.ToLower(strings.TrimSpace(query)): {}}
+	out := make([]string, 0, 8)
+	for _, token := range strings.Fields(query) {
+		token = strings.Trim(token, "\"'()[]{}.,:;!?，。；：！？")
+		if utf8.RuneCountInString(token) < 2 {
+			continue
+		}
+		key := strings.ToLower(token)
+		if _, ok := seen[key]; ok {
+			continue
+		}
+		seen[key] = struct{}{}
+		out = append(out, token)
+		if len(out) >= 3 {
+			break
+		}
+	}
+	return out
+}
+
+func mergeExperiences(a, b []store.Experience) []store.Experience {
+	seen := map[int64]struct{}{}
+	out := make([]store.Experience, 0, len(a)+len(b))
+	for _, e := range append(a, b...) {
+		if _, ok := seen[e.ID]; ok {
+			continue
+		}
+		seen[e.ID] = struct{}{}
+		out = append(out, e)
+	}
+	return out
+}
+
+func (s *Service) projectBrief(ctx context.Context, resolved *ScopeResolved, limit int) []store.Experience {
+	if resolved == nil || resolved.Scope != "project" || limit <= 0 {
+		return nil
+	}
+	rows, err := s.Store.ListExperiencesByTrust(ctx, []string{"active", "proposed"}, 200)
+	if err != nil {
+		return nil
+	}
+	out := make([]store.Experience, 0, len(rows))
+	for _, e := range rows {
+		if e.Scope == "project" && e.ScopeRef == resolved.ScopeRef {
+			out = append(out, e)
+		}
+	}
+	sort.SliceStable(out, func(i, j int) bool {
+		if out[i].UseCount != out[j].UseCount {
+			return out[i].UseCount > out[j].UseCount
+		}
+		return out[i].TCreated > out[j].TCreated
+	})
+	// Always keep the newest lesson in the brief, then fill with the most-used
+	// ones. A pure use_count sort hides today's lesson until it is used.
+	var recent *store.Experience
+	for i := range out {
+		if recent == nil || out[i].TCreated > recent.TCreated {
+			recent = &out[i]
+		}
+	}
+	picked := make([]store.Experience, 0, limit)
+	seen := map[int64]struct{}{}
+	if recent != nil {
+		picked = append(picked, *recent)
+		seen[recent.ID] = struct{}{}
+	}
+	for _, e := range out {
+		if len(picked) >= limit {
+			break
+		}
+		if _, ok := seen[e.ID]; ok {
+			continue
+		}
+		picked = append(picked, e)
+		seen[e.ID] = struct{}{}
+	}
+	return picked
+}
+
 func assemblePreferences(mems []store.Memory, exps []store.Experience, budget int) (string, []string, bool, int) {
 	return assemblePack(mems, exps, nil, nil, budget)
 }
@@ -531,7 +650,11 @@ func sectionCounts(pack string) []SectionCount {
 				}
 			}
 			section := rest[:end]
-			count = strings.Count(section, "\n- ") + strings.Count(section, "\n### ")
+			if names[i] == "applies" {
+				count = strings.Count(section, "\n### ")
+			} else {
+				count = strings.Count(section, "\n- ")
+			}
 		}
 		out = append(out, SectionCount{Name: names[i], Count: count})
 	}

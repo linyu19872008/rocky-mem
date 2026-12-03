@@ -96,7 +96,10 @@ func (db *DB) SearchCandidates(ctx context.Context, query, kind string, limit in
 }
 
 func (db *DB) searchFTS(ctx context.Context, q, kind string, limit int) ([]store.Candidate, error) {
-	match := ftsMatchQuery(q)
+	return db.searchFTSMatch(ctx, ftsMatchQuery(q), kind, limit)
+}
+
+func (db *DB) searchFTSMatch(ctx context.Context, match, kind string, limit int) ([]store.Candidate, error) {
 	sqlQ := `
 		SELECT sd.kind, sd.owner_id, bm25(search_doc_fts) AS score
 		FROM search_doc_fts
@@ -125,6 +128,29 @@ func (db *DB) searchFTS(ctx context.Context, q, kind string, limit int) ([]store
 		out = append(out, c)
 	}
 	return out, rows.Err()
+}
+
+func (db *DB) SearchCandidatesAny(ctx context.Context, terms []string, kind string, limit int) ([]store.Candidate, error) {
+	if limit <= 0 {
+		limit = 20
+	}
+	parts := make([]string, 0, len(terms))
+	seen := map[string]struct{}{}
+	for _, term := range terms {
+		q := textnorm.NormalizeQuery(term)
+		if q == "" {
+			continue
+		}
+		if _, ok := seen[q]; ok {
+			continue
+		}
+		seen[q] = struct{}{}
+		parts = append(parts, `"`+strings.ReplaceAll(q, `"`, `""`)+`"`)
+	}
+	if len(parts) == 0 {
+		return nil, nil
+	}
+	return db.searchFTSMatch(ctx, strings.Join(parts, " OR "), kind, limit)
 }
 
 func (db *DB) searchLike(ctx context.Context, q, kind string, limit int) ([]store.Candidate, error) {

@@ -30,6 +30,17 @@ func (s *session) Close() error {
 // openSession prefers a healthy daemon; otherwise opens the store locally.
 // SQLite takes a flock; postgres skips flock and uses hashed discovery paths.
 func openSession() (*session, error) {
+	return openSessionMode(false)
+}
+
+// openProxySession is the agent transport: it never opens the store. If the
+// daemon is not reachable it returns an actionable error, so Cursor/DSH cannot
+// become accidental DB owners.
+func openProxySession() (*session, error) {
+	return openSessionMode(true)
+}
+
+func openSessionMode(proxyOnly bool) (*session, error) {
 	// No explicit DSN: prefer the daemon that is actually running, wherever it
 	// keeps its database. Without this, `rockymem mcp` opens the default store
 	// beside the default DSN while a daemon serves a different one.
@@ -53,6 +64,10 @@ func openSession() (*session, error) {
 				return sess, nil
 			}
 		}
+	}
+
+	if proxyOnly {
+		return nil, fmt.Errorf("rockymem serve is not running; start `rockymem serve` (or the launchd service) before using the agent MCP transport")
 	}
 
 	paths, err := daemon.PathsForDriver(driver, rest)

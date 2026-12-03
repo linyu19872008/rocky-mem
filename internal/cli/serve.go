@@ -79,6 +79,13 @@ func cmdServe() *cobra.Command {
 			defer daemon.ClearRegistry()
 
 			svc := core.NewService(st)
+			warmCtx, warmCancel := context.WithTimeout(context.Background(), 15*time.Second)
+			warmStart := time.Now()
+			svc.Warm(warmCtx)
+			warmCancel()
+			if elapsed := time.Since(warmStart); elapsed > 200*time.Millisecond {
+				fmt.Fprintf(os.Stderr, "  warm: %s\n", elapsed.Round(time.Millisecond))
+			}
 			handler := (&api.Server{Svc: svc, Token: token, EnableWeb: !noWeb}).Handler()
 			srv := &http.Server{
 				Handler:           handler,
@@ -97,7 +104,7 @@ func cmdServe() *cobra.Command {
 			}
 			fmt.Fprintf(os.Stderr, "rockymem serve listening on %s\n  db: %s\n  token file (MCP/CLI): %s (%s)\n", baseURL, rest, paths.Token, tokenNote)
 			fmt.Fprintf(os.Stderr, "  MCP: %s/mcp (Streamable HTTP, Bearer; stateless)\n", baseURL)
-			fmt.Fprintf(os.Stderr, "  MCP: rockymem mcp (stdio proxy, no token argument needed)\n")
+			fmt.Fprintf(os.Stderr, "  MCP: rockymem mcp (stdio proxy; fails closed if serve is down)\n")
 			fmt.Fprintf(os.Stderr, "  capabilities: GET %s/api/v1/doctor\n", baseURL)
 			if !noWeb {
 				fmt.Fprintf(os.Stderr, "  open in browser (cookie auth, no Bearer needed):\n")

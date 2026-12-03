@@ -252,3 +252,21 @@ func trustWeight(t string) float64 {
 		return 0.3
 	}
 }
+
+// normalizeProjectRef keeps project writes on the canonical project id. Agents
+// often pass cwd (or a project name) as scope_ref; storing that raw makes the
+// entry invisible to readScopes, which only allows project|<id>.
+func (s *Service) normalizeProjectRef(ctx context.Context, ref string, resolved *ScopeResolved) string {
+	if resolved != nil && resolved.Scope == "project" {
+		if ref == "" || ref == resolved.ScopeRef || ref == resolved.Project ||
+			strings.HasSuffix(resolved.Project, "/"+ref) || strings.ContainsAny(ref, "/\\") {
+			return resolved.ScopeRef
+		}
+	}
+	if strings.ContainsAny(ref, "/\\") {
+		if _, r, err := s.resolveProject(ctx, ref); err == nil && r != nil {
+			return r.ScopeRef
+		}
+	}
+	return ref
+}
