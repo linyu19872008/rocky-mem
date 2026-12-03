@@ -2,6 +2,7 @@ package core
 
 import (
 	"context"
+	"strconv"
 	"strings"
 
 	"github.com/linyu19872008/rocky-mem/internal/errs"
@@ -90,7 +91,7 @@ func (s *Service) getExperience(ctx context.Context, uid string, includeRaw bool
 			}
 		}
 	}
-	_ = s.Store.InsertAudit(ctx, "read", "experience", &e.ID, e.UID, "mem_get")
+	s.auditRead(ctx, "experience", &e.ID, e.UID, "mem_get")
 	return &GetResult{
 		Type: "experience",
 		UID:  e.UID,
@@ -101,7 +102,8 @@ func (s *Service) getExperience(ctx context.Context, uid string, includeRaw bool
 			"outcome": e.Outcome, "confidence": e.Confidence, "trust": e.Trust,
 			"conflict_group": nullIfEmpty(e.ConflictGroup),
 			"scope":          e.Scope, "scope_ref": e.ScopeRef,
-			"lang": e.Lang, "sensitivity": e.Sensitivity,
+			"project_name": s.projectName(ctx, e.Scope, e.ScopeRef),
+			"lang":         e.Lang, "sensitivity": e.Sensitivity,
 			"t_created": e.TCreated, "use_count": e.UseCount, "rev": e.Rev,
 		},
 		Evidence:    ev,
@@ -157,7 +159,7 @@ func (s *Service) getMemory(ctx context.Context, uid string, includeRaw bool) (*
 	if m.MemKey != nil {
 		memKey = *m.MemKey
 	}
-	_ = s.Store.InsertAudit(ctx, "read", "memory", &m.ID, m.UID, "mem_get")
+	s.auditRead(ctx, "memory", &m.ID, m.UID, "mem_get")
 	return &GetResult{
 		Type: "memory",
 		UID:  m.UID,
@@ -165,7 +167,8 @@ func (s *Service) getMemory(ctx context.Context, uid string, includeRaw bool) (*
 			"mem_key": memKey, "mem_type": m.MemType, "title": m.Title, "body_md": m.BodyMD,
 			"status": m.Status, "pinned": m.Pinned, "priority": m.Priority,
 			"lineage": m.Lineage, "scope": m.Scope, "scope_ref": m.ScopeRef,
-			"lang": m.Lang, "sensitivity": m.Sensitivity,
+			"project_name": s.projectName(ctx, m.Scope, m.ScopeRef),
+			"lang":         m.Lang, "sensitivity": m.Sensitivity,
 			"created_at": m.CreatedAt, "use_count": m.UseCount, "rev": m.Rev,
 		},
 		Evidence: ev,
@@ -201,6 +204,31 @@ func (s *Service) loadEvidence(ctx context.Context, ownerType string, ownerID in
 		out = append(out, item)
 	}
 	return out, nil
+}
+
+// auditRead records a successful entry read for agents, but not for the web
+// UI. Opening a detail drawer is navigation, not memory use; keeping those
+// rows makes the primary audit timeline unreadable.
+func (s *Service) auditRead(ctx context.Context, targetType string, targetID *int64, uid, detail string) {
+	if strings.EqualFold(store.CallerFrom(ctx).Agent, "web") {
+		return
+	}
+	_ = s.Store.InsertAudit(ctx, "read", targetType, targetID, uid, detail)
+}
+
+func (s *Service) projectName(ctx context.Context, scope, ref string) string {
+	if scope != "project" || ref == "" {
+		return ""
+	}
+	id, err := strconv.ParseInt(ref, 10, 64)
+	if err != nil {
+		return ""
+	}
+	project, err := s.Store.GetProject(ctx, id)
+	if err != nil || project == nil {
+		return ""
+	}
+	return project.Name
 }
 
 func nullIfEmpty(s string) any {

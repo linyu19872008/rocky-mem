@@ -44,6 +44,7 @@ jobs:
           pnpm --dir web install --frozen-lockfile
           pnpm --dir web typecheck
           pnpm --dir web i18n:check
+          pnpm --dir web check:dialogs
           pnpm --dir web build
 
       - name: Format

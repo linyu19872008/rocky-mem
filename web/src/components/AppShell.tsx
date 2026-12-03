@@ -10,6 +10,7 @@ import { Button } from "./Button";
 import { Icon } from "./Icon";
 import { ComposeSheet, type ComposeMode } from "./ComposeSheet";
 import { CommandPalette } from "./CommandPalette";
+import brandIcon from "../../../assets/brand/icon-512.png";
 
 const MODES: ComposeMode[] = ["memory", "experience", "source"];
 
@@ -97,7 +98,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <div className={`app ${navOpen ? "nav-open" : ""}`}>
       <aside className="sidebar">
         <div className="brand">
-          <span className="brand-mark">r</span>
+          <span className="brand-mark" aria-hidden="true"><img src={brandIcon} alt="" /></span>
           <span className="brand-name">rocky-mem</span>
         </div>
 
@@ -114,6 +115,10 @@ export function AppShell({ children }: { children: ReactNode }) {
           <NavLink to="/audit" className={() => `nav-item ${activePath === "/audit" ? "active" : ""}`} onClick={closeNav}>
             <Icon name="activity" size={16} />
             <FormattedMessage id="nav.audit" />
+          </NavLink>
+          <NavLink to="/settings" className={() => `nav-item ${activePath === "/settings" ? "active" : ""}`} onClick={closeNav}>
+            <Icon name="settings" size={16} />
+            <FormattedMessage id="nav.settings" />
           </NavLink>
         </nav>
 
@@ -151,15 +156,6 @@ export function AppShell({ children }: { children: ReactNode }) {
                 EN
               </button>
             </div>
-            <NavLink
-              to="/settings"
-              className="icon-btn"
-              aria-label={intl.formatMessage({ id: "nav.settings" })}
-              title={intl.formatMessage({ id: "nav.settings" })}
-              onClick={closeNav}
-            >
-              <Icon name="settings" size={15} />
-            </NavLink>
           </div>
         </div>
       </aside>

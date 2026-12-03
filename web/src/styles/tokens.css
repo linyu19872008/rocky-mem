@@ -1,44 +1,67 @@
+/* Observatory design tokens — dark is the hero, light is the daylight variant.
+   The IA and density rules from ADR-0010 stay; only the visual language moves. */
 :root,
 [data-theme="light"] {
   color-scheme: light;
-  --bg: #f6f7f9;
-  --bg-accent: #eef1f4;
+  --bg: #f6f8fc;
+  --bg-accent: #eaf0fb;
   --surface: #ffffff;
-  --surface-2: #fbfcfd;
-  --sidebar: #fafbfc;
-  --sidebar-border: #e6e8ec;
-  --line: #e6e8ec;
-  --line-strong: #d5d9e0;
-  --ink: #111827;
-  --ink-2: #374151;
-  --muted: #6b7280;
-  --faint: #9ca3af;
-  --accent: #2563eb;
-  --accent-weak: #eff4ff;
-  --accent-soft: #eff4ff;
-  --accent-line: #bfd3ff;
-  --ok: #15803d;
-  --ok-weak: #ecfdf3;
-  --ok-line: #bbf7d0;
+  --surface-2: #f3f6fb;
+  --sidebar: #fbfcfe;
+  --sidebar-border: #dce3f0;
+  --line: #dce3f0;
+  --line-strong: #c6d0e2;
+  --ink: #101828;
+  --ink-2: #344054;
+  --muted: #5b6688;
+  --faint: #8a94b8;
+  --accent: #0f766e;
+  --accent-ink: #ffffff;
+  --accent-weak: #e6fffa;
+  --accent-soft: #e6fffa;
+  --accent-line: #99f6e4;
+  --button: #2563eb;
+  --button-ink: #ffffff;
+  --button-weak: #eff6ff;
+  --button-line: #bfdbfe;
+  --ok: #047857;
+  --ok-weak: #ecfdf5;
+  --ok-line: #a7f3d0;
   --warn: #b45309;
   --warn-weak: #fffbeb;
   --warn-line: #fde68a;
   --bad: #b91c1c;
+  --bad-ink: #ffffff;
   --bad-weak: #fef2f2;
   --bad-line: #fecaca;
+  --memory: #b45309;
+  --conflict: #b91c1c;
+  --tag: #0369a1;
   --trust-proposed: #b45309;
   --trust-proposed-bg: #fffbeb;
   --trust-proposed-line: #fde68a;
   --trust-contested: #b91c1c;
   --trust-contested-bg: #fef2f2;
   --trust-contested-line: #fecaca;
-  --trust-active-bg: #ecfdf3;
-  --trust-active-line: #bbf7d0;
+  --trust-active-bg: #ecfdf5;
+  --trust-active-line: #a7f3d0;
+  --type-howto: #0f766e;
+  --type-pitfall: #b45309;
+  --type-decision: #6d28d9;
+  --type-postmortem: #be123c;
+  --type-memory: #b45309;
+  --channel-agent: #2563eb;
+  --channel-file: #0f766e;
+  --channel-git: #b45309;
+  --channel-manual: #6d28d9;
+  --channel-web: #be185d;
+  --channel-transcript: #b91c1c;
   --radius: 10px;
-  --radius-sm: 6px;
+  --radius-sm: 7px;
   --radius-lg: 14px;
-  --shadow: 0 1px 2px rgb(17 24 39 / 4%);
-  --shadow-pop: 0 10px 30px rgb(17 24 39 / 10%), 0 1px 2px rgb(17 24 39 / 6%);
+  --shadow: 0 1px 2px rgb(16 24 40 / 4%);
+  --shadow-pop: 0 16px 44px rgb(16 24 40 / 12%), 0 1px 2px rgb(16 24 40 / 6%);
+  --grid-dot: rgb(16 24 40 / 7%);
   --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC",
     "Segoe UI", sans-serif;
   --mono: "SF Mono", "IBM Plex Mono", ui-monospace, monospace;
@@ -49,32 +72,41 @@
 
 [data-theme="dark"] {
   color-scheme: dark;
-  --bg: #0f1216;
-  --bg-accent: #151a20;
-  --surface: #151a20;
-  --surface-2: #1a2028;
-  --sidebar: #12161b;
-  --sidebar-border: #262d36;
-  --line: #262d36;
-  --line-strong: #39424d;
-  --ink: #e8eaed;
-  --ink-2: #c7ccd3;
-  --muted: #9aa3ad;
-  --faint: #6f7883;
-  --accent: #6b9fff;
-  --accent-weak: #18243a;
-  --accent-soft: #18243a;
-  --accent-line: #2f4f86;
-  --ok: #3dd68c;
+  --bg: #0b1020;
+  --bg-accent: #101a32;
+  --surface: #11182d;
+  --surface-2: #0e1528;
+  --sidebar: #0d1426;
+  --sidebar-border: #1e2a47;
+  --line: #1e2a47;
+  --line-strong: #2a3a5f;
+  --ink: #e8ecf8;
+  --ink-2: #c7d2e8;
+  --muted: #8a94b8;
+  --faint: #5b6688;
+  --accent: #5eead4;
+  --accent-ink: #062a26;
+  --accent-weak: #0e2a2e;
+  --accent-soft: #0e2a2e;
+  --accent-line: #1f5a55;
+  --button: #60a5fa;
+  --button-ink: #07142c;
+  --button-weak: #0e1d3a;
+  --button-line: #2b4a7a;
+  --ok: #34d399;
   --ok-weak: #0f2419;
   --ok-line: #1f4d34;
-  --warn: #e6b84d;
+  --warn: #fbbf24;
   --warn-weak: #261d0a;
   --warn-line: #4a3a14;
   --bad: #f87171;
+  --bad-ink: #2a1212;
   --bad-weak: #2a1212;
   --bad-line: #502020;
-  --trust-proposed: #e6b84d;
+  --memory: #fbbf24;
+  --conflict: #f87171;
+  --tag: #7dd3fc;
+  --trust-proposed: #fbbf24;
   --trust-proposed-bg: #261d0a;
   --trust-proposed-line: #4a3a14;
   --trust-contested: #f87171;
@@ -82,8 +114,20 @@
   --trust-contested-line: #502020;
   --trust-active-bg: #0f2419;
   --trust-active-line: #1f4d34;
+  --type-howto: #5eead4;
+  --type-pitfall: #fbbf24;
+  --type-decision: #a78bfa;
+  --type-postmortem: #fb7185;
+  --type-memory: #fbbf24;
+  --channel-agent: #60a5fa;
+  --channel-file: #5eead4;
+  --channel-git: #fbbf24;
+  --channel-manual: #a78bfa;
+  --channel-web: #f472b6;
+  --channel-transcript: #f87171;
   --shadow: 0 1px 2px rgb(0 0 0 / 30%);
-  --shadow-pop: 0 10px 30px rgb(0 0 0 / 40%), 0 1px 2px rgb(0 0 0 / 30%);
+  --shadow-pop: 0 18px 50px rgb(0 0 0 / 45%), 0 1px 2px rgb(0 0 0 / 30%);
+  --grid-dot: rgb(232 236 248 / 6%);
 }
 
 html,
@@ -97,7 +141,9 @@ body {
   height: 100vh;
   overflow: hidden;
   font: 14px/1.45 var(--font);
-  background: var(--bg);
+  background:
+    radial-gradient(1100px 640px at 28% -10%, var(--bg-accent), transparent 70%),
+    var(--bg);
   color: var(--ink);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
@@ -117,5 +163,5 @@ select {
 }
 
 ::selection {
-  background: color-mix(in srgb, var(--accent) 20%, transparent);
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
 }
