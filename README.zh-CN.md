@@ -20,7 +20,7 @@
 
 ---
 
-**v0.11.0 · contract 3 · schema 6。** 一个本地守护进程、六个 MCP 工具、内嵌 Web UI。
+**v0.12.0 · contract 3 · schema 6。** 一个本地守护进程、六个 MCP 工具、内嵌 Web UI。
 支持 SQLite 单人模式；PostgreSQL 是单用户替代存储，不是协作后端。
 
 ![知识库 — 内嵌 Web UI](assets/readme/library.png)
@@ -131,7 +131,7 @@ rocky-mem 保留**动作、结果、原因**这个三角，并让它一次调用
 
 **写入治理** —— agent 写入、人手写、文件投喂走同一条脱敏 / 去重 / 闸门管道；没有证据就不算发生；暂定条目立即可检索；审计记录客户端与 MCP 工具名（`audit.tool`）。
 
-**接口** —— MCP（stdio + 无状态 Streamable HTTP `POST /mcp`，Bearer）；内嵌 React UI（知识库、收件箱、审计、知识缺口、设置、两阶段投喂 docx/xlsx/PDF 文本层）；CLI 运维（`review`、`reindex`、`purge`、`export`、`backup`/`restore`、`eval`）；`service install` 支持 launchd 与 systemd。
+**接口** —— MCP（stdio + 无状态 Streamable HTTP `POST /mcp`，Bearer）；内嵌 React UI（知识地图为知识库默认视图、`?view=list` 查看列表；收件箱、审计、知识缺口、设置、两阶段投喂 docx/xlsx/PDF 文本层）；CLI 运维（`review`、`reindex`、`purge`、`export`、`backup`/`restore`、`eval`）；`service install` 支持 launchd 与 systemd。
 
 **PostgreSQL 切片（已交付）** —— open、migrate、store、`pg_trgm` 检索；conformance 用 `ROCKYMEM_TEST_PG_DSN`。
 

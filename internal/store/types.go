@@ -330,6 +330,9 @@ type AuditQuery struct {
 	Q                     string
 	BeforeTS, BeforeID    int64
 	Limit                 int
+	// ExcludeWebViews hides legacy web detail reads (agent=web, action=read,
+	// detail=mem_get). New web reads are not written at all.
+	ExcludeWebViews bool
 }
 
 // PurgeFilter selects rows to delete.

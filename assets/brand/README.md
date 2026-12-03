@@ -5,7 +5,7 @@ drop at a time, and the stone is what gets worn into shape.
 
 | File | Use |
 |---|---|
-| `icon-512.png` | README, docs, listings (transparent, with a 3 px rim) |
+| `icon-512.png` | README, docs, listings, and the web sidebar brand (imported by `AppShell.tsx`) |
 | `mascot-1024.png` | large editorial use (transparent, no rim) |
 
 Both are derived from one source illustration. The build script and the rest of

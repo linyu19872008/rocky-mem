@@ -20,7 +20,7 @@ Memory is state. Experience is a ledger. Both are searchable in one call.
 
 ---
 
-**v0.11.0 · contract 3 · schema 6.** A local daemon, six MCP tools, and an
+**v0.12.0 · contract 3 · schema 6.** A local daemon, six MCP tools, and an
 embedded web UI. SQLite solo is supported; PostgreSQL is a single-user
 alternative store, not a collaboration backend.
 
@@ -150,10 +150,10 @@ notes, and file drops; evidence-or-nothing; provisional writes are searchable
 immediately; the audit trail records the client and the MCP tool name (`audit.tool`).
 
 **Interfaces** — MCP over stdio and stateless Streamable HTTP (`POST /mcp`,
-Bearer); an embedded React UI with library, inbox, audit, gaps, settings, and
-two-phase ingest (docx/xlsx/PDF text layer); CLI ops (`review`, `reindex`,
-`purge`, `export`, `backup`/`restore`, `eval`); `service install` for launchd and
-systemd.
+Bearer); an embedded React UI with a fact-only knowledge map (Library default; `?view=list` for the list),
+library, inbox, audit, gaps, settings, and two-phase ingest (docx/xlsx/PDF text
+layer); CLI ops (`review`, `reindex`, `purge`, `export`, `backup`/`restore`,
+`eval`); `service install` for launchd and systemd.
 
 **PostgreSQL slice (shipped)** — open, migrate, store, `pg_trgm` search,
 conformance via `ROCKYMEM_TEST_PG_DSN`.

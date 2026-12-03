@@ -7,6 +7,7 @@ import { Button } from "../components/Button";
 import { Icon } from "../components/Icon";
 import { Toast } from "../components/Toast";
 import { useOpenEntry } from "../lib/navigation";
+import { useDialog } from "../components/dialog/DialogProvider";
 
 type ReviewItem = {
   uid: string;
@@ -25,6 +26,7 @@ type Gap = { query: string; count: number; last_seen: number };
 
 export function InboxPage() {
   const intl = useIntl();
+  const { confirm, promptReason } = useDialog();
   const openEntry = useOpenEntry();
   const [rows, setRows] = useState<ReviewItem[]>([]);
   const [gaps, setGaps] = useState<Gap[]>([]);
@@ -72,7 +74,14 @@ export function InboxPage() {
   const extras = Math.max(0, groups.length - 1);
 
   async function resolve(uid: string, body: Record<string, unknown>, confirmText?: string) {
-    if (confirmText && !window.confirm(confirmText)) return;
+    if (confirmText) {
+      const ok = await confirm({
+        title: confirmText,
+        confirmLabel: intl.formatMessage({ id: "inbox.rejectBoth" }),
+        tone: "danger",
+      });
+      if (!ok) return;
+    }
     setErr("");
     try {
       await api("/api/v1/review/resolve", { uid, note: "web-inbox", ...body });
@@ -95,9 +104,15 @@ export function InboxPage() {
   }
 
   async function reject(row: ReviewItem) {
-    const reason = window.prompt(intl.formatMessage({ id: "inbox.rejectReason" }));
+    const reason = await promptReason({
+      title: intl.formatMessage({ id: "review.rejectTitle" }),
+      body: intl.formatMessage({ id: "review.rejectConfirm" }, { title: row.title }),
+      label: intl.formatMessage({ id: "inbox.rejectReason" }),
+      confirmLabel: intl.formatMessage({ id: "review.action.reject" }),
+      required: true,
+      tone: "danger",
+    });
     if (reason === null) return;
-    if (!window.confirm(intl.formatMessage({ id: "review.rejectConfirm" }, { title: row.title }))) return;
     setErr("");
     try {
       await api("/api/v1/review/reject", { uid: row.uid, reason: reason.trim() || "web-reject" });
@@ -109,7 +124,11 @@ export function InboxPage() {
   }
 
   async function approveAll() {
-    if (!window.confirm(intl.formatMessage({ id: "inbox.approveAllConfirm" }, { count: proposed.length }))) return;
+    const approved = await confirm({
+      title: intl.formatMessage({ id: "inbox.approveAllConfirm" }, { count: proposed.length }),
+      confirmLabel: intl.formatMessage({ id: "inbox.approveAll" }),
+    });
+    if (!approved) return;
     let ok = 0;
     for (const row of proposed) {
       try {

@@ -32,6 +32,7 @@ type ActivityInput struct {
 	Q                     string
 	BeforeTS, BeforeID    int64
 	Limit                 int
+	ExcludeWebViews       bool
 }
 
 // ActivityQuery returns audit rows newest first with server-side filtering,
@@ -50,15 +51,16 @@ func (s *Service) ActivityQuery(ctx context.Context, in ActivityInput) (*Activit
 	}
 
 	rows, total, err := s.Store.ListAuditQuery(ctx, store.AuditQuery{
-		Since:      since,
-		Until:      in.Until,
-		Action:     strings.TrimSpace(in.Action),
-		Agent:      strings.TrimSpace(in.Agent),
-		TargetType: strings.TrimSpace(in.TargetType),
-		TargetUID:  strings.TrimSpace(in.TargetUID),
-		Q:          strings.TrimSpace(in.Q),
-		BeforeTS:   in.BeforeTS,
-		BeforeID:   in.BeforeID,
+		Since:           since,
+		Until:           in.Until,
+		Action:          strings.TrimSpace(in.Action),
+		Agent:           strings.TrimSpace(in.Agent),
+		TargetType:      strings.TrimSpace(in.TargetType),
+		TargetUID:       strings.TrimSpace(in.TargetUID),
+		Q:               strings.TrimSpace(in.Q),
+		BeforeTS:        in.BeforeTS,
+		BeforeID:        in.BeforeID,
+		ExcludeWebViews: in.ExcludeWebViews,
 		// Fetch one extra row to distinguish "exactly full last page" from
 		// "there is another page". Comparing total to len(rows) cannot tell
 		// those apart once earlier pages have consumed part of total.
