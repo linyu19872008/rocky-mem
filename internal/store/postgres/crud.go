@@ -622,3 +622,95 @@ func (db *DB) ListAudit(ctx context.Context, sinceUnix int64, limit int) ([]stor
 	}
 	return out, rows.Err()
 }
+
+// ListAuditQuery is the filtered, paginated audit read. The WHERE clause is
+// assembled from a fixed set of fragments; every user value stays a bind
+// parameter. total counts the same filter without the cursor or the limit.
+func (db *DB) ListAuditQuery(ctx context.Context, q store.AuditQuery) ([]store.AuditRow, int, error) {
+	if q.Limit <= 0 {
+		q.Limit = 200
+	}
+	var args []any
+	arg := func(v any) string {
+		args = append(args, v)
+		return fmt.Sprintf("$%d", len(args))
+	}
+
+	where := []string{"ts >= " + arg(q.Since)}
+	if q.Until > 0 {
+		where = append(where, "ts <= "+arg(q.Until))
+	}
+	if q.Action != "" {
+		where = append(where, "action = "+arg(q.Action))
+	}
+	if q.Agent != "" {
+		where = append(where, "agent = "+arg(q.Agent))
+	}
+	if q.TargetType != "" {
+		where = append(where, "target_type = "+arg(q.TargetType))
+	}
+	if q.TargetUID != "" {
+		where = append(where, "target_uid = "+arg(q.TargetUID))
+	}
+	if q.Q != "" {
+		like := "%" + q.Q + "%"
+		a, b, c, d, e := arg(like), arg(like), arg(like), arg(like), arg(like)
+		where = append(where, fmt.Sprintf(`(lower(coalesce(target_uid,'')) LIKE lower(%s)
+			OR lower(coalesce(detail,'')) LIKE lower(%s)
+			OR lower(coalesce(agent,'')) LIKE lower(%s)
+			OR lower(coalesce(session_id,'')) LIKE lower(%s)
+			OR lower(coalesce(target_type,'')) LIKE lower(%s))`, a, b, c, d, e))
+	}
+	filter := strings.Join(where, " AND ")
+
+	var total int
+	if err := db.q().QueryRowContext(ctx,
+		`SELECT COUNT(*) FROM audit WHERE `+filter, args...).Scan(&total); err != nil {
+		return nil, 0, err
+	}
+
+	listWhere := filter
+	if q.BeforeTS > 0 {
+		ts1, ts2, id := arg(q.BeforeTS), arg(q.BeforeTS), arg(q.BeforeID)
+		listWhere += fmt.Sprintf(" AND (ts < %s OR (ts = %s AND id < %s))", ts1, ts2, id)
+	}
+	limitArg := arg(q.Limit)
+
+	rows, err := db.q().QueryContext(ctx, `
+		SELECT id, ts, agent, session_id, action, target_type, target_id, target_uid, detail
+		FROM audit WHERE `+listWhere+` ORDER BY ts DESC, id DESC LIMIT `+limitArg, args...)
+	if err != nil {
+		return nil, 0, err
+	}
+	defer rows.Close()
+	var out []store.AuditRow
+	for rows.Next() {
+		var r store.AuditRow
+		var agent, sessionID, targetType, targetUID, detail sql.NullString
+		var targetID sql.NullInt64
+		if err := rows.Scan(&r.ID, &r.TS, &agent, &sessionID, &r.Action, &targetType, &targetID, &targetUID, &detail); err != nil {
+			return nil, 0, err
+		}
+		r.Agent = agent.String
+		r.SessionID = sessionID.String
+		r.TargetType = targetType.String
+		r.TargetUID = targetUID.String
+		r.Detail = detail.String
+		r.TargetID = int64Ptr(targetID)
+		out = append(out, r)
+	}
+	return out, total, rows.Err()
+}
+
+// UpdateMemoryStatus sets status only; rev and body stay untouched.
+func (db *DB) UpdateMemoryStatus(ctx context.Context, id int64, status string) error {
+	res, err := db.q().ExecContext(ctx, `UPDATE memory SET status=$1 WHERE id=$2`, status, id)
+	if err != nil {
+		return err
+	}
+	n, _ := res.RowsAffected()
+	if n == 0 {
+		return fmt.Errorf("memory %d not found", id)
+	}
+	return nil
+}

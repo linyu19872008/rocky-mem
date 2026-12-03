@@ -41,6 +41,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/v1/review/approve", s.auth(s.handleApprove))
 	mux.HandleFunc("POST /api/v1/review/reject", s.auth(s.handleReject))
 	mux.HandleFunc("POST /api/v1/review/resolve", s.auth(s.handleResolve))
+	mux.HandleFunc("POST /api/v1/archive", s.auth(s.handleArchive))
 	mux.HandleFunc("POST /api/v1/ingest/preview", s.auth(s.handleIngestPreview))
 	mux.HandleFunc("POST /api/v1/ingest/confirm", s.auth(s.handleIngestConfirm))
 	mux.HandleFunc("POST /api/v1/reindex", s.auth(s.handleReindex))
@@ -123,9 +124,15 @@ func (s *Server) handleGaps(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleActivity(w http.ResponseWriter, r *http.Request) {
+	// Legacy params (since/limit) stay lenient: a malformed value was ignored
+	// before and must keep being ignored, or an old client starts failing.
 	var since int64
 	if v := r.URL.Query().Get("since"); v != "" {
 		since, _ = strconv.ParseInt(v, 10, 64)
+	}
+	var until int64
+	if v := r.URL.Query().Get("until"); v != "" {
+		until, _ = strconv.ParseInt(v, 10, 64)
 	}
 	limit := 200
 	if v := r.URL.Query().Get("limit"); v != "" {
@@ -133,7 +140,25 @@ func (s *Server) handleActivity(w http.ResponseWriter, r *http.Request) {
 			limit = n
 		}
 	}
-	out, err := s.Svc.Activity(r.Context(), since, limit)
+	in := core.ActivityInput{
+		Since: since, Until: until, Limit: limit,
+		Action:     r.URL.Query().Get("action"),
+		Agent:      r.URL.Query().Get("agent"),
+		TargetType: r.URL.Query().Get("target_type"),
+		TargetUID:  r.URL.Query().Get("target_uid"),
+		Q:          r.URL.Query().Get("q"),
+	}
+	// A malformed cursor is a client bug with no safe default: guessing the
+	// page boundary would silently return the wrong window.
+	if v := r.URL.Query().Get("cursor"); v != "" {
+		ts, id, err := core.ParseActivityCursor(v)
+		if err != nil {
+			writeErr(w, http.StatusBadRequest, errs.New(errs.InvalidRequest, err.Error(), map[string]any{"cursor": v}))
+			return
+		}
+		in.BeforeTS, in.BeforeID = ts, id
+	}
+	out, err := s.Svc.ActivityQuery(r.Context(), in)
 	if err != nil {
 		writeErr(w, statusOf(err), errs.As(err))
 		return
@@ -301,6 +326,20 @@ func (s *Server) handleResolve(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	out, err := s.Svc.ReviewResolve(r.Context(), in)
+	if err != nil {
+		writeErr(w, statusOf(err), errs.As(err))
+		return
+	}
+	writeJSON(w, http.StatusOK, out)
+}
+
+func (s *Server) handleArchive(w http.ResponseWriter, r *http.Request) {
+	var in core.ArchiveInput
+	if err := json.NewDecoder(r.Body).Decode(&in); err != nil {
+		writeErr(w, http.StatusBadRequest, errs.New(errs.InvalidRequest, err.Error(), nil))
+		return
+	}
+	out, err := s.Svc.Archive(r.Context(), in)
 	if err != nil {
 		writeErr(w, statusOf(err), errs.As(err))
 		return

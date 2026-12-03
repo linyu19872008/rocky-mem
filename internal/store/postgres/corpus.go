@@ -160,6 +160,29 @@ func (db *DB) ListSourcesByIDs(ctx context.Context, ids []int64) ([]store.Source
 	return out, rows.Err()
 }
 
+// ListSources returns active sources, newest first. Archived generations are
+// excluded: they are history, not something to browse.
+func (db *DB) ListSources(ctx context.Context, limit int) ([]store.Source, error) {
+	if limit <= 0 {
+		limit = 40
+	}
+	rows, err := db.q().QueryContext(ctx,
+		`SELECT `+sourceCols+` FROM source WHERE status='active' ORDER BY created_at DESC, id DESC LIMIT $1`, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []store.Source
+	for rows.Next() {
+		s, err := scanSource(rows)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, s)
+	}
+	return out, rows.Err()
+}
+
 func (db *DB) InsertChunks(ctx context.Context, cs []store.Chunk) ([]store.Chunk, error) {
 	out := make([]store.Chunk, 0, len(cs))
 	for _, c := range cs {

@@ -26,6 +26,7 @@ var Features = []string{
 	"gaps",             // GET /api/v1/gaps
 	"corpus",           // source/chunk storage and the Background section
 	"conflict.resolve", // PUT /api/v1/review/resolve
+	"archive",          // POST /api/v1/archive (soft-archive a memory or experience)
 
 	// Transports.
 	"mcp.stdio",           // rockymem mcp

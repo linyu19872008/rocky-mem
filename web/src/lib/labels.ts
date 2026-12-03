@@ -31,7 +31,7 @@ const groups = {
   kind: {
     memory: "library.kind.memory",
     experience: "library.kind.experience",
-    source: "label.kind.source",
+    source: "library.kind.source",
     chunk: "label.kind.chunk",
     unknown: "label.kind.unknown",
   },
@@ -58,12 +58,14 @@ const groups = {
   activityAction: {
     read: "label.activityAction.read",
     write: "label.activityAction.write",
+    update: "label.activityAction.update",
     verify: "label.activityAction.verify",
     reject: "label.activityAction.reject",
     resolve: "label.activityAction.resolve",
     backup: "label.activityAction.backup",
     purge: "label.activityAction.purge",
     export: "label.activityAction.export",
+    archive: "label.activityAction.archive",
   },
   status: {
     created: "label.status.created",
@@ -122,6 +124,32 @@ export function labelAny(intl: IntlShape, candidates: LabelGroup[], raw?: string
 export function activityDetail(intl: IntlShape, raw?: string | null): string {
   const value = (raw || "").trim();
   if (!value) return "—";
+  if (value.startsWith("json:")) {
+    try {
+      const o = JSON.parse(value.slice("json:".length)) as Record<string, unknown>;
+      if (o.kind === "ingest") {
+        return intl.formatMessage(
+          { id: "activity.detail.ingest" },
+          { filename: String(o.filename || "—"), chunks: Number(o.chunks || 0) },
+        );
+      }
+      if (o.kind === "archive") {
+        return intl.formatMessage(
+          { id: "activity.detail.archive" },
+          { reason: String(o.reason || "—") },
+        );
+      }
+      if (o.kind === "resolve") {
+        return intl.formatMessage(
+          { id: "activity.detail.resolve" },
+          { action: label(intl, "review", String(o.action || "")) },
+        );
+      }
+      return value;
+    } catch {
+      return value;
+    }
+  }
   if (value.startsWith("mem_search:")) {
     return intl.formatMessage(
       { id: "activity.detail.search" },
@@ -140,8 +168,23 @@ export function activityDetail(intl: IntlShape, raw?: string | null): string {
       { outcome: label(intl, "feedback", value.slice("feedback:".length)) },
     );
   }
+  if (value.startsWith("conflict:")) {
+    const parts = value.split(":");
+    const action = parts[1] || "";
+    const note = parts.slice(3).join(":").trim();
+    const head = intl.formatMessage({ id: "activity.detail.resolve" }, { action: label(intl, "review", action) });
+    return note ? `${head} · ${note}` : head;
+  }
   if (value.startsWith("review:")) {
-    const action = value.slice("review:".length).split(":")[0];
+    const parts = value.split(":");
+    const action = parts[1] || "";
+    const reason = parts.slice(2).join(":").trim();
+    if (reason) {
+      return intl.formatMessage(
+        { id: "activity.detail.reviewReason" },
+        { action: label(intl, "review", action), reason },
+      );
+    }
     return intl.formatMessage(
       { id: "activity.detail.review" },
       { action: label(intl, "review", action) },
@@ -152,5 +195,7 @@ export function activityDetail(intl: IntlShape, raw?: string | null): string {
   if (value === "published" || value === "provisional" || value === "pending_review") {
     return label(intl, "status", value);
   }
-  return intl.formatMessage({ id: "activity.detail.other" }); // raw value stays in technical details
+  // Unknown prefixes keep the raw payload; collapsing it to "other" is how
+  // audit detail used to disappear.
+  return value;
 }

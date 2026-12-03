@@ -1,109 +1,86 @@
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { FormattedMessage, useIntl } from "react-intl";
-import { api, ApiRequestError } from "../lib/api";
-import { labelAny } from "../lib/labels";
-import { PageHeader } from "../components/PageHeader";
-import { FilterChips } from "../components/FilterChips";
-import { TrustBadge } from "../components/Badge";
-import { EmptyState } from "../components/EmptyState";
-import { Button } from "../components/Button";
+import { api, formatApiError } from "../lib/api";
+import { labelAny, label } from "../lib/labels";
+import { relativeTime } from "../lib/activity";
+import { Icon } from "../components/Icon";
 
-type BrowseItem = {
+type EntryItem = {
   uid: string;
   kind: string;
   title: string;
   trust?: string;
   subtype?: string;
   preview?: string;
-  lang?: string;
+  updated_at?: number;
   pinned?: boolean;
-  updated_at: number;
 };
 
-type BrowseResult = {
-  items: BrowseItem[];
-  total: number;
-};
+type BrowseResult = { items: EntryItem[]; total: number };
+type PackResult = { pack?: string; uids?: string[]; hits?: EntryItem[] };
 
-type KindFilter = "all" | "memory" | "experience";
-type TrustFilter = "active" | "proposed" | "all";
-type SortMode = "updated" | "title";
-type LangFilter = "all" | "zh" | "en";
+type Kind = "all" | "memory" | "experience" | "source";
+type Trust = "active" | "proposed" | "all";
 const PAGE_SIZE = 20;
 
-function kindsFor(filter: KindFilter): string[] | undefined {
-  if (filter === "memory") return ["memory"];
-  if (filter === "experience") return ["experience"];
-  return undefined;
+const KIND_IDS: Kind[] = ["all", "memory", "experience", "source"];
+
+function kindsFor(kind: Kind): string[] {
+  return kind === "all" ? ["memory", "experience", "source"] : [kind];
 }
 
-function trustsFor(filter: TrustFilter): string[] {
-  if (filter === "proposed") return ["proposed", "contested"];
-  if (filter === "all") return ["active", "proposed", "contested"];
+function trustsFor(trust: Trust): string[] {
+  if (trust === "all") return ["active", "proposed", "contested"];
+  if (trust === "proposed") return ["proposed", "contested"];
   return ["active"];
+}
+
+function statusClass(trust?: string): string {
+  if (trust === "proposed") return "proposed";
+  if (trust === "contested" || trust === "falsified") return "contested";
+  return "active";
 }
 
 export function LibraryPage() {
   const intl = useIntl();
-  const [params, setParams] = useSearchParams();
-  const kindParam = params.get("kind");
-  const trustParam = params.get("trust");
-  const kind: KindFilter =
-    kindParam === "memory" || kindParam === "experience" || kindParam === "all" ? kindParam : "all";
-  const trust: TrustFilter =
-    trustParam === "proposed" || trustParam === "all" || trustParam === "active" ? trustParam : "active";
-  const sort: SortMode = params.get("sort") === "title" ? "title" : "updated";
-  const langParam = params.get("lang");
-  const lang: LangFilter = langParam === "zh" || langParam === "en" ? langParam : "all";
-  const page = Math.max(0, Number(params.get("page") || "0") || 0);
+  const location = useLocation();
+  const { pathname } = location;
+  const [params] = useSearchParams();
+  const initialKind = params.get("kind");
+  const initialTrust = params.get("trust");
+
+  const [kind, setKind] = useState<Kind>(KIND_IDS.includes(initialKind as Kind) ? (initialKind as Kind) : "all");
+  const [trust, setTrust] = useState<Trust>(
+    initialTrust === "proposed" || initialTrust === "all" ? (initialTrust as Trust) : "active",
+  );
+  const [sort, setSort] = useState<"updated" | "title">("updated");
+  const [page, setPage] = useState(0);
+  const [draft, setDraft] = useState(params.get("q") || "");
   const [q, setQ] = useState(params.get("q") || "");
-  const [draftQ, setDraftQ] = useState(params.get("q") || "");
-  const [items, setItems] = useState<BrowseItem[]>([]);
+  const [ranked, setRanked] = useState(false);
+  const submitted = useRef("");
+
+  const [items, setItems] = useState<EntryItem[]>([]);
+  const [hits, setHits] = useState<EntryItem[]>([]);
   const [total, setTotal] = useState(0);
+  const [pack, setPack] = useState("");
+  const [busy, setBusy] = useState(true);
   const [err, setErr] = useState("");
-  const [busy, setBusy] = useState(false);
 
-  const setKind = (k: KindFilter) => {
-    const next = new URLSearchParams(params);
-    if (k === "all") next.delete("kind");
-    else next.set("kind", k);
-    next.delete("page");
-    setParams(next, { replace: true });
-  };
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      const next = draft.trim();
+      if (next === submitted.current) return;
+      setRanked(false);
+      setQ(next);
+      setPage(0);
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [draft]);
 
-  const setTrust = (t: TrustFilter) => {
-    const next = new URLSearchParams(params);
-    if (t === "active") next.delete("trust");
-    else next.set("trust", t);
-    next.delete("page");
-    setParams(next, { replace: true });
-  };
-
-  const setSort = (value: SortMode) => {
-    const next = new URLSearchParams(params);
-    if (value === "updated") next.delete("sort");
-    else next.set("sort", value);
-    next.delete("page");
-    setParams(next, { replace: true });
-  };
-
-  const setLang = (value: LangFilter) => {
-    const next = new URLSearchParams(params);
-    if (value === "all") next.delete("lang");
-    else next.set("lang", value);
-    next.delete("page");
-    setParams(next, { replace: true });
-  };
-
-  const setPage = (value: number) => {
-    const next = new URLSearchParams(params);
-    if (value <= 0) next.delete("page");
-    else next.set("page", String(value));
-    setParams(next, { replace: true });
-  };
-
-  const load = useCallback(async () => {
+  const loadBrowse = useCallback(async () => {
+    if (ranked) return;
     setBusy(true);
     setErr("");
     try {
@@ -111,7 +88,6 @@ export function LibraryPage() {
         kinds: kindsFor(kind),
         trusts: trustsFor(trust),
         q: q || undefined,
-        lang: lang === "all" ? undefined : lang,
         sort,
         limit: PAGE_SIZE,
         offset: page * PAGE_SIZE,
@@ -119,166 +95,301 @@ export function LibraryPage() {
       setItems(out.items || []);
       setTotal(out.total || 0);
     } catch (ex) {
-      const code = ex instanceof ApiRequestError ? ex.code : "ERR_INTERNAL";
-      setErr(
-        intl.formatMessage({
-          id: `error.${code}`,
-          defaultMessage: intl.formatMessage({ id: "error.generic" }),
-        }),
-      );
+      setErr(formatApiError(intl, ex));
       setItems([]);
       setTotal(0);
     } finally {
       setBusy(false);
     }
-  }, [intl, kind, trust, q, lang, sort, page]);
+  }, [intl, kind, trust, q, sort, page, ranked]);
 
   useEffect(() => {
-    void load();
-  }, [load]);
+    void loadBrowse();
+  }, [loadBrowse]);
 
-  const kindChips = useMemo(
-    () => [
-      { id: "all" as const, label: intl.formatMessage({ id: "library.kind.all" }) },
-      { id: "memory" as const, label: intl.formatMessage({ id: "library.kind.memory" }) },
-      { id: "experience" as const, label: intl.formatMessage({ id: "library.kind.experience" }) },
-    ],
-    [intl],
-  );
-
-  const trustChips = useMemo(
-    () => [
-      { id: "active" as const, label: intl.formatMessage({ id: "library.trust.active" }) },
-      { id: "proposed" as const, label: intl.formatMessage({ id: "library.trust.proposed" }) },
-      { id: "all" as const, label: intl.formatMessage({ id: "library.trust.all" }) },
-    ],
-    [intl],
-  );
-
-  const langChips = useMemo(
-    () => [
-      { id: "all" as const, label: intl.formatMessage({ id: "library.lang.all" }) },
-      { id: "zh" as const, label: intl.formatMessage({ id: "library.lang.zh" }) },
-      { id: "en" as const, label: intl.formatMessage({ id: "library.lang.en" }) },
-    ],
-    [intl],
-  );
-
-  function onFilterSubmit(e: FormEvent) {
-    e.preventDefault();
-    const next = new URLSearchParams(params);
-    const trimmed = draftQ.trim();
-    if (trimmed) next.set("q", trimmed);
-    else next.delete("q");
-    next.delete("page");
-    setParams(next, { replace: true });
-    setQ(trimmed);
+  async function runSearch() {
+    const query = draft.trim();
+    if (!query) {
+      setRanked(false);
+      return;
+    }
+    submitted.current = query;
+    setRanked(true);
+    setQ(query);
+    setPage(0);
+    setBusy(true);
+    setErr("");
+    try {
+      const data = await api<PackResult>("/api/v1/search", {
+        query,
+        include_proposed: true,
+        budget_tokens: 1200,
+      });
+      const cards = data.hits?.length
+        ? data.hits
+        : (data.uids || []).map((uid) => ({ uid, kind: "unknown", title: uid }));
+      setHits(cards);
+      setPack(data.pack || "");
+    } catch (ex) {
+      setErr(formatApiError(intl, ex));
+      setHits([]);
+      setPack("");
+    } finally {
+      setBusy(false);
+    }
   }
+
+  function clearSearch() {
+    setDraft("");
+    setQ("");
+    setRanked(false);
+    submitted.current = "";
+    setPage(0);
+  }
+
+  const visible = ranked
+    ? hits.filter((h) => (kind === "all" || h.kind === kind) && (trust === "all" || !h.trust || h.trust === trust))
+    : items;
+
+  const from = total === 0 ? 0 : page * PAGE_SIZE + 1;
+  const to = Math.min(total, (page + 1) * PAGE_SIZE);
 
   return (
     <>
-      <PageHeader
-        title={<FormattedMessage id="library.title" />}
-        actions={
-          <Button className="ghost" disabled={busy} onClick={() => void load()}>
-            <FormattedMessage id="common.refresh" />
-          </Button>
-        }
-      />
-      <p className="meta" style={{ marginTop: 0 }}>
-        <FormattedMessage id="library.blurb" />
-      </p>
+      <div className="page-head">
+        <div>
+          <h1 className="page-title">
+            <FormattedMessage id="library.title" />
+          </h1>
+          <p className="page-sub">
+            <FormattedMessage id="library.blurb" />
+          </p>
+        </div>
+        <div className="head-actions">
+          <button
+            type="button"
+            className="icon-btn"
+            title={intl.formatMessage({ id: "common.refresh" })}
+            aria-label={intl.formatMessage({ id: "common.refresh" })}
+            onClick={() => (ranked ? void runSearch() : void loadBrowse())}
+          >
+            <Icon name="refresh" size={15} />
+          </button>
+        </div>
+      </div>
 
-      <FilterChips items={kindChips} value={kind} onChange={setKind} />
-      {kind !== "memory" ? <FilterChips items={trustChips} value={trust} onChange={setTrust} /> : null}
-      <FilterChips items={langChips} value={lang} onChange={setLang} />
-      <div className="toolbar" style={{ marginBlockEnd: "0.5rem" }}>
-        <label className="meta" style={{ display: "inline-flex", gap: "0.4rem", alignItems: "center" }}>
-          <FormattedMessage id="library.sort.label" />
+      <div className="toolbar">
+        <div className="inline-field field-search">
+          <Icon name="search" size={15} />
+          <input
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                void runSearch();
+              }
+            }}
+            placeholder={intl.formatMessage({ id: "library.filterPlaceholder" })}
+            aria-label={intl.formatMessage({ id: "library.filterPlaceholder" })}
+          />
+          {draft ? (
+            <button type="button" className="clear" onClick={clearSearch} aria-label={intl.formatMessage({ id: "library.clear" })}>
+              <Icon name="x" size={12} />
+            </button>
+          ) : null}
+        </div>
+
+        <div className="segmented" role="tablist" aria-label={intl.formatMessage({ id: "library.title" })}>
+          {KIND_IDS.map((id) => (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              aria-selected={kind === id}
+              className={kind === id ? "active" : ""}
+              onClick={() => {
+                setKind(id);
+                setPage(0);
+              }}
+            >
+              <FormattedMessage id={`library.kind.${id}`} />
+            </button>
+          ))}
+        </div>
+
+        <label className="select-wrap">
           <select
-            className="field-control"
-            style={{ width: "auto", minHeight: "2rem", padding: "0.25rem 0.5rem" }}
+            className="select"
+            value={trust}
+            aria-label={intl.formatMessage({ id: "library.trust.active" })}
+            onChange={(e) => {
+              setTrust(e.target.value as Trust);
+              setPage(0);
+            }}
+          >
+            <option value="active">{intl.formatMessage({ id: "library.trust.active" })}</option>
+            <option value="proposed">{intl.formatMessage({ id: "library.trust.proposed" })}</option>
+            <option value="all">{intl.formatMessage({ id: "library.trust.all" })}</option>
+          </select>
+          <Icon name="chevronDown" size={13} />
+        </label>
+
+        <label className="select-wrap">
+          <select
+            className="select"
             value={sort}
-            onChange={(e) => setSort(e.target.value as SortMode)}
+            aria-label={intl.formatMessage({ id: "library.sort.label" })}
+            onChange={(e) => setSort(e.target.value as "updated" | "title")}
           >
             <option value="updated">{intl.formatMessage({ id: "library.sort.updated" })}</option>
             <option value="title">{intl.formatMessage({ id: "library.sort.title" })}</option>
           </select>
+          <Icon name="chevronDown" size={13} />
         </label>
       </div>
 
-      <form className="search-field" onSubmit={onFilterSubmit}>
-        <input
-          value={draftQ}
-          onChange={(e) => setDraftQ(e.target.value)}
-          placeholder={intl.formatMessage({ id: "library.filterPlaceholder" })}
-        />
-        <Button type="submit" variant="primary" disabled={busy}>
-          <FormattedMessage id="library.filter" />
-        </Button>
-      </form>
+      <div className="meta-line">
+        {ranked ? (
+          <>
+            <FormattedMessage id="library.mode.ranked" />
+            <span className="meta-sep">·</span>
+            <FormattedMessage id="search.hits" values={{ count: visible.length }} />
+          </>
+        ) : (
+          <>
+            <FormattedMessage id="library.countLine" values={{ total, from, to }} />
+          </>
+        )}
+      </div>
 
       {err ? <p className="err">{err}</p> : null}
-      <p className="meta">
-        <FormattedMessage id="library.count" values={{ shown: items.length, total }} />
-      </p>
 
-      {!busy && items.length === 0 ? (
-        <EmptyState>
-          <FormattedMessage id="library.empty" />{" "}
-          <Link to="/ingest">
-            <FormattedMessage id="library.emptyIngest" />
-          </Link>
-        </EmptyState>
-      ) : (
-        <div className="hit-list">
-          {items.map((it) => (
-            <article key={it.uid} className="hit-card">
-              <header>
-                <h3>
-                  <Link to={`/entry?uid=${encodeURIComponent(it.uid)}`}>{it.title || it.uid}</Link>
-                  {it.pinned ? (
-                    <span className="badge active" style={{ marginInlineStart: "0.35rem" }}>
-                      <FormattedMessage id="library.pinned" />
+      <div className="list-shell">
+        <section className="list-panel list-full">
+          <div className="list-head">
+            <span></span>
+            <span>
+              <FormattedMessage id="library.col.entry" />
+            </span>
+            <span>
+              <FormattedMessage id="library.col.status" />
+            </span>
+            <span>
+              <FormattedMessage id="library.col.updated" />
+            </span>
+            <span></span>
+          </div>
+
+          <div className="list-body">
+            {!busy && visible.length === 0 ? (
+              <div className="empty-state">
+                <Icon name="book" size={20} />
+                <p>
+                  <FormattedMessage id="library.empty" />
+                </p>
+                <Link className="button-like" to="/?compose=experience">
+                  <FormattedMessage id="library.emptyCreate" />
+                </Link>
+              </div>
+            ) : (
+              visible.map((it) => {
+                const trustText = label(intl, "status", it.trust || "active");
+                const isSelected = pathname === `/m/${it.uid}`;
+                return (
+                  <Link
+                    key={it.uid}
+                    to={`/m/${encodeURIComponent(it.uid)}`}
+                    state={{ background: location }}
+                    className={`entry-row ${isSelected ? "selected" : ""}`}
+                  >
+                    <span
+                      className={`type-icon ${
+                        it.kind === "experience" ? "exp" : it.kind === "source" ? "src" : ""
+                      }`}
+                    >
+                      <Icon
+                        name={it.kind === "source" ? "database" : it.kind === "memory" ? "book" : "file"}
+                        size={14}
+                      />
                     </span>
-                  ) : null}
-                </h3>
-                <div className="hit-meta">
-                  <span className="badge">
-                    <FormattedMessage
-                      id={it.kind === "memory" ? "library.kind.memory" : "library.kind.experience"}
-                    />
-                  </span>
-                  {it.subtype ? (
-                    <span className="meta">{labelAny(intl, ["expType", "memType"], it.subtype)}</span>
-                  ) : null}
-                  {it.trust ? <TrustBadge trust={it.trust} /> : null}
+                    <span className="entry-main">
+                      <span className="entry-title">
+                        {it.title || it.uid}
+                        {it.pinned ? (
+                          <span className="pin" title={intl.formatMessage({ id: "library.pinned" })}>
+                            <Icon name="bookmark" size={12} />
+                          </span>
+                        ) : null}
+                      </span>
+                      <span className="entry-sub">
+                        {it.kind === "source" && it.preview
+                          ? it.preview.replace(/(\d+)\s+chunks?/i, "$1 片段")
+                          : it.preview || it.uid}
+                      </span>
+                    </span>
+                    <span className="entry-meta">
+                      <span className={`status ${statusClass(it.trust)}`}>
+                        <span className="dot" />
+                        {trustText}
+                      </span>
+                      {it.subtype ? (
+                        <span className="chip">{labelAny(intl, ["expType", "memType"], it.subtype)}</span>
+                      ) : null}
+                    </span>
+                    <span className="entry-time">{it.updated_at ? relativeTime(intl, it.updated_at) : "—"}</span>
+                    <span className="row-chev">
+                      <Icon name="chevronRight" size={14} />
+                    </span>
+                  </Link>
+                );
+              })
+            )}
+          </div>
+
+          <div className="list-foot">
+            <span>
+              {ranked ? (
+                <FormattedMessage id="search.hits" values={{ count: visible.length }} />
+              ) : (
+                <FormattedMessage id="library.pageOf" values={{ from, to, total }} />
+              )}
+            </span>
+            {!ranked && total > PAGE_SIZE ? (
+              <>
+                <span className="spacer" />
+                <div className="pager">
+                  <button
+                    type="button"
+                    disabled={busy || page === 0}
+                    onClick={() => setPage(page - 1)}
+                    aria-label={intl.formatMessage({ id: "library.prev" })}
+                  >
+                    <Icon name="chevronLeft" size={12} />
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busy || (page + 1) * PAGE_SIZE >= total}
+                    onClick={() => setPage(page + 1)}
+                    aria-label={intl.formatMessage({ id: "library.next" })}
+                  >
+                    <Icon name="chevronRight" size={12} />
+                  </button>
                 </div>
-              </header>
-              {it.preview ? <p>{it.preview}</p> : null}
-              <p className="meta mono">{it.uid}</p>
-            </article>
-          ))}
-        </div>
-      )}
-      <div className="toolbar" style={{ justifyContent: "space-between", marginBlockStart: "1rem" }}>
-        <Button className="ghost" disabled={busy || page === 0} onClick={() => setPage(page - 1)}>
-          <FormattedMessage id="library.prev" />
-        </Button>
-        <span className="meta">
-          <FormattedMessage
-            id="library.page"
-            values={{ page: page + 1, pages: Math.max(1, Math.ceil(total / PAGE_SIZE)) }}
-          />
-        </span>
-        <Button
-          className="ghost"
-          disabled={busy || (page + 1) * PAGE_SIZE >= total}
-          onClick={() => setPage(page + 1)}
-        >
-          <FormattedMessage id="library.next" />
-        </Button>
+              </>
+            ) : null}
+          </div>
+        </section>
       </div>
+
+      {ranked && pack ? (
+        <details className="meta pack-debug">
+          <summary>
+            <FormattedMessage id="search.technical" />
+          </summary>
+          <pre className="mono">{pack}</pre>
+        </details>
+      ) : null}
     </>
   );
 }

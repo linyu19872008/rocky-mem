@@ -18,7 +18,10 @@ export async function api<T = unknown>(path: string, body?: unknown, method = "P
   const init: RequestInit = {
     method,
     credentials: "same-origin",
-    headers: body !== undefined ? { "Content-Type": "application/json" } : undefined,
+    headers: {
+      "X-Rocky-Agent": "web",
+      ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
+    },
     body: body !== undefined ? JSON.stringify(body) : undefined,
   };
   const res = await fetch(path, init);

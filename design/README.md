@@ -33,6 +33,8 @@
 |---|---|---|
 | [DESIGN.md](DESIGN.md) | 目标、原则、架构、机制、已知偏差、交付状态、风险 | v1.1，已按 v0.1.2 校准 |
 | [schema.md](schema.md) | 双方言 DDL、索引、检索写入契约、迁移、运维、禁止操作 | 与迁移 `0001`/`0002` 一致 |
+| [ui-refresh.md](ui-refresh.md) | Web 视觉/交互规范：tokens、组件、页面、文案、验收 | 草案 v0.1 |
+| [mockups/](mockups/) | 3 张 1440×900 高保真静态稿（知识库/审计/收件箱） | 评审稿 |
 | [adr/0001](adr/0001-record-architecture-decisions.md) | 为什么记录架构决策 | 已采纳 |
 | [adr/0002](adr/0002-split-memory-and-experience-tables.md) | 记忆与经验拆成两张表 | 已采纳 |
 | [adr/0003](adr/0003-sqlite-first-with-portable-schema.md) | SQLite 优先、无并发写者（历史） | **已被 0005 取代** |
@@ -42,6 +44,7 @@
 | [adr/0007](adr/0007-solo-only-scope.md) | 0.x 只交付单人模式，团队模式推迟 | 已采纳 |
 | [adr/0008](adr/0008-corpus-layer.md) | 语料层（source / chunk）与 Background 上限 | 已采纳 |
 | [adr/0009](adr/0009-conflict-adjudication.md) | 冲突裁定：五种结局、理由必填、不进 MCP | 已采纳 |
+| [adr/0010](adr/0010-web-information-architecture.md) | Web 信息架构：知识库/收件箱/审计三入口与审计层 | 已采纳 |
 
 ## 建议阅读顺序
 

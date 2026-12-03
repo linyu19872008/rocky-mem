@@ -2,13 +2,14 @@ package core
 
 import (
 	"context"
+	"fmt"
 	"sort"
 	"strings"
 )
 
-// BrowseInput lists memories and/or experiences for the library UI.
+// BrowseInput lists memories, experiences and/or sources for the library UI.
 type BrowseInput struct {
-	Kinds  []string `json:"kinds,omitempty"`  // memory | experience; default both
+	Kinds  []string `json:"kinds,omitempty"`  // memory | experience | source; default memory+experience
 	Trusts []string `json:"trusts,omitempty"` // experience trusts; default ["active"]
 	Q      string   `json:"q,omitempty"`      // case-insensitive title/preview filter
 	Lang   string   `json:"lang,omitempty"`   // optional language prefix, e.g. zh / en
@@ -20,10 +21,10 @@ type BrowseInput struct {
 // BrowseItem is one library card.
 type BrowseItem struct {
 	UID       string `json:"uid"`
-	Kind      string `json:"kind"` // memory | experience
+	Kind      string `json:"kind"` // memory | experience | source
 	Title     string `json:"title"`
 	Trust     string `json:"trust,omitempty"`
-	Subtype   string `json:"subtype,omitempty"` // mem_type or exp_type
+	Subtype   string `json:"subtype,omitempty"` // mem_type, exp_type or source format
 	Preview   string `json:"preview,omitempty"`
 	Lang      string `json:"lang,omitempty"`
 	Pinned    bool   `json:"pinned,omitempty"`
@@ -56,6 +57,16 @@ func (s *Service) Browse(ctx context.Context, in BrowseInput) (*BrowseResult, er
 	var items []BrowseItem
 	wantMem := kinds["memory"]
 	wantExp := kinds["experience"]
+	wantSrc := kinds["source"]
+
+	// Fetch extra then filter so the q/lang filter still fills a page.
+	fetch := limit * 3
+	if fetch < 60 {
+		fetch = 60
+	}
+	if fetch > 500 {
+		fetch = 500
+	}
 
 	if wantMem {
 		mems, err := s.Store.ListAllActiveMemory(ctx)
@@ -82,14 +93,6 @@ func (s *Service) Browse(ctx context.Context, in BrowseInput) (*BrowseResult, er
 	}
 
 	if wantExp {
-		// Fetch extra then filter so title filter still fills the page.
-		fetch := limit * 3
-		if fetch < 60 {
-			fetch = 60
-		}
-		if fetch > 500 {
-			fetch = 500
-		}
 		exps, err := s.Store.ListExperiencesByTrust(ctx, trusts, fetch)
 		if err != nil {
 			return nil, err
@@ -102,6 +105,29 @@ func (s *Service) Browse(ctx context.Context, in BrowseInput) (*BrowseResult, er
 			}
 			if e.TLastUsed != nil && *e.TLastUsed > it.UpdatedAt {
 				it.UpdatedAt = *e.TLastUsed
+			}
+			if q != "" && !browseMatch(q, it.Title, it.Preview, it.Subtype) {
+				continue
+			}
+			if lang != "" && !strings.HasPrefix(strings.ToLower(it.Lang), lang) {
+				continue
+			}
+			items = append(items, it)
+		}
+	}
+
+	if wantSrc {
+		// Sources entered the library last: an import that cannot be browsed is
+		// a blind spot, not a feature.
+		srcs, err := s.Store.ListSources(ctx, fetch)
+		if err != nil {
+			return nil, err
+		}
+		for _, src := range srcs {
+			it := BrowseItem{
+				UID: src.UID, Kind: "source", Title: src.Title, Subtype: src.Format,
+				Preview: fmt.Sprintf("%d chunks", src.ChunkCount), Lang: src.Lang,
+				UpdatedAt: src.CreatedAt,
 			}
 			if q != "" && !browseMatch(q, it.Title, it.Preview, it.Subtype) {
 				continue
@@ -145,6 +171,8 @@ func normalizeBrowseKinds(kinds []string) map[string]bool {
 			out["memory"] = true
 		case "experience", "experiences", "e", "exp":
 			out["experience"] = true
+		case "source", "sources", "s", "corpus":
+			out["source"] = true
 		}
 	}
 	if len(out) == 0 {

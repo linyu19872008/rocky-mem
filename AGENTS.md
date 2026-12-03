@@ -46,3 +46,17 @@ hold standing instructions; rocky-mem holds searchable lessons with provenance.
 
 One-line renames, pure formatting, or questions answered entirely by open files
 may skip `mem_search`. Prefer still calling `mem_context` once per session.
+
+## Headless Chrome QA (hard rule)
+
+Any headless Chrome run on macOS **must** pass `--use-mock-keychain` and **must not**
+override `HOME`. A fake `HOME` makes Chrome's Safe Storage look for a login
+keychain that does not exist, and macOS raises a "Keychain Not Found" dialog on
+every launch. Prefer the checked-in helper:
+
+```bash
+./scripts/qa-shot.sh http://127.0.0.1:7432/ /tmp/rocky.png 1440 900 2
+```
+
+`--use-mock-keychain` uses a throwaway encryption key for the temp profile; never
+sign into a real account inside such a profile.

@@ -32,6 +32,8 @@ func Suite(t *testing.T, open OpenFunc) {
 	t.Run("ConflictResolutionAppendOnly", func(t *testing.T) { testConflictResolutionAppendOnly(t, open) })
 	t.Run("LinkUpsertAndLookup", func(t *testing.T) { testLinkUpsertAndLookup(t, open) })
 	t.Run("ConditionsUpdateRewritesIndex", func(t *testing.T) { testConditionsUpdateRewritesIndex(t, open) })
+	t.Run("AuditQueryFiltersAndCursor", func(t *testing.T) { testAuditQueryFiltersAndCursor(t, open) })
+	t.Run("MemoryStatusAndSourceList", func(t *testing.T) { testMemoryStatusAndSourceList(t, open) })
 }
 
 func testLocalUser(t *testing.T, open OpenFunc) {
@@ -580,5 +582,137 @@ func testConditionsUpdateRewritesIndex(t *testing.T, open OpenFunc) {
 	}
 	if got.Rev < 2 {
 		t.Fatalf("rev not bumped: %d", got.Rev)
+	}
+}
+
+func testAuditQueryFiltersAndCursor(t *testing.T, open OpenFunc) {
+	st := open(t)
+	defer st.Close()
+	ctx := store.WithCaller(context.Background(), store.Caller{Agent: "agent-a", SessionID: "s-1"})
+	if _, err := st.EnsureLocalUser(ctx); err != nil {
+		t.Fatal(err)
+	}
+	for _, row := range []struct {
+		action, targetType, targetUID, detail string
+	}{
+		{"read", "experience", "e_alpha", "mem_search:Alpha"},
+		{"write", "memory", "m_beta", "review:approve"},
+		{"read", "experience", "e_gamma", `json:{"v":1,"kind":"ingest"}`},
+	} {
+		if err := st.InsertAudit(ctx, row.action, row.targetType, nil, row.targetUID, row.detail); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	all, total, err := st.ListAuditQuery(ctx, store.AuditQuery{Since: 1, Limit: 2})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if total != 3 || len(all) != 2 {
+		t.Fatalf("page1 total=%d rows=%d, want 3/2", total, len(all))
+	}
+	if all[0].ID <= all[1].ID {
+		t.Fatalf("rows are not newest-first: %+v", all)
+	}
+
+	// One page boundary: no overlap, no gaps, total unchanged.
+	page2, total2, err := st.ListAuditQuery(ctx, store.AuditQuery{
+		Since: 1, Limit: 2, BeforeTS: all[1].TS, BeforeID: all[1].ID,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if total2 != 3 || len(page2) != 1 {
+		t.Fatalf("page2 total=%d rows=%d, want 3/1", total2, len(page2))
+	}
+	if page2[0].ID >= all[1].ID {
+		t.Fatalf("cursor returned a row at or above the boundary: %+v", page2[0])
+	}
+
+	reads, n, err := st.ListAuditQuery(ctx, store.AuditQuery{Since: 1, Action: "read", Limit: 10})
+	if err != nil || n != 2 || len(reads) != 2 {
+		t.Fatalf("action filter: n=%d rows=%d err=%v", n, len(reads), err)
+	}
+
+	combined, n, err := st.ListAuditQuery(ctx, store.AuditQuery{
+		Since: 1, Action: "read", Agent: "agent-a", TargetType: "experience", TargetUID: "e_gamma", Limit: 10,
+	})
+	if err != nil || n != 1 || len(combined) != 1 || combined[0].TargetUID != "e_gamma" {
+		t.Fatalf("combined filters: n=%d rows=%+v err=%v", n, combined, err)
+	}
+
+	// Q is case-insensitive and reaches detail; it is not a prefix/exact match.
+	hit, n, err := st.ListAuditQuery(ctx, store.AuditQuery{Since: 1, Q: "ALPHA", Limit: 10})
+	if err != nil || n != 1 || hit[0].TargetUID != "e_alpha" {
+		t.Fatalf("q filter: n=%d rows=%+v err=%v", n, hit, err)
+	}
+	if _, n, err := st.ListAuditQuery(ctx, store.AuditQuery{Since: 1, Q: "zzz-no-hit", Limit: 10}); err != nil || n != 0 {
+		t.Fatalf("q miss: n=%d err=%v", n, err)
+	}
+
+	// A keyset cursor must combine with the other filters, not replace them:
+	// the json row is the newest, so it drops out once the cursor sits below it.
+	if _, n, err := st.ListAuditQuery(ctx, store.AuditQuery{Since: 1, Q: "json", Limit: 10}); err != nil || n != 1 {
+		t.Fatalf("q json: n=%d err=%v", n, err)
+	}
+	crossed, n, err := st.ListAuditQuery(ctx, store.AuditQuery{
+		Since: 1, Q: "json", Limit: 10,
+		BeforeTS: all[1].TS, BeforeID: all[1].ID,
+	})
+	// total ignores the cursor (it counts the whole filtered window), while
+	// the returned page is bounded by it.
+	if err != nil || n != 1 || len(crossed) != 0 {
+		t.Fatalf("cursor+filter: n=%d rows=%+v err=%v", n, crossed, err)
+	}
+}
+
+func testMemoryStatusAndSourceList(t *testing.T, open OpenFunc) {
+	st := open(t)
+	defer st.Close()
+	ctx := context.Background()
+	actor, _ := st.EnsureLocalUser(ctx)
+
+	key := "status-key"
+	m, err := st.InsertMemory(ctx, store.Memory{
+		UID: uid.Memory(), Lineage: uid.Memory(), Scope: "global", MemKey: &key,
+		MemType: "pref", Title: "status", BodyMD: "keep me", Lang: "und", Status: "active",
+		Sensitivity: 2, ActorID: &actor, Rev: 1,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := st.UpdateMemoryStatus(ctx, m.ID, "archived"); err != nil {
+		t.Fatal(err)
+	}
+	got, err := st.GetMemoryByUID(ctx, m.UID)
+	if err != nil || got == nil {
+		t.Fatalf("get memory: %v %+v", err, got)
+	}
+	if got.Status != "archived" {
+		t.Fatalf("status = %q, want archived", got.Status)
+	}
+	// Status is not a revision: rev and body must survive untouched.
+	if got.Rev != m.Rev || got.BodyMD != "keep me" {
+		t.Fatalf("update touched more than status: %+v", got)
+	}
+
+	first := seedSource(t, st, actor, "hash-list-one")
+	second := seedSource(t, st, actor, "hash-list-two")
+	list, err := st.ListSources(ctx, 10)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(list) != 2 || list[0].UID != second.UID || list[1].UID != first.UID {
+		t.Fatalf("active sources newest-first: %+v", list)
+	}
+	if err := st.ArchiveSource(ctx, first.ID, second.ID, 0); err != nil {
+		t.Fatal(err)
+	}
+	list, err = st.ListSources(ctx, 10)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(list) != 1 || list[0].UID != second.UID {
+		t.Fatalf("archived source must be hidden: %+v", list)
 	}
 }

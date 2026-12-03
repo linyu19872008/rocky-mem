@@ -32,25 +32,24 @@ pnpm --dir web dev  # terminal 2 — proxies /api to :7432
 
 ## Layout
 
-- **Top bar:** brand, version pill, EN/中文 segmented, theme segmented, Local pill.
-- **Side nav:** Work (Search, Library, Review, Entry) · Capture (Ingest) · System (Activity, Gaps, Overview, Settings).
-- **Page body:** `PageHeader` (title + actions) → optional `StatStrip` / `FilterChips` → content cards.
+- **Top bar:** brand, **＋ New** (compose sheet), settings.
+- **Side nav:** Library (`/`) · Inbox (`/inbox`) · Audit (`/audit`) — the three intents from [ADR-0010](../design/adr/0010-web-information-architecture.md). No fourth entry.
+- **Page body:** `PageHeader` (title + actions) → optional filters → content.
 
 ## Routes
 
 | Path | Status |
 |---|---|
-| `/` | Search (retrieval debugger); empty state links to Library |
-| `/library` | Browse memories + experiences via `POST /api/v1/browse` (no query required) |
-| `/remember` | Write a standing memory (`POST /api/v1/remember`) |
-| `/record` | Write an experience with evidence (`POST /api/v1/record`) |
-| `/review` | Review queue with KPI + counted filter chips |
-| `/entry` | Entry detail + conflict compare; approve/reject in page header |
-| `/settings` | Preferences / doctor / **one-click backup** (`POST /api/v1/backup`) |
-| `/activity` | Append-only audit trail via `GET /api/v1/activity` (agent, session, action, target) |
-| `/gaps` | Zero-hit queries via `GET /api/v1/gaps` for cold-start curation |
-| `/overview` | KPIs (clickable → Library filters) + recent library + pending review |
-| `/ingest` | Two-phase ingest: drop/paste → **extract** (plain/docx/xlsx/pdf text) → redact preview → confirm |
+| `/` | Library: browse (`POST /api/v1/browse`) + ranked search (`POST /api/v1/search`), master/detail |
+| `/m/{uid}` | Entry detail beside the list; deep linkable (evidence, conflict compare, history, archive) |
+| `/inbox` | Conflicts + provisional entries + zero-hit gaps (`GET /api/v1/gaps`) |
+| `/audit` | Timeline / by session / by entry / misses; `GET /api/v1/activity` with range + filters |
+| `/settings` | Preferences / doctor / backup / reindex / L1 export |
+| `/?compose=memory\|experience\|source` | Compose sheet; `source` is the two-phase ingest |
+
+Old paths (`/library`, `/review`, `/overview`, `/activity`, `/gaps`, `/entry?uid=`, `/remember`, `/record`, `/ingest`) redirect client-side so bookmarks and terminal hints keep working.
+
+Audit requests accept `since`, `until`, `action`, `agent`, `target_type`, `target_uid`, `q`, `cursor`, `limit`; responses add `total`, `truncated`, `next_cursor`.
 
 ## Locale resolution
 

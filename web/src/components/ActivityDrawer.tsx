@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import { FormattedMessage, useIntl } from "react-intl";
-import { activityDetail } from "../lib/labels";
+import { activityDetail, label } from "../lib/labels";
 import {
   actorLabel,
   detailSearchHref,
@@ -10,23 +10,24 @@ import {
   type ActivityItem,
 } from "../lib/activity";
 import { Button } from "./Button";
+import { Drawer } from "./Drawer";
+import { Icon } from "./Icon";
 
-export function ActivityDrawer({ item, onClose }: { item: ActivityItem; onClose: () => void }) {
+export function ActivityDrawer({
+  item,
+  onClose,
+  onOpenEntry,
+}: {
+  item: ActivityItem;
+  onClose: () => void;
+  onOpenEntry?: (uid: string) => void;
+}) {
   const intl = useIntl();
-  const closeRef = useRef<HTMLButtonElement>(null);
   const [copied, setCopied] = useState(false);
   const href = targetHref(item);
   const searchHref = detailSearchHref(item);
+  const uid = (item.target_uid || "").trim();
   const raw = JSON.stringify(item, null, 2);
-
-  useEffect(() => {
-    closeRef.current?.focus();
-    function onKey(e: KeyboardEvent) {
-      if (e.key === "Escape") onClose();
-    }
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
 
   async function copyRaw() {
     try {
@@ -38,84 +39,68 @@ export function ActivityDrawer({ item, onClose }: { item: ActivityItem; onClose:
     }
   }
 
-  return (
-    <div className="activity-drawer-backdrop" onMouseDown={onClose}>
-      <aside
-        className="activity-drawer"
-        role="dialog"
-        aria-modal="true"
-        aria-label={intl.formatMessage({ id: "activity.detailTitle" })}
-        onMouseDown={(e) => e.stopPropagation()}
-      >
-        <header className="activity-drawer-head">
-          <div>
-            <p className="meta">{intl.formatMessage({ id: "activity.detailTitle" })}</p>
-            <h2>{intl.formatMessage({ id: "activity.detailEvent" }, { id: item.id })}</h2>
-          </div>
-          <button ref={closeRef} type="button" className="btn ghost" onClick={onClose}>
-            <FormattedMessage id="activity.close" />
-          </button>
-        </header>
+  const target = href ? (
+    onOpenEntry && uid ? (
+      <button type="button" className="link mono" onClick={() => onOpenEntry(uid)}>
+        {targetLabel(intl, item)}
+      </button>
+    ) : (
+      <Link to={href} className="mono">
+        {targetLabel(intl, item)}
+      </Link>
+    )
+  ) : (
+    <span className="mono">{targetLabel(intl, item)}</span>
+  );
 
-        <dl className="activity-detail-grid">
-          <div>
-            <dt>
-              <FormattedMessage id="activity.col.time" />
-            </dt>
-            <dd>{new Date(item.ts * 1000).toLocaleString(intl.locale)}</dd>
-          </div>
-          <div>
-            <dt>
-              <FormattedMessage id="activity.col.agent" />
-            </dt>
-            <dd title={item.agent || undefined}>{actorLabel(intl, item.agent)}</dd>
-          </div>
-          <div>
-            <dt>
-              <FormattedMessage id="activity.session" />
-            </dt>
-            <dd className="mono">{item.session_id || "—"}</dd>
-          </div>
-          <div>
-            <dt>
-              <FormattedMessage id="activity.col.action" />
-            </dt>
-            <dd>
-              <span className={`activity-action ${item.action}`}>
-                {intl.formatMessage({ id: `label.activityAction.${item.action}`, defaultMessage: item.action })}
-              </span>
-            </dd>
-          </div>
-          <div>
-            <dt>
-              <FormattedMessage id="activity.col.target" />
-            </dt>
-            <dd>
-              {href ? (
-                <Link to={href} className="mono">
-                  {targetLabel(intl, item)}
-                </Link>
-              ) : (
-                <span className="mono">{targetLabel(intl, item)}</span>
-              )}
-            </dd>
-          </div>
-          <div>
-            <dt>
-              <FormattedMessage id="activity.summary" />
-            </dt>
-            <dd>{activityDetail(intl, item.detail)}</dd>
-          </div>
+  return (
+    <Drawer label={intl.formatMessage({ id: "activity.detailTitle" })} onClose={onClose}>
+      <div className="drawer-head">
+        <div className="drawer-eyebrow">
+          <FormattedMessage id="activity.detailTitle" />
+        </div>
+        <div className="drawer-title-row">
+          <h2>
+            <FormattedMessage id="activity.detailEvent" values={{ id: item.id }} />
+          </h2>
+          <span className="spacer" />
+          <button type="button" className="icon-btn" onClick={onClose} aria-label={intl.formatMessage({ id: "common.close" })}>
+            <Icon name="x" size={16} />
+          </button>
+        </div>
+        <div className="drawer-sub">
+          <span>{new Date(item.ts * 1000).toLocaleString(intl.locale)}</span>
+          <span className="meta-sep">·</span>
+          <span>{actorLabel(intl, item.agent)}</span>
+          <span className="meta-sep">·</span>
+          <span>{label(intl, "activityAction", item.action)}</span>
+        </div>
+      </div>
+
+      <div className="drawer-body">
+        <dl className="kv">
+          <dt>
+            <FormattedMessage id="activity.session" />
+          </dt>
+          <dd className="mono">{item.session_id || "—"}</dd>
+          <dt>
+            <FormattedMessage id="activity.col.target" />
+          </dt>
+          <dd>{target}</dd>
+          <dt>
+            <FormattedMessage id="activity.summary" />
+          </dt>
+          <dd>{activityDetail(intl, item.detail)}</dd>
         </dl>
 
-        <div className="activity-drawer-links">
-          {href ? (
-            <Link to={href}>
+        <div className="row-actions" style={{ marginBlock: "16px 4px" }}>
+          {href && onOpenEntry && uid ? (
+            <Button size="sm" onClick={() => onOpenEntry(uid)}>
               <FormattedMessage id="activity.openTarget" />
-            </Link>
+            </Button>
           ) : null}
           {searchHref ? (
-            <Link to={searchHref}>
+            <Link className="button-like" to={searchHref}>
               <FormattedMessage id="activity.openSearch" />
             </Link>
           ) : null}
@@ -124,11 +109,13 @@ export function ActivityDrawer({ item, onClose }: { item: ActivityItem; onClose:
           </Button>
         </div>
 
-        <details className="activity-raw" open>
+        <details className="meta" style={{ marginBlockStart: "14px" }} open>
           <summary>{intl.formatMessage({ id: "activity.raw" })}</summary>
-          <pre>{raw}</pre>
+          <pre className="code" style={{ maxHeight: "24rem", overflow: "auto", marginBlockStart: "6px" }}>
+            {raw}
+          </pre>
         </details>
-      </aside>
-    </div>
+      </div>
+    </Drawer>
   );
 }

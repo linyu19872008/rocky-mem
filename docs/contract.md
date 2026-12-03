@@ -35,10 +35,11 @@ page by a test, so the list cannot drift from the documentation.
 | `feedback` | `POST /api/v1/feedback` | helpful / wrong / stale |
 | `browse` | `POST /api/v1/browse` | paginated listing for UIs |
 | `review` | `POST /api/v1/review/*` | the provisional/contested review queue |
-| `activity` | `GET /api/v1/activity` | append-only audit trail (agent, session, action) |
+| `activity` | `GET /api/v1/activity` | append-only audit trail (agent, session, action); `until`/`action`/`agent`/`target_type`/`target_uid`/`q` filters plus `cursor` paging |
 | `gaps` | `GET /api/v1/gaps` | zero-hit search queries for cold-start curation |
 | `corpus` | `source` / `chunk` storage | long material returned in `## Background` |
 | `conflict.resolve` | `POST /api/v1/review/resolve` | adjudicate a contested pair |
+| `archive` | `POST /api/v1/archive` | soft-archive a memory or experience: kept in audit, dropped from retrieval |
 | `mcp.stdio` | `rockymem mcp` | MCP over stdio |
 | `mcp.streamable-http` | `POST /mcp` | MCP over Streamable HTTP, stateless |
 
@@ -78,6 +79,11 @@ discovery for clients that cannot read those files.
 
 ## Compatibility notes
 
+- `GET /api/v1/activity` gained `total`, `truncated`, and `next_cursor`
+  (additive): `items` keeps its shape and meaning, and an older client that
+  ignores the new fields still gets the newest page.
+- `POST /api/v1/browse` accepts `kinds: ["source"]` (additive). The default kind
+  set stays memory + experience, so a request without `kinds` is unchanged.
 - `GET /mcp` and `DELETE /mcp` answer `405`: the HTTP transport is stateless and
   has no server-initiated notifications. Clients that probe with `GET` must fall
   back to `POST`.

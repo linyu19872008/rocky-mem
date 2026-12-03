@@ -9,6 +9,42 @@ Until `1.0.0`, minor versions may include breaking changes. Breaking changes are
 always marked `!` in the commit subject and listed under **Changed** with a
 migration note.
 
+## [0.9.0] — 2026-12-03
+
+### Added
+
+- **Three-pillar IA:** library (`/`), inbox (`/inbox`) and audit (`/audit`) are
+  now first-class navigation entries; legacy URLs redirect.
+- **Global detail drawer:** entries open from library, audit and inbox in one
+  shared right-side drawer without leaving the current page, filters or scroll.
+- **Command palette:** `⌘K` / `/` searches entries and jumps between pages.
+- **Audit workspace:** real table header, day grouping, actor/action icons,
+  stats, filters, timeline/session/object/miss views and load-more.
+- **Inbox workspace:** conflict comparison, quick resolve actions, proposed
+  queue and knowledge-gap capture.
+- **Backend:** activity pagination with `limit+1`, archive endpoint, source-ingest
+  audit entries, and `ListAuditQuery` / `ListSources` / `UpdateMemoryStatus`.
+
+### Changed
+
+- **Drawer contract:** fixed right side, 100dvh, 560px desktop (`<900` 100%),
+  visible scrim, click-outside / Esc / Back close, focus trap and scroll lock.
+- **Shell:** 236px sidebar, pinned footer with version, theme, locale and
+  settings; system font stack; dark-theme and focus-visible states.
+- **Mobile:** sidebar becomes a drawer; audit rows become cards; entry detail
+  becomes a full-screen sheet.
+
+### Fixed
+
+- Headless Chrome QA no longer synthesizes a fake `HOME` without
+  `--use-mock-keychain`, which caused repeated macOS keychain dialogs.
+- Source previews localize `chunks` as `片段`; trust labels use `生效`.
+
+### Notes
+
+- Contract 2 / schema 5 unchanged; all changes are additive/UI.
+- Release assets are built from the tag by the existing release workflow.
+
 ## [0.8.0] — 2026-12-02
 
 ### Changed

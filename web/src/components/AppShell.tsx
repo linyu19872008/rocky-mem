@@ -1,123 +1,201 @@
-import { useState } from "react";
-import { NavLink, Outlet, useLocation } from "react-router-dom";
+import { useEffect, useState, type ReactNode } from "react";
+import { NavLink, useLocation, useSearchParams } from "react-router-dom";
 import { FormattedMessage, useIntl } from "react-intl";
-import { LocaleSelect } from "./LocaleSelect";
-import { ThemeToggle } from "./ThemeToggle";
+import { apiGet } from "../lib/api";
+import { useTheme } from "../lib/theme";
+import { useLocale } from "../lib/i18n";
+import type { ThemeMode } from "../lib/boot";
+import type { LocaleId } from "../lib/boot";
 import { Button } from "./Button";
-import "./ui.css";
+import { Icon } from "./Icon";
+import { ComposeSheet, type ComposeMode } from "./ComposeSheet";
+import { CommandPalette } from "./CommandPalette";
 
-const APP_VERSION = "0.8.0";
+const MODES: ComposeMode[] = ["memory", "experience", "source"];
 
-export function AppShell() {
-  const { pathname } = useLocation();
+type Stats = { pending_review?: number };
+type Doctor = { version?: string };
+
+export function AppShell({ children }: { children: ReactNode }) {
   const intl = useIntl();
+  const location = useLocation();
+  const { pathname } = location;
+  const background = (location.state as { background?: { pathname?: string } } | null)?.background;
+  const activePath = background?.pathname ?? (pathname.startsWith("/m/") ? "/" : pathname);
+  const [params, setParams] = useSearchParams();
   const [navOpen, setNavOpen] = useState(false);
-  const [menuOpen, setMenuOpen] = useState(false);
-  const wide = pathname.startsWith("/entry") || pathname.startsWith("/review");
-  const narrow = pathname.startsWith("/settings");
-  const innerClass = ["work-inner", wide ? "wide" : "", narrow ? "narrow" : ""].filter(Boolean).join(" ");
+  const [pending, setPending] = useState(0);
+  const [version, setVersion] = useState("0.8.0");
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const { mode, setMode } = useTheme();
+  const { locale, setLocale } = useLocale();
+
+  const raw = params.get("compose");
+  const compose = MODES.includes(raw as ComposeMode) ? (raw as ComposeMode) : null;
+
+  useEffect(() => {
+    let alive = true;
+    Promise.all([apiGet<Stats>("/api/v1/stats"), apiGet<Doctor>("/api/v1/doctor")])
+      .then(([stats, doctor]) => {
+        if (!alive) return;
+        setPending(stats.pending_review || 0);
+        if (doctor.version) setVersion(doctor.version);
+      })
+      .catch(() => {
+        /* badge/version are best-effort */
+      });
+    return () => {
+      alive = false;
+    };
+  }, [pathname]);
+
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      const target = e.target as HTMLElement | null;
+      const typing = target && /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName);
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setPaletteOpen((v) => !v);
+        return;
+      }
+      if (e.key === "/" && !typing) {
+        e.preventDefault();
+        setPaletteOpen(true);
+      }
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   const closeNav = () => setNavOpen(false);
 
+  function openCompose() {
+    const next = new URLSearchParams(params);
+    next.set("compose", "memory");
+    setParams(next);
+    setNavOpen(false);
+  }
+
+  function closeCompose() {
+    const next = new URLSearchParams(params);
+    next.delete("compose");
+    setParams(next, { replace: true });
+  }
+
+  const themes: { value: ThemeMode; icon: "auto" | "sun" | "moon"; label: string }[] = [
+    { value: "system", icon: "auto", label: intl.formatMessage({ id: "theme.system" }) },
+    { value: "light", icon: "sun", label: intl.formatMessage({ id: "theme.light" }) },
+    { value: "dark", icon: "moon", label: intl.formatMessage({ id: "theme.dark" }) },
+  ];
+
   return (
-    <div className={`app-shell ${navOpen ? "nav-open" : ""}`}>
+    <>
       <a className="skip-link" href="#main">
         <FormattedMessage id="app.skipToContent" />
       </a>
-      <header className="top-bar">
-        <div className="top-bar-left">
-          <Button
-            className="ghost sm nav-toggle"
+
+      <div className={`app ${navOpen ? "nav-open" : ""}`}>
+      <aside className="sidebar">
+        <div className="brand">
+          <span className="brand-mark">r</span>
+          <span className="brand-name">rocky-mem</span>
+        </div>
+
+        <nav className="nav" aria-label={intl.formatMessage({ id: "shell.nav" })}>
+          <NavLink to="/" end className={() => `nav-item ${activePath === "/" ? "active" : ""}`} onClick={closeNav}>
+            <Icon name="book" size={16} />
+            <FormattedMessage id="nav.library" />
+          </NavLink>
+          <NavLink to="/inbox" className={() => `nav-item ${activePath === "/inbox" ? "active" : ""}`} onClick={closeNav}>
+            <Icon name="inbox" size={16} />
+            <FormattedMessage id="nav.inbox" />
+            {pending > 0 ? <span className="nav-count">{pending}</span> : null}
+          </NavLink>
+          <NavLink to="/audit" className={() => `nav-item ${activePath === "/audit" ? "active" : ""}`} onClick={closeNav}>
+            <Icon name="activity" size={16} />
+            <FormattedMessage id="nav.audit" />
+          </NavLink>
+        </nav>
+
+        <div className="nav-spacer" />
+
+        <div className="sidebar-footer">
+          <div className="version-row">
+            <span className="status-dot" />
+            <span className="mono">v{version}</span>
+            <span>
+              <FormattedMessage id="shell.local" />
+            </span>
+          </div>
+          <div className="utility-row">
+            <div className="seg" role="radiogroup" aria-label={intl.formatMessage({ id: "theme.label" })}>
+              {themes.map((t) => (
+                <button
+                  key={t.value}
+                  type="button"
+                  role="radio"
+                  aria-checked={mode === t.value}
+                  title={t.label}
+                  aria-label={t.label}
+                  onClick={() => setMode(t.value)}
+                >
+                  <Icon name={t.icon} size={12} />
+                </button>
+              ))}
+            </div>
+            <div className="seg" role="radiogroup" aria-label={intl.formatMessage({ id: "locale.label" })}>
+              <button type="button" role="radio" aria-checked={locale === "zh-CN"} onClick={() => setLocale("zh-CN" as LocaleId)}>
+                中
+              </button>
+              <button type="button" role="radio" aria-checked={locale === "en"} onClick={() => setLocale("en" as LocaleId)}>
+                EN
+              </button>
+            </div>
+            <NavLink
+              to="/settings"
+              className="icon-btn"
+              aria-label={intl.formatMessage({ id: "nav.settings" })}
+              title={intl.formatMessage({ id: "nav.settings" })}
+              onClick={closeNav}
+            >
+              <Icon name="settings" size={15} />
+            </NavLink>
+          </div>
+        </div>
+      </aside>
+
+      <div className="main">
+        <header className="topbar">
+          <button
+            type="button"
+            className="icon-btn nav-toggle"
             onClick={() => setNavOpen((v) => !v)}
             aria-label={intl.formatMessage({ id: "app.menu" })}
           >
-            ☰
-          </Button>
-          <NavLink to="/" className="brand-compact" end onClick={closeNav}>
-            <FormattedMessage id="nav.brand" />
-          </NavLink>
-        </div>
-        <div className="top-bar-right">
-          <span className="pill">v{APP_VERSION}</span>
-          <div className="top-tools-wide">
-            <LocaleSelect />
-            <ThemeToggle />
-          </div>
-          <div className="top-tools-menu">
-            <Button className="ghost sm" onClick={() => setMenuOpen((v) => !v)} aria-expanded={menuOpen}>
-              ⋯
+            <Icon name="menu" size={16} />
+          </button>
+          <button type="button" className="search-trigger" onClick={() => setPaletteOpen(true)}>
+            <Icon name="search" size={15} />
+            <FormattedMessage id="shell.palette" />
+            <kbd>⌘K</kbd>
+          </button>
+          <div className="topbar-actions">
+            <Button variant="primary" size="sm" onClick={openCompose}>
+              <Icon name="plus" size={14} />
+              <FormattedMessage id="nav.new" />
             </Button>
-            {menuOpen ? (
-              <div className="menu-pop">
-                <LocaleSelect />
-                <ThemeToggle />
-              </div>
-            ) : null}
           </div>
-          <span className="pill">
-            <FormattedMessage id="shell.local" />
-          </span>
-        </div>
-      </header>
+        </header>
 
-      <div className="nav-backdrop" onClick={closeNav} aria-hidden />
-
-      <nav className="side-nav" aria-label={intl.formatMessage({ id: "shell.nav" })}>
-        <div className="nav-group">
-          <div className="nav-group-label">
-            <FormattedMessage id="nav.group.work" />
-          </div>
-          <NavLink to="/" end onClick={closeNav}>
-            <FormattedMessage id="nav.search" />
-          </NavLink>
-          <NavLink to="/library" onClick={closeNav}>
-            <FormattedMessage id="nav.library" />
-          </NavLink>
-          <NavLink to="/review" onClick={closeNav}>
-            <FormattedMessage id="nav.review" />
-          </NavLink>
-          <NavLink to="/entry" onClick={closeNav}>
-            <FormattedMessage id="nav.entry" />
-          </NavLink>
-        </div>
-        <div className="nav-group">
-          <div className="nav-group-label">
-            <FormattedMessage id="nav.group.ingest" />
-          </div>
-          <NavLink to="/remember" onClick={closeNav}>
-            <FormattedMessage id="nav.remember" />
-          </NavLink>
-          <NavLink to="/record" onClick={closeNav}>
-            <FormattedMessage id="nav.record" />
-          </NavLink>
-          <NavLink to="/ingest" onClick={closeNav}>
-            <FormattedMessage id="nav.ingest" />
-          </NavLink>
-        </div>
-        <div className="nav-group">
-          <div className="nav-group-label">
-            <FormattedMessage id="nav.group.system" />
-          </div>
-          <NavLink to="/activity" onClick={closeNav}>
-            <FormattedMessage id="nav.activity" />
-          </NavLink>
-          <NavLink to="/gaps" onClick={closeNav}>
-            <FormattedMessage id="nav.gaps" />
-          </NavLink>
-          <NavLink to="/overview" onClick={closeNav}>
-            <FormattedMessage id="nav.overview" />
-          </NavLink>
-          <NavLink to="/settings" onClick={closeNav}>
-            <FormattedMessage id="nav.settings" />
-          </NavLink>
-        </div>
-      </nav>
-
-      <div className="work-area">
-        <main id="main" className={innerClass}>
-          <Outlet />
+        <main id="main" className="content">
+          {children}
         </main>
       </div>
-    </div>
+
+      {navOpen ? <div className="nav-scrim" onClick={closeNav} /> : null}
+      {compose ? <ComposeSheet key={compose} mode={compose} onClose={closeCompose} /> : null}
+      {paletteOpen ? <CommandPalette onClose={() => setPaletteOpen(false)} /> : null}
+      </div>
+    </>
   );
 }
