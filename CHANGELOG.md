@@ -9,6 +9,74 @@ Until `1.0.0`, minor versions may include breaking changes. Breaking changes are
 always marked `!` in the commit subject and listed under **Changed** with a
 migration note.
 
+## [0.10.2] — 2026-12-03
+
+### Fixed
+
+- **Long natural-language search no longer behaves as an implicit AND.** FTS/
+  trigram still runs the full query first, then individual terms are searched as
+  lower-weight candidates and merged by best score. `Agent MCP service strict
+  proxy single writer` now retrieves the service-only lesson instead of only the
+  global preference.
+- **DSH injection now covers resume and compact sessions**, with a per-session
+  pack hash to avoid duplicate standing context. Subagents remain skipped to
+  avoid context amplification; their MCP tools remain available.
+
+### Notes
+
+- DSH bundle changes live in the linked `rocky-mem-dsh` profile package; its
+  node tests pass (16/16).
+- No auth changes; contract 2 / schema 5 unchanged.
+
+## [0.10.1] — 2026-12-03
+
+### Fixed
+
+- **Agent MCP transport is now service-only.** `rockymem mcp` uses
+  `openProxySession` and fails closed when `rockymem serve` is unreachable; it
+  never opens SQLite or takes the store lock. Cursor/DSH get an actionable
+  "start serve" error instead of silently becoming a second DB owner.
+- **Removed the `--dsn` agent launcher.** `scripts/rockymem-mcp.sh` now sets
+  `ROCKYMEM_HOME` and runs `rockymem mcp`, discovering the live daemon/token.
+- Updated `serve`/connect messaging to describe the stdio proxy as fail-closed.
+
+### Notes
+
+- No auth changes; loopback Bearer/token discovery is unchanged.
+- Contract 2 / schema 5 unchanged.
+
+## [0.10.0] — 2026-12-03
+
+### Added
+
+- **Automatic capture policy:** the MCP instructions and Cursor/DSH rules now
+  tell agents to call `mem_record` at the end of every non-trivial task without
+  waiting for the user. Evidence-backed writes remain provisional and
+  immediately searchable.
+- **Project brief in `mem_context`:** a session now gets up to three recent /
+  frequently used project experiences plus preferences, instead of preferences
+  only. When the project has no experience yet, the pack explicitly asks the
+  agent to record build/test/run facts.
+- **Larger default search:** `mem_search` defaults to 5 results and an 1800-token
+  budget, so the pack shows the useful top entries before truncating.
+- **Single live MCP store:** `scripts/rockymem-mcp.sh` + `.cursor/mcp.json` point
+  Cursor at the installed binary and the live SQLite DB, not a per-workspace
+  `.local` fork.
+
+### Fixed
+
+- **Project scope normalization:** `scope_ref` paths/names are normalized to the
+  canonical project id on `mem_record`/`mem_remember`; path-like refs no longer
+  disappear from project-scoped reads.
+- Added a conformance test for path-to-project scope normalization and project
+  brief retrieval.
+
+### Notes
+
+- Contract 2 / schema 5 unchanged.
+- Existing path-scoped rows require a one-time data migration; the live local
+  store was migrated during verification.
+
 ## [0.9.0] — 2026-12-03
 
 ### Added
