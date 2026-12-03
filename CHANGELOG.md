@@ -9,6 +9,44 @@ Until `1.0.0`, minor versions may include breaking changes. Breaking changes are
 always marked `!` in the commit subject and listed under **Changed** with a
 migration note.
 
+## [0.11.0] — 2026-12-04
+
+### Added
+
+- **MCP tool annotations.** `mem_context` / `mem_search` / `mem_get` are
+  `readOnlyHint`; `mem_record` / `mem_remember` are non-destructive and
+  idempotent; `mem_feedback` is non-destructive but not idempotent. Hosts can
+  auto-run reads and keep writes behind approval instead of treating all six
+  tools as writes.
+- **Explicit MCP input schemas.** `tools/list` now carries enums, ranges,
+  defaults, `minItems`/`maxItems`, and `additionalProperties: false` for all six
+  tools. Invalid input is rejected by the schema before the handler runs.
+- **Audit rows record the MCP tool name** (`audit.tool`, schema version 6), so
+  an agent's `mem_get` is distinguishable from a Web UI detail view that reaches
+  the same service method.
+
+### Changed
+
+- **! Unsupported scopes are rejected.** `team` scope now returns
+  `ERR_SCOPE_FORBIDDEN` instead of writing a row that no read path queries.
+- **! `mem_context` default budget is 600 tokens.** The code used 800 while the
+  docs and schema said 600; the code now matches the published contract.
+- The protocol text has one canonical source (MCP `Instructions`). The Cursor
+  rule, `AGENTS.md`, and the portable skill keep only host-specific guidance.
+- `mem_feedback` is documented as contradiction/staleness driven, not a
+  per-task ritual.
+
+### Contract
+
+- Contract `3`. The schema constraints reject inputs that were previously
+  accepted (for example `exp_type: "bug"`), and `team` scope now fails.
+
+### Fixed
+
+- `docs/mcp-tools.md` drifted from the implementation: `mem_search` defaults to
+  5 results / 1800 tokens (not 12 / 1200), `mem_context` is 600, and the scope
+  and schema tables now match `tools/list`.
+
 ## [0.10.2] — 2026-12-03
 
 ### Fixed

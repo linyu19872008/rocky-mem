@@ -13,6 +13,11 @@ import "context"
 type Caller struct {
 	Agent     string
 	SessionID string
+	// Tool is the MCP tool name (mem_search, mem_get, …) when the caller is an
+	// MCP client. It is empty for REST/CLI callers, which is what lets the
+	// adoption metrics separate an agent's mem_get from a Web UI detail view
+	// that reaches the same service method.
+	Tool string
 }
 
 type callerKey struct{}

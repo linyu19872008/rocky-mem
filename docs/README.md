@@ -12,7 +12,8 @@ not by importance; see [`../design/README.md`](../design/README.md).
 
 | File | Purpose | Stability |
 |---|---|---|
-| [mcp-tools.md](mcp-tools.md) | The six agent-facing MCP tools: JSON Schema, outputs, evidence resolution, error mapping | Stable, semver'd |
+| [mcp-tools.md](mcp-tools.md) | The six agent-facing MCP tools: annotations, JSON Schema, outputs, evidence resolution, error mapping | Stable, semver'd |
+| [contract.md](contract.md) | The client compatibility contract: contract generations, tools, capability list | Stable, semver'd |
 | [error-codes.md](error-codes.md) | The stable error registry. Codes are never renamed or reused | Stable, part of the public API |
 | [i18n.md](i18n.md) | Locale resolution, message catalogs, ICU rules, multilingual content and retrieval | Normative |
 | [i18n-glossary.md](i18n-glossary.md) | Canonical term translations, plus the alternatives that were rejected and why | Normative for translators |

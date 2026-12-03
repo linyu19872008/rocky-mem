@@ -2,4 +2,4 @@
 package version
 
 // Version is bumped for each tagged release.
-const Version = "0.10.2"
+const Version = "0.11.0"

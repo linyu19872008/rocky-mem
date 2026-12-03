@@ -3,8 +3,9 @@
 Any MCP client — Cursor, DeepSeek Harness, Claude Code, Codex, or a custom
 agent — reaches the server over the same two surfaces: the REST API and MCP.
 This page is the compatibility contract they may rely on. Anything not listed
-here is an implementation detail. The current contract generation is **2**;
-the change from 1 is the `provisional` write status described below.
+here is an implementation detail. The current contract generation is **3**;
+2 introduced the `provisional` write status below, and 3 tightens the MCP input
+schemas and rejects the inert `team` scope.
 
 ## Versioning
 
@@ -50,6 +51,12 @@ Six MCP tools, identical on both transports:
 `mem_feedback`. Their names and required parameters are mirrored in
 `skills/rocky-mem/tools.json` and checked against `internal/mcpserver` by
 `scripts/check-skill-versions.mjs`.
+
+Every tool publishes MCP `annotations`: `readOnlyHint` on `mem_context`,
+`mem_search` and `mem_get`; `destructiveHint: false` on the writes;
+`idempotentHint` on `mem_record` and `mem_remember`. Input schemas are
+explicit: enums, ranges, defaults, `minItems` and `additionalProperties: false`
+are in `tools/list`, and invalid values are rejected before the handler runs.
 
 `mem_record` returns `status=published`, `provisional`, or `pending_review`.
 Provisional means the entry is already indexed and searchable; it needs no

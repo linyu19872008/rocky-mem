@@ -4,7 +4,9 @@ package api
 // keep it; removing or reshaping a tool, endpoint, field, or error code bumps it.
 // v2 changes the default mem_record outcome: evidence-backed writes are
 // provisional and searchable immediately instead of waiting for review.
-const ContractVersion = 2
+// v3 tightens the MCP input schemas (enums/ranges/defaults) and rejects the
+// inert "team" scope instead of writing an unretrievable row.
+const ContractVersion = 3
 
 // Features is the single list every client-facing capability is drawn from.
 // `GET /api/v1/doctor` publishes it verbatim, and docs/contract.md must mention

@@ -60,6 +60,18 @@ func (s *Service) resolveProject(ctx context.Context, cwd string) (*store.Projec
 	}, nil
 }
 
+// validWriteScope rejects scopes that have no read path. "team" was accepted
+// but inert: the row was written and then could never be retrieved. Failing
+// the write is cheaper than losing knowledge silently.
+func validWriteScope(scope string) error {
+	switch scope {
+	case "", "global", "project", "session":
+		return nil
+	default:
+		return errs.New(errs.ScopeForbidden, "unsupported scope", map[string]any{"scope": scope})
+	}
+}
+
 func readScopes(resolved *ScopeResolved) []store.ScopeFilter {
 	out := []store.ScopeFilter{{Scope: "global", ScopeRef: ""}}
 	if resolved != nil && resolved.Scope == "project" {

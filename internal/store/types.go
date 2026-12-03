@@ -309,6 +309,7 @@ type AuditRow struct {
 	TS         int64  `json:"ts"`
 	Agent      string `json:"agent,omitempty"`
 	SessionID  string `json:"session_id,omitempty"`
+	Tool       string `json:"tool,omitempty"`
 	Action     string `json:"action"`
 	TargetType string `json:"target_type,omitempty"`
 	TargetID   *int64 `json:"target_id,omitempty"`

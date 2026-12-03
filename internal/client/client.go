@@ -207,6 +207,18 @@ func (c *Client) do(ctx context.Context, method, path string, in, out any) (int,
 	if c.Token != "" {
 		req.Header.Set("Authorization", "Bearer "+c.Token)
 	}
+	// The stdio MCP server runs in this process and forwards every call to the
+	// daemon over REST. Propagate the caller identity so the daemon's audit row
+	// keeps the client and the tool name instead of degrading to "http".
+	if caller := store.CallerFrom(ctx); caller.Agent != "unknown" {
+		req.Header.Set("X-Rocky-Agent", caller.Agent)
+		if caller.SessionID != "" {
+			req.Header.Set("X-Rocky-Session", caller.SessionID)
+		}
+		if caller.Tool != "" {
+			req.Header.Set("X-Rocky-Tool", caller.Tool)
+		}
+	}
 	res, err := c.HTTP.Do(req)
 	if err != nil {
 		return 0, err

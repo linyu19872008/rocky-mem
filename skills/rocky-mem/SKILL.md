@@ -1,8 +1,8 @@
 ---
 name: rocky-mem
 description: Consult and maintain rocky-mem, the engineering experience ledger — standing preferences, provenance-backed lessons, and the conditions where those lessons stop applying. Use before non-trivial debugging, design, or ops work, and after learning a reusable lesson.
-version: 0.1.0
-requires-contract: 2
+version: 0.2.0
+requires-contract: 3
 ---
 
 # rocky-mem
@@ -27,7 +27,7 @@ learnt something reusable.
 | A pack item needs its evidence or neighbours | `mem_get` |
 | You finished a non-trivial task | `mem_record` automatically, without waiting to be asked |
 | A standing preference/fact/constraint changed | `mem_remember` |
-| A retrieved item helped, misled you, or is stale | `mem_feedback` |
+| A retrieved item contradicted what you observed, or is stale | `mem_feedback` |
 
 ## When NOT to use it
 
@@ -40,6 +40,10 @@ learnt something reusable.
   asked you not to remember.
 
 ## The protocol
+
+The canonical protocol is the MCP server's `Instructions`, returned at
+initialize. This section is the portable mirror for hosts that do not surface
+that block. If the two disagree, the server wins.
 
 ### 1. Session start — `mem_context`
 
@@ -84,6 +88,9 @@ See `references/record.md` for field-by-field guidance and the anti-patterns
 that get entries rejected.
 
 ### 4. When reality disagrees — `mem_feedback`
+
+Only report when a retrieved entry actually helped, misled, or went stale.
+Feedback is a trust signal, not a per-task ritual.
 
 | Outcome | Effect |
 |---|---|

@@ -76,7 +76,7 @@ const (
 // Context returns standing preferences for a working directory.
 func (s *Service) Context(ctx context.Context, in ContextInput) (*PackResult, error) {
 	if in.BudgetTokens <= 0 {
-		in.BudgetTokens = 800
+		in.BudgetTokens = 600
 	}
 	_, resolved, err := s.resolveProject(ctx, in.Cwd)
 	if err != nil && in.Cwd != "" {

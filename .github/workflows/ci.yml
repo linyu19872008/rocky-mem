@@ -70,6 +70,9 @@ jobs:
       - name: Skill / contract / error-code agreement
         run: node scripts/check-skill-versions.mjs
 
+      - name: README claims and links
+        run: node scripts/check-readme.mjs
+
       - name: Build binary
         run: go build -o bin/rockymem ./cmd/rockymem
 

@@ -1,7 +1,9 @@
 # MCP tool contracts
 
 Agent-facing surface. Six tools, deliberately few: every additional tool is
-another thing an agent can misuse.
+another thing an agent can misuse. Each tool declares MCP annotations and an
+explicit input schema, so hosts can auto-run the read tools while keeping the
+writes behind approval.
 
 **All identifiers, parameter names and descriptions are English and are never
 localized.** Locale affects human-facing surfaces only (`ADR-0004`).
@@ -10,7 +12,7 @@ Transport: two, same six tools.
 
 | Transport | Endpoint / command | Authentication | Notes |
 |---|---|---|---|
-| stdio | `rockymem mcp` (thin proxy to a running daemon, direct database otherwise) | local trust: token file mode 600 plus the database lock | what local agents use |
+| stdio | `rockymem mcp` (strict proxy to a running daemon; fails closed when it is down) | local trust: token file mode 600 plus the database lock | what local agents use |
 | Streamable HTTP | `POST /mcp` on the daemon | `Authorization: Bearer <token>` | stateless; `GET` and `DELETE` answer `405` |
 
 The HTTP transport runs stateless on purpose: every request carries its own
@@ -33,7 +35,7 @@ that is expected, not a fault. Protocol revisions `2024-11-05` through
 | Payload budget | a single tool result must not exceed 8 000 tokens; `mem_search` self-limits via `budget_tokens` |
 | Truncation | always announced in the payload; never silent |
 | Concurrency | writes carry `rev`. A stale `rev` returns `ERR_WRITE_CONFLICT`; re-read with `mem_get` and retry. This happens in solo mode too |
-| Scope values | `global`, `project`, `session` are live. **`team` is accepted but inert** — no read path queries it, so a `team`-scoped entry can never be retrieved. Do not use it |
+| Scope values | `global`, `project`, `session`. **`team` is not supported**: no read path queries it, so writes fail with `ERR_SCOPE_FORBIDDEN` instead of storing an unretrievable row |
 | Project resolution | `cwd` is resolved to a `project` through the git remote, never by path prefix. If it cannot be resolved, the write fails with `ERR_PROJECT_UNRESOLVED` rather than silently widening scope |
 
 ### Tool description protocol
@@ -41,26 +43,45 @@ that is expected, not a fault. Protocol revisions `2024-11-05` through
 The following sentences are part of the tool descriptions, verbatim. Agents read
 tool descriptions, not documentation.
 
-> **mem_search** — "Search before non-trivial work. Pass cwd so project scope
-> resolves. Returns a budgeted pack with provenance. If no entry matches,
-> consider mem_record; if an entry conflicts with what you observe, call
-> mem_feedback outcome=wrong."
+> **mem_search** — "Search the ledger before non-trivial work. Returns a
+> budgeted pack with provenance. If nothing matches, consider mem_record."
 
-> **mem_record** — "Call automatically at the end of a non-trivial task; do not
-> wait to be asked. Record a reusable lesson. Evidence is mandatory.
-> Evidence-backed writes are indexed immediately and returned as provisional:
-> searchable and usable now, with no human approval required. Add applies_when
-> and confidence >= 0.6 to publish active. Report the returned status
-> (provisional/published); do not call a provisional entry active."
+> **mem_record** — "Record a reusable lesson at the end of a non-trivial task;
+> evidence is mandatory. Returns published, provisional, or pending_review —
+> report the real status."
 
-These two sentences encode the behavioural contract. They are not marketing copy.
+The behavioural protocol lives once in the MCP `Instructions`, not repeated in
+each description. The descriptions are the selection surface.
+
+### Tool annotations
+
+| Tool | `readOnlyHint` | `destructiveHint` | `idempotentHint` | `openWorldHint` |
+|---|---|---|---|---|
+| `mem_context` | true | — | — | false |
+| `mem_search` | true | — | — | false |
+| `mem_get` | true | — | — | false |
+| `mem_record` | false | false | true | false |
+| `mem_remember` | false | false | true | false |
+| `mem_feedback` | false | false | false | false |
+
+`readOnlyHint` describes the caller's environment. The read tools still write an
+`audit` row (and may bump `use_count`) inside the store.
+
+### Input validation
+
+All six schemas are explicit and validated before the handler runs. Enums,
+ranges, defaults, `minItems`, and `additionalProperties: false` are part of
+`tools/list`. A value outside an enum is rejected by the schema, so it never
+reaches the handler and does not produce a domain error code from the table in
+`error-codes.md`.
 
 ---
 
 ## 1. `mem_context`
 
 Session-start injection. Returns the standing memory for a working directory plus
-any pinned experience, under a small fixed budget. Cheap enough to call
+up to three recent/frequent project experiences (or pinned ones), under a small
+fixed budget. Cheap enough to call
 unconditionally on every session.
 
 **Input**
@@ -108,14 +129,14 @@ The workhorse. Returns a sectioned, budgeted Markdown pack.
   "properties": {
     "query":  { "type": "string", "minLength": 1, "maxLength": 500 },
     "cwd":    { "type": "string" },
-    "scope":  { "type": "string", "enum": ["global", "team", "project", "session"] },
+    "scope":  { "type": "string", "enum": ["global", "project", "session"] },
     "kinds":  { "type": "array", "items": { "type": "string", "enum": ["memory", "experience", "chunk"] },
                 "default": ["memory", "experience", "chunk"] },
     "lang":   { "type": "string", "description": "BCP-47 filter for content language. Omit to search all languages." },
     "include_proposed": { "type": "boolean", "default": true,
                           "description": "Include entries awaiting review, at reduced rank." },
-    "budget_tokens": { "type": "integer", "minimum": 200, "maximum": 4000, "default": 1200 },
-    "limit":  { "type": "integer", "minimum": 1, "maximum": 50, "default": 12 }
+    "budget_tokens": { "type": "integer", "minimum": 200, "maximum": 4000, "default": 1800 },
+    "limit":  { "type": "integer", "minimum": 1, "maximum": 50, "default": 5 }
   },
   "required": ["query"],
   "additionalProperties": false
@@ -269,7 +290,7 @@ Write or update a memory. Upsert semantics: one current value per
     "mem_key": { "type": "string", "maxLength": 80, "pattern": "^[a-z0-9_.-]+$",
                  "description": "Optional stable key such as 'package_manager'. Providing a key enables update-in-place semantics." },
     "mem_type": { "type": "string", "enum": ["pref", "fact", "constraint", "glossary"], "default": "fact" },
-    "scope":   { "type": "string", "enum": ["global", "team", "project", "session"] },
+    "scope":   { "type": "string", "enum": ["global", "project", "session"] },
     "scope_ref": { "type": "string" },
     "pinned":  { "type": "boolean", "default": false },
     "priority": { "type": "integer", "minimum": -10, "maximum": 10, "default": 0 },
@@ -344,7 +365,7 @@ Write an experience. Always treated as a claim, never as fact.
     "outcome": { "type": "string", "enum": ["success", "failed", "unknown"], "default": "unknown" },
     "confidence": { "type": "number", "minimum": 0, "maximum": 1,
                     "description": "Optional. When omitted the server derives a starting value from evidence type and outcome." },
-    "scope": { "type": "string", "enum": ["global", "team", "project", "session"] },
+    "scope": { "type": "string", "enum": ["global", "project", "session"] },
     "scope_ref": { "type": "string" },
     "evidence": {
       "type": "array", "minItems": 1, "maxItems": 10,
