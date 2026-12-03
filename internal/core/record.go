@@ -74,6 +74,9 @@ func (s *Service) Record(ctx context.Context, in RecordInput) (*RecordResult, er
 		resolved = &ScopeResolved{Scope: "session", ScopeRef: "default"}
 		err = nil
 	}
+	if in.Scope == "project" {
+		in.ScopeRef = s.normalizeProjectRef(ctx, in.ScopeRef, resolved)
+	}
 	scope, ref := writeScope(in.Scope, in.ScopeRef, resolved)
 	title := textnorm.NFC(strings.TrimSpace(in.Title))
 	symptom := textnorm.NFC(in.Symptom)

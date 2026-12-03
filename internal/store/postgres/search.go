@@ -90,6 +90,56 @@ func (db *DB) searchTrgm(ctx context.Context, q, kind string, limit int) ([]stor
 	return out, rows.Err()
 }
 
+func (db *DB) SearchCandidatesAny(ctx context.Context, terms []string, kind string, limit int) ([]store.Candidate, error) {
+	if limit <= 0 {
+		limit = 20
+	}
+	var clauses, scoreArgs []string
+	var args []any
+	seen := map[string]struct{}{}
+	for _, term := range terms {
+		q := textnorm.NormalizeQuery(term)
+		if q == "" {
+			continue
+		}
+		if _, ok := seen[q]; ok {
+			continue
+		}
+		seen[q] = struct{}{}
+		pat := "%" + escapeLike(q) + "%"
+		args = append(args, pat)
+		clauses = append(clauses, fmt.Sprintf(`search_text ILIKE $%d ESCAPE '\'`, len(args)))
+		args = append(args, q)
+		scoreArgs = append(scoreArgs, fmt.Sprintf(`similarity(search_text, $%d)`, len(args)))
+	}
+	if len(clauses) == 0 {
+		return nil, nil
+	}
+	sqlQ := `SELECT kind, owner_id, GREATEST(` + strings.Join(scoreArgs, ", ") + `) AS score FROM search_doc WHERE (` + strings.Join(clauses, " OR ") + `)`
+	argN := len(args) + 1
+	if kind != "" {
+		sqlQ += fmt.Sprintf(` AND kind=$%d`, argN)
+		args = append(args, kind)
+		argN++
+	}
+	sqlQ += fmt.Sprintf(` ORDER BY score DESC LIMIT $%d`, argN)
+	args = append(args, limit)
+	rows, err := db.q().QueryContext(ctx, sqlQ, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []store.Candidate
+	for rows.Next() {
+		var c store.Candidate
+		if err := rows.Scan(&c.Kind, &c.OwnerID, &c.Score); err != nil {
+			return nil, err
+		}
+		out = append(out, c)
+	}
+	return out, rows.Err()
+}
+
 func (db *DB) searchILIKE(ctx context.Context, q, kind string, limit int) ([]store.Candidate, error) {
 	pat := "%" + escapeLike(q) + "%"
 	sqlQ := `SELECT kind, owner_id, 1.0::float8 AS score FROM search_doc WHERE (title ILIKE $1 ESCAPE '\' OR body ILIKE $2 ESCAPE '\')`

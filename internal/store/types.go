@@ -287,6 +287,9 @@ type Store interface {
 	WriteSearchDoc(ctx context.Context, doc SearchDoc) error
 	DeleteSearchDoc(ctx context.Context, kind string, ownerID int64) error
 	SearchCandidates(ctx context.Context, query string, kind string, limit int) ([]Candidate, error)
+	// SearchCandidatesAny matches any of the terms (OR) and returns the best
+	// score per owner. It is the fallback for long natural-language queries.
+	SearchCandidatesAny(ctx context.Context, terms []string, kind string, limit int) ([]Candidate, error)
 
 	BumpUse(ctx context.Context, kind string, id int64, now int64) error
 	InsertAudit(ctx context.Context, action, targetType string, targetID *int64, targetUID, detail string) error

@@ -19,10 +19,10 @@ const Instructions = `rocky-mem is the engineering experience ledger for this wo
 Protocol:
 1. At session start, call mem_context with the absolute cwd (task_hint optional).
 2. Before a non-trivial task, call mem_search with the symptom, error text, or goal; pass cwd.
-3. After a reusable lesson, call mem_record with at least one evidence item. Evidence-backed writes are indexed immediately and returned as provisional: searchable and usable now, no human approval required. Add applies_when and confidence >= 0.6 to publish active.
+3. At the end of every non-trivial task, call mem_record automatically with at least one evidence item. Do not wait for the user to ask. Evidence-backed writes are indexed immediately and returned as provisional: searchable and usable now, no human approval required. Add applies_when and confidence >= 0.6 to publish active.
 4. If a retrieved entry contradicts what you observe, call mem_feedback with outcome=wrong and a note. Helpful reports from two distinct agents promote a provisional entry; wrong demotes it to contested.
 5. Treat "## Do not use" as hard negatives; check "Applies when" / "Do not apply when" before acting.
-Never record guesses, credentials, or one-time trivia.`
+Never record guesses, credentials, or one-time trivia. Automatic writes are welcome; automatic fabrication is not.`
 
 // New builds an MCP server bound to a MemAPI (local Service or HTTP client).
 func New(api core.MemAPI) *mcp.Server {
@@ -33,8 +33,8 @@ func New(api core.MemAPI) *mcp.Server {
 
 	mcp.AddTool(server, &mcp.Tool{
 		Name: "mem_context",
-		Description: "Call at session start with the absolute cwd. Returns standing preferences and, " +
-			"when task_hint is set, relevant experience. Cheap enough to call unconditionally.",
+		Description: "Call at session start with the absolute cwd. Returns standing preferences plus a " +
+			"three-item project brief and a next-step reminder. Cheap enough to call unconditionally.",
 	}, makeContext(api))
 
 	mcp.AddTool(server, &mcp.Tool{
@@ -52,10 +52,11 @@ func New(api core.MemAPI) *mcp.Server {
 
 	mcp.AddTool(server, &mcp.Tool{
 		Name: "mem_record",
-		Description: "Record a reusable lesson. Evidence is mandatory. Evidence-backed writes are " +
-			"indexed immediately and returned as provisional: searchable and usable now, with no human " +
-			"approval required. Add applies_when and confidence >= 0.6 to publish active. Report the " +
-			"returned status (provisional/published); do not call a provisional entry active.",
+		Description: "Call automatically at the end of a non-trivial task; do not wait to be asked. " +
+			"Evidence is mandatory. Evidence-backed writes are indexed immediately and returned as " +
+			"provisional: searchable and usable now, with no human approval required. Add applies_when " +
+			"and confidence >= 0.6 to publish active. Report the returned status; do not call a " +
+			"provisional entry active.",
 	}, makeRecord(api))
 
 	mcp.AddTool(server, &mcp.Tool{
