@@ -52,6 +52,9 @@ type RecordResult struct {
 
 // Record writes an experience claim.
 func (s *Service) Record(ctx context.Context, in RecordInput) (*RecordResult, error) {
+	if err := validWriteScope(in.Scope); err != nil {
+		return nil, err
+	}
 	if strings.TrimSpace(in.Title) == "" || in.ExpType == "" {
 		return nil, errs.New(errs.FieldRequired, "title and exp_type are required", nil)
 	}

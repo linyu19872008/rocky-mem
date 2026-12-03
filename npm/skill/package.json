@@ -1,6 +1,6 @@
 {
   "name": "rocky-mem-skill",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "The portable rocky-mem skill: when to consult the engineering experience ledger, how to read a context pack, and when a recorded lesson must not be applied.",
   "type": "module",
   "bin": {

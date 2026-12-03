@@ -40,6 +40,7 @@ mcp-smoke: build
 # Tier-0 gate: unit tests + protocol/workflow/audit adoption verify.
 verify-skill:
 	node scripts/check-skill-versions.mjs
+	node scripts/check-readme.mjs
 
 verify-tier0: build
 	go test ./internal/adoption/ ./internal/core/ ./internal/project/ ./internal/textnorm/

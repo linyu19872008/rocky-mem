@@ -77,7 +77,11 @@ func callerMiddleware(next http.Handler) http.Handler {
 				agent = "http"
 			}
 		}
-		c := store.Caller{Agent: agent, SessionID: strings.TrimSpace(r.Header.Get("X-Rocky-Session"))}
+		c := store.Caller{
+			Agent:     agent,
+			SessionID: strings.TrimSpace(r.Header.Get("X-Rocky-Session")),
+			Tool:      strings.TrimSpace(r.Header.Get("X-Rocky-Tool")),
+		}
 		next.ServeHTTP(w, r.WithContext(store.WithCaller(r.Context(), c)))
 	})
 }

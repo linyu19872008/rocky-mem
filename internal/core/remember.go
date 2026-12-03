@@ -38,6 +38,9 @@ type RememberResult struct {
 
 // Remember upserts a memory row.
 func (s *Service) Remember(ctx context.Context, in RememberInput) (*RememberResult, error) {
+	if err := validWriteScope(in.Scope); err != nil {
+		return nil, err
+	}
 	if strings.TrimSpace(in.Title) == "" || strings.TrimSpace(in.Body) == "" {
 		return nil, errs.New(errs.FieldRequired, "title and body are required", nil)
 	}

@@ -13,28 +13,34 @@ hold standing instructions; rocky-mem holds searchable lessons with provenance.
 | `mem_get` | When a pack item needs full evidence or neighbours |
 | `mem_record` | Automatically after a non-trivial task (evidence mandatory) |
 | `mem_remember` | When a standing preference/fact/constraint changes |
-| `mem_feedback` | When a retrieved entry was helpful, wrong, or stale |
+| `mem_feedback` | When a retrieved entry contradicted what you observed, or is stale |
 
-## Protocol (do not skip)
+## Protocol
+
+The canonical protocol is the MCP server's `Instructions` (returned at
+initialize). This section mirrors it so repository work does not depend on the
+host surfacing that block. If they disagree, the server wins.
 
 1. **Session start:** call `mem_context` with the working directory `cwd`.
-2. **Before non-trivial work:** call `mem_search` with a concrete query (error
-   text, symptom, or goal). Prefer searching over guessing from training data.
+2. **Before non-trivial work:** call `mem_search` with what you observe (error
+   text, symptom, component), not your hypothesis. Prefer searching over
+   guessing from training data.
 3. **Respect the pack:** honour `## Preferences`. For `## Applies`, check
    `Applies when` / `Do not apply when`. Treat `## Do not use` as hard negatives.
-4. **If reality conflicts with an entry:** call `mem_feedback` with
-   `outcome=wrong` and a short `note` — do not silently ignore it.
-5. **When you finish a non-trivial task:** call `mem_record` automatically,
-   without waiting for the user. Use at least one evidence item (`quote` /
-   `commit` / `path`). Include `applies_when` and `invalid_when` whenever you
-   can. Evidence-backed writes are indexed immediately as `provisional`:
-   searchable and usable now, with no human approval required. Include
-   `applies_when` and `confidence >= 0.6` to publish `active`. Report the real
-   status (`published`, `provisional`, or `pending_review` for
-   sensitive/evidence exceptions); never call a `provisional` entry `active`.
+4. **Contradiction:** call `mem_feedback` with `outcome=wrong` and a short
+   `note`. Only file feedback when a retrieved entry actually misled you or
+   went stale — not for every task.
+5. **End of task:** call `mem_record` automatically, evidence mandatory
+   (`quote` / `commit` / `path`). Add `applies_when`, `invalid_when`, and
+   `confidence >= 0.6` to publish `active`; otherwise the entry is `provisional` but still
+   searchable. `pending_review` is reserved for sensitive or evidence-exception
+   cases. Report the real status; never call a `provisional` entry `active`.
    Do not record guesses or one-time trivia.
 6. **Standing rules for this repo:** call `mem_remember` (use a stable
    `mem_key` when updating).
+
+Inputs are schema-validated: allowed enum values, ranges, and defaults are in
+`tools/list`, not just in these instructions.
 
 ## What belongs where
 
