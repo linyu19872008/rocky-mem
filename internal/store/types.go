@@ -216,6 +216,9 @@ type Store interface {
 
 	InsertMemory(ctx context.Context, m Memory) (Memory, error)
 	GetMemoryByUID(ctx context.Context, uid string) (*Memory, error)
+	// UpdateMemoryStatus sets status only; other columns (rev, body) are left
+	// untouched. `archived` is already legal in the schema.
+	UpdateMemoryStatus(ctx context.Context, id int64, status string) error
 	GetActiveMemoryByLineage(ctx context.Context, lineage string) (*Memory, error)
 	ListMemoryVersions(ctx context.Context, lineage string) ([]Memory, error)
 	GetActiveMemoryByKey(ctx context.Context, scope, scopeRef, key string) (*Memory, error)
@@ -267,6 +270,8 @@ type Store interface {
 	// same project, pointing them at keepID. Returns how many were archived.
 	ArchiveSourceByURI(ctx context.Context, projectID *int64, uri string, keepID int64) (int, error)
 	ListSourcesByIDs(ctx context.Context, ids []int64) ([]Source, error)
+	// ListSources returns active sources, newest first.
+	ListSources(ctx context.Context, limit int) ([]Source, error)
 
 	InsertChunks(ctx context.Context, cs []Chunk) ([]Chunk, error)
 	GetChunkByUID(ctx context.Context, uid string) (*Chunk, error)
@@ -286,6 +291,9 @@ type Store interface {
 	BumpUse(ctx context.Context, kind string, id int64, now int64) error
 	InsertAudit(ctx context.Context, action, targetType string, targetID *int64, targetUID, detail string) error
 	ListAudit(ctx context.Context, sinceUnix int64, limit int) ([]AuditRow, error)
+	// ListAuditQuery returns newest-first rows plus the total matching count.
+	// The count ignores the cursor and the limit, so callers can say "N more".
+	ListAuditQuery(ctx context.Context, q AuditQuery) (rows []AuditRow, total int, err error)
 
 	Doctor(ctx context.Context) (DoctorReport, error)
 	Backup(ctx context.Context, destPath string) error
@@ -303,6 +311,21 @@ type AuditRow struct {
 	TargetID   *int64 `json:"target_id,omitempty"`
 	TargetUID  string `json:"target_uid,omitempty"`
 	Detail     string `json:"detail,omitempty"`
+}
+
+// AuditQuery selects audit rows for the replay surface.
+//
+// Semantics: ts >= Since; when Until > 0, ts <= Until. String filters are
+// exact matches except Q, which is a case-insensitive substring match over
+// target_uid, detail, agent, session_id and target_type. BeforeTS > 0 applies
+// keyset pagination: (ts < BeforeTS OR (ts = BeforeTS AND id < BeforeID)).
+type AuditQuery struct {
+	Since, Until          int64
+	Action, Agent         string
+	TargetType, TargetUID string
+	Q                     string
+	BeforeTS, BeforeID    int64
+	Limit                 int
 }
 
 // PurgeFilter selects rows to delete.

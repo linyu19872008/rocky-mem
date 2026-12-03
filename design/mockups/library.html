@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <title>rocky-mem · 知识库</title>
+    <link rel="stylesheet" href="./ui.css" />
+  </head>
+  <body>
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <symbol id="i-book" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+        <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+      </symbol>
+      <symbol id="i-inbox" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="22 12 16 12 14 15 10 15 8 12 2 12" />
+        <path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z" />
+      </symbol>
+      <symbol id="i-activity" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
+      </symbol>
+      <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="11" cy="11" r="8" />
+        <line x1="21" y1="21" x2="16.65" y2="16.65" />
+      </symbol>
+      <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 5v14M5 12h14" />
+      </symbol>
+      <symbol id="i-settings" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M20 7h-9M14 17H5" />
+        <circle cx="17" cy="17" r="3" />
+        <circle cx="7" cy="7" r="3" />
+      </symbol>
+      <symbol id="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="4" />
+        <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+      </symbol>
+      <symbol id="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+      </symbol>
+      <symbol id="i-auto" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="2" y="3" width="20" height="14" rx="2" />
+        <path d="M8 21h8M12 17v4" />
+      </symbol>
+      <symbol id="i-chevron-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="9 18 15 12 9 6" />
+      </symbol>
+      <symbol id="i-chevron-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="6 9 12 15 18 9" />
+      </symbol>
+      <symbol id="i-filter" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
+      </symbol>
+      <symbol id="i-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="9" y="9" width="13" height="13" rx="2" />
+        <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+      </symbol>
+      <symbol id="i-archive" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="2" y="3" width="20" height="5" rx="1" />
+        <path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8M10 12h4" />
+      </symbol>
+      <symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M18 6 6 18M6 6l12 12" />
+      </symbol>
+      <symbol id="i-bookmark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
+      </symbol>
+      <symbol id="i-user" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="8" r="4" />
+        <path d="M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2" />
+      </symbol>
+      <symbol id="i-bot" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="4" y="8" width="16" height="12" rx="2" />
+        <path d="M12 8V4M9 14h.01M15 14h.01M9 18h6" />
+      </symbol>
+      <symbol id="i-terminal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="4 17 10 11 4 5" />
+        <line x1="12" y1="19" x2="20" y2="19" />
+      </symbol>
+      <symbol id="i-database" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <ellipse cx="12" cy="5" rx="9" ry="3" />
+        <path d="M3 5v14a9 3 0 0 0 18 0V5" />
+        <path d="M3 12a9 3 0 0 0 18 0" />
+      </symbol>
+      <symbol id="i-file" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+        <polyline points="14 2 14 8 20 8" />
+        <line x1="16" y1="13" x2="8" y2="13" />
+        <line x1="16" y1="17" x2="8" y2="17" />
+      </symbol>
+      <symbol id="i-refresh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 12a9 9 0 1 1-3-6.7L21 8" />
+        <path d="M21 3v5h-5" />
+      </symbol>
+      <symbol id="i-more" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="5" cy="12" r="1" />
+        <circle cx="12" cy="12" r="1" />
+        <circle cx="19" cy="12" r="1" />
+      </symbol>
+    </svg>
+
+    <div class="app">
+      <aside class="sidebar">
+        <div class="brand">
+          <span class="brand-mark">r</span>
+          <span class="brand-name">rocky-mem</span>
+        </div>
+
+        <nav class="nav">
+          <a class="nav-item active" href="#">
+            <svg><use href="#i-book" /></svg>
+            知识库
+          </a>
+          <a class="nav-item" href="#">
+            <svg><use href="#i-inbox" /></svg>
+            收件箱
+            <span class="nav-count">4</span>
+          </a>
+          <a class="nav-item" href="#">
+            <svg><use href="#i-activity" /></svg>
+            审计
+          </a>
+        </nav>
+
+        <div class="nav-spacer"></div>
+
+        <div class="sidebar-footer">
+          <div class="version-row">
+            <span class="status-dot"></span>
+            <span class="mono">v0.8.0</span>
+            <span>本地</span>
+          </div>
+          <div class="utility-row">
+            <div class="seg" title="主题">
+              <button><svg><use href="#i-sun" /></svg></button>
+              <button class="active"><svg><use href="#i-sun" /></svg></button>
+              <button><svg><use href="#i-moon" /></svg></button>
+              <button><svg><use href="#i-auto" /></svg></button>
+            </div>
+            <div class="seg" title="语言">
+              <button class="active">中</button>
+              <button>EN</button>
+            </div>
+            <button class="icon-btn" style="margin-inline-start: auto" title="设置">
+              <svg><use href="#i-settings" /></svg>
+            </button>
+          </div>
+        </div>
+      </aside>
+
+      <div class="main">
+        <header class="topbar">
+          <button class="search-trigger">
+            <svg><use href="#i-search" /></svg>
+            搜索或跳转…
+            <kbd>⌘K</kbd>
+          </button>
+          <div class="topbar-actions">
+            <button class="btn btn-primary">
+              <svg><use href="#i-plus" /></svg>
+              新建
+            </button>
+          </div>
+        </header>
+
+        <main class="content">
+          <div class="page-head">
+            <div>
+              <h1 class="page-title">知识库</h1>
+              <p class="page-sub">浏览、检索并打开一条记忆、经验或资料。</p>
+            </div>
+            <div class="head-actions">
+              <button class="btn btn-ghost btn-sm" title="刷新">
+                <svg><use href="#i-refresh" /></svg>
+              </button>
+              <button class="icon-btn" title="更多">
+                <svg><use href="#i-more" /></svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="toolbar">
+            <div class="field field-search">
+              <svg><use href="#i-search" /></svg>
+              <input value="" placeholder="搜索标题、症状或正文…" />
+            </div>
+            <div class="segmented">
+              <button class="active">全部</button>
+              <button>记忆</button>
+              <button>经验</button>
+              <button>资料</button>
+            </div>
+            <button class="select">
+              <svg><use href="#i-filter" /></svg>
+              筛选
+            </button>
+            <button class="select">
+              最近更新
+              <svg><use href="#i-chevron-down" /></svg>
+            </button>
+            <div class="toolbar-spacer"></div>
+          </div>
+
+          <div class="meta-line">
+            共 <b>27</b> 条 <span class="meta-sep">·</span> 显示 <b>1–20</b>
+          </div>
+
+          <section class="list-panel list-full">
+              <div class="list-head">
+                <span></span>
+                <span>条目</span>
+                <span>状态</span>
+                <span>更新</span>
+                <span></span>
+              </div>
+              <div class="list-body">
+                <div class="entry-row selected">
+                  <div class="type-icon exp"><svg><use href="#i-file" /></svg></div>
+                  <div class="entry-main">
+                    <div class="entry-title">Vite 代理 502 先查后端端口</div>
+                    <div class="entry-sub">dev server /api 返回 502 · 确认后端监听端口与 proxy target 一致</div>
+                  </div>
+                  <div class="entry-meta">
+                    <span class="status active"><span class="dot"></span>生效</span>
+                    <span class="chip">踩坑</span>
+                  </div>
+                  <div class="entry-time">2 小时前</div>
+                  <div class="row-chev"><svg><use href="#i-chevron-right" /></svg></div>
+                </div>
+
+                <div class="entry-row">
+                  <div class="type-icon"><svg><use href="#i-book" /></svg></div>
+                  <div class="entry-main">
+                    <div class="entry-title">
+                      包管理统一用 pnpm
+                      <span class="pin"><svg width="12" height="12"><use href="#i-bookmark" /></svg></span>
+                    </div>
+                    <div class="entry-sub">本仓库统一使用 pnpm，不要用 npm 或 yarn。</div>
+                  </div>
+                  <div class="entry-meta">
+                    <span class="status active"><span class="dot"></span>生效</span>
+                    <span class="chip">偏好</span>
+                  </div>
+                  <div class="entry-time">昨天</div>
+                  <div class="row-chev"><svg><use href="#i-chevron-right" /></svg></div>
+                </div>
+
+                <div class="entry-row">
+                  <div class="type-icon exp"><svg><use href="#i-file" /></svg></div>
+                  <div class="entry-main">
+                    <div class="entry-title">pnpm lock 冲突不要手改</div>
+                    <div class="entry-sub">lockfile 合并冲突 · 删掉 lock 重新 install，别手写 diff</div>
+                  </div>
+                  <div class="entry-meta">
+                    <span class="status proposed"><span class="dot"></span>待审</span>
+                    <span class="chip">操作指南</span>
+                  </div>
+                  <div class="entry-time">3 天前</div>
+                  <div class="row-chev"><svg><use href="#i-chevron-right" /></svg></div>
+                </div>
+
+                <div class="entry-row">
+                  <div class="type-icon src"><svg><use href="#i-database" /></svg></div>
+                  <div class="entry-main">
+                    <div class="entry-title">build-log.md</div>
+                    <div class="entry-sub">导入资料 · 42 块 · markdown</div>
+                  </div>
+                  <div class="entry-meta">
+                    <span class="status active"><span class="dot"></span>生效</span>
+                    <span class="chip">资料</span>
+                  </div>
+                  <div class="entry-time">1 天前</div>
+                  <div class="row-chev"><svg><use href="#i-chevron-right" /></svg></div>
+                </div>
+
+                <div class="entry-row">
+                  <div class="type-icon"><svg><use href="#i-book" /></svg></div>
+                  <div class="entry-main">
+                    <div class="entry-title">DSH MCP 连接必须带 Bearer</div>
+                    <div class="entry-sub">本地 MCP 走 Streamable HTTP，token 文件在应用支持目录。</div>
+                  </div>
+                  <div class="entry-meta">
+                    <span class="status active"><span class="dot"></span>生效</span>
+                    <span class="chip">约束</span>
+                  </div>
+                  <div class="entry-time">2 天前</div>
+                  <div class="row-chev"><svg><use href="#i-chevron-right" /></svg></div>
+                </div>
+
+                <div class="entry-row">
+                  <div class="type-icon exp"><svg><use href="#i-file" /></svg></div>
+                  <div class="entry-main">
+                    <div class="entry-title">冲突裁定：pnpm vs npm</div>
+                    <div class="entry-sub">两条互斥：仓库统一 pnpm vs 老项目继续 npm · 条件不同，可分立</div>
+                  </div>
+                  <div class="entry-meta">
+                    <span class="status contested"><span class="dot"></span>争议</span>
+                    <span class="chip">决策</span>
+                  </div>
+                  <div class="entry-time">4 天前</div>
+                  <div class="row-chev"><svg><use href="#i-chevron-right" /></svg></div>
+                </div>
+
+                <div class="entry-row">
+                  <div class="type-icon exp"><svg><use href="#i-file" /></svg></div>
+                  <div class="entry-main">
+                    <div class="entry-title">Postgres 本地测试用 DSN</div>
+                    <div class="entry-sub">conformance 套件需要 ROCKYMEM_TEST_PG_DSN · 没有就跳过。</div>
+                  </div>
+                  <div class="entry-meta">
+                    <span class="status active"><span class="dot"></span>生效</span>
+                    <span class="chip">操作指南</span>
+                  </div>
+                  <div class="entry-time">5 天前</div>
+                  <div class="row-chev"><svg><use href="#i-chevron-right" /></svg></div>
+                </div>
+
+                <div class="entry-row">
+                  <div class="type-icon src"><svg><use href="#i-database" /></svg></div>
+                  <div class="entry-main">
+                    <div class="entry-title">架构评审纪要 12-02</div>
+                    <div class="entry-sub">导入资料 · 18 块 · markdown</div>
+                  </div>
+                  <div class="entry-meta">
+                    <span class="status active"><span class="dot"></span>生效</span>
+                    <span class="chip">资料</span>
+                  </div>
+                  <div class="entry-time">6 天前</div>
+                  <div class="row-chev"><svg><use href="#i-chevron-right" /></svg></div>
+                </div>
+
+                <div class="entry-row">
+                  <div class="type-icon exp"><svg><use href="#i-file" /></svg></div>
+                  <div class="entry-main">
+                    <div class="entry-title">检索空结果先看知识缺口</div>
+                    <div class="entry-sub">零命中的查询会进 gaps，先补经验，不要重复搜。</div>
+                  </div>
+                  <div class="entry-meta">
+                    <span class="status active"><span class="dot"></span>生效</span>
+                    <span class="chip">操作指南</span>
+                  </div>
+                  <div class="entry-time">1 周前</div>
+                  <div class="row-chev"><svg><use href="#i-chevron-right" /></svg></div>
+                </div>
+
+                <div class="entry-row">
+                  <div class="type-icon exp"><svg><use href="#i-file" /></svg></div>
+                  <div class="entry-main">
+                    <div class="entry-title">反馈 wrong 会立即降级</div>
+                    <div class="entry-sub">mem_feedback(wrong) 立刻影响信任，别在没证据时点。</div>
+                  </div>
+                  <div class="entry-meta">
+                    <span class="status active"><span class="dot"></span>生效</span>
+                    <span class="chip">决策</span>
+                  </div>
+                  <div class="entry-time">1 周前</div>
+                  <div class="row-chev"><svg><use href="#i-chevron-right" /></svg></div>
+                </div>
+              </div>
+
+              <div class="list-foot">
+                <span>1–20 / 27</span>
+                <span class="spacer"></span>
+                <div class="pager">
+                  <button><svg width="12" height="12" style="transform: rotate(180deg)"><use href="#i-chevron-right" /></svg></button>
+                  <button><svg width="12" height="12"><use href="#i-chevron-right" /></svg></button>
+                </div>
+              </div>
+          </section>
+        </main>
+      </div>
+            <div class="mock-scrim"></div>
+            <aside class="drawer" role="dialog" aria-label="条目详情">
+              <div class="inspector-head">
+                <div class="inspector-top">
+                  <h2 class="inspector-title">Vite 代理 502 先查后端端口</h2>
+                  <div class="inspector-actions">
+                    <button class="icon-btn" title="复制 UID"><svg><use href="#i-copy" /></svg></button>
+                    <button class="icon-btn" title="归档"><svg><use href="#i-archive" /></svg></button>
+                    <button class="icon-btn" title="关闭"><svg><use href="#i-x" /></svg></button>
+                  </div>
+                </div>
+                <div class="inspector-sub">
+                  <span class="status active"><span class="dot"></span>生效</span>
+                  <span class="meta-sep">·</span>
+                  <span>经验 · 踩坑</span>
+                  <span class="meta-sep">·</span>
+                  <span>更新于 2 小时前</span>
+                  <span class="meta-sep">·</span>
+                  <span>被读 2 次</span>
+                </div>
+              </div>
+
+              <div class="inspector-body">
+                <div class="section">
+                  <dl class="kv">
+                    <dt>作用域</dt>
+                    <dd>全局</dd>
+                    <dt>置信度</dt>
+                    <dd class="tnum">0.90</dd>
+                    <dt>UID</dt>
+                    <dd class="mono" style="font-size: 11.5px">e_01M8WYX…9CNFN</dd>
+                  </dl>
+                </div>
+
+                <div class="section">
+                  <div class="section-title">摘要</div>
+                  <div class="copy-text">
+                    本地 vite dev server 的 <span class="mono">/api</span> 返回 502 时，先确认后端监听端口与
+                    <span class="mono">vite.config.ts</span> 里的 proxy target 一致；不要先怀疑前端代码。
+                  </div>
+                </div>
+
+                <div class="section">
+                  <div class="section-title">解法</div>
+                  <pre class="code"># 1. 确认后端在跑
+curl -s 127.0.0.1:7432/api/v1/doctor
+# 2. 对齐 proxy target
+target: "http://127.0.0.1:7432"</pre>
+                </div>
+
+                <div class="section">
+                  <div class="section-title">适用 / 不适用</div>
+                  <dl class="kv">
+                    <dt>适用</dt>
+                    <dd>本地 vite dev 环境</dd>
+                    <dt>不适用</dt>
+                    <dd>生产构建；反代层 502</dd>
+                  </dl>
+                </div>
+
+                <div class="section">
+                  <div class="section-title">证据</div>
+                  <div class="evidence">
+                    “curl 127.0.0.1:7432/api/v1/doctor → connection refused”
+                    <div class="who">2026-12-03 11:30 · dsh · 终端输出</div>
+                  </div>
+                </div>
+
+                <div class="section">
+                  <div class="section-title">履历</div>
+                  <ul class="history">
+                    <li>
+                      <time>12-03 11:30</time>
+                      <span class="dot ok"></span>
+                      <span>写入并发布 · dsh</span>
+                    </li>
+                    <li>
+                      <time>12-03 11:31</time>
+                      <span class="dot ok"></span>
+                      <span>审核通过 · 我</span>
+                    </li>
+                    <li>
+                      <time>12-03 13:05</time>
+                      <span class="dot ok"></span>
+                      <span>反馈 helpful · dsh</span>
+                    </li>
+                  </ul>
+                </div>
+
+                <div class="section" style="margin-block-end: 0">
+                  <div class="section-title">相关条目</div>
+                  <ul class="related">
+                    <li><a href="#">pnpm lock 冲突用 overrides 收敛</a><span class="faint">经验</span></li>
+                    <li><a href="#">本地 vite proxy 配置检查清单</a><span class="faint">经验</span></li>
+                  </ul>
+                </div>
+              </div>
+            </aside>
+    </div>
+  </body>
+</html>

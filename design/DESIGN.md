@@ -511,17 +511,16 @@ search_doc(id, kind, owner_id, lang, title, body, updated_at)
 
 ## 11. Web 界面
 
+页面收敛为三个意图入口：知识库（我知道什么）、收件箱（我要决定什么）、审计（发生过什么、为什么）。旧路由保留 301，详见 [ADR-0010](adr/0010-web-information-architecture.md)。
+
 | 页面（路由） | 作用 | 实现状态 |
 |---|---|---|
-| `/` 检索 | 查询 + 过滤 | 已实现；结果可直接点进详情 |
-| `/overview` 概览 | 计数、审核积压、健康度 | 已实现；可下钻到 Library |
-| `/library` 浏览 | 不输入查询也能翻 | 已实现（kind/trust 过滤） |
-| `/entry` 详情 | 单条全文 + 证据链 + 冲突并排 | 已实现；含 approve/reject/feedback |
-| `/review` 审核 | `proposed` 的 triage | 已实现（trust 过滤、冲突分组） |
-| `/ingest` 投喂 | 拖文件、粘文本 | 已实现，两阶段，见 §11.1 |
-| `/remember` 写记忆 | 手写偏好 | 已实现 |
-| `/record` 写经验 | 手写经验 + 证据引用 | 已实现 |
-| `/settings` 设置 | doctor 快照、备份、locale/主题 | 已实现 |
+| `/` 知识库 | 浏览 + 相关度检索；主从布局；含资料 | 已实现（kind/trust 过滤） |
+| `/m/{uid}` 条目详情 | 全文、证据链、冲突并排、履历、反馈 | 已实现；含 approve/reject/archive |
+| `/inbox` 收件箱 | 冲突、待审、零命中缺口 | 已实现（批量通过） |
+| `/audit` 审计 | 时间线 / 按会话 / 按对象 / 未命中 | 已实现；默认 30 天 |
+| `/?compose=…` 新建 | 记忆 / 经验 / 资料 三段式 | 已实现；资料见 §11.1 |
+| `/settings` 设置 | 偏好、健康、数据（备份/重建/导出） | 已实现 |
 | 时间线 | 按天/按项目看工作单元 | **未实现**（依赖未实现的 `wu`） |
 | 设置里的 token 管理 | 多 token / 权限 | **未实现**（单人单 token） |
 

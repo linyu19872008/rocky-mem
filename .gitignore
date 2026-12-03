@@ -2,7 +2,7 @@
 /.local/
 *.db
 *.db-*
-dist/
+/dist/
 web/node_modules/
 web/dist/
 internal/web/dist/*

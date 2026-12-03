@@ -101,15 +101,10 @@ func cmdServe() *cobra.Command {
 			fmt.Fprintf(os.Stderr, "  capabilities: GET %s/api/v1/doctor\n", baseURL)
 			if !noWeb {
 				fmt.Fprintf(os.Stderr, "  open in browser (cookie auth, no Bearer needed):\n")
-				fmt.Fprintf(os.Stderr, "    %s/\n", baseURL)
-				fmt.Fprintf(os.Stderr, "    %s/review\n", baseURL)
-				fmt.Fprintf(os.Stderr, "    %s/entry\n", baseURL)
-				fmt.Fprintf(os.Stderr, "    %s/settings\n", baseURL)
-				fmt.Fprintf(os.Stderr, "    %s/overview\n", baseURL)
-				fmt.Fprintf(os.Stderr, "    %s/ingest\n", baseURL)
-				fmt.Fprintf(os.Stderr, "    %s/library\n", baseURL)
-				fmt.Fprintf(os.Stderr, "    %s/remember\n", baseURL)
-				fmt.Fprintf(os.Stderr, "    %s/record\n", baseURL)
+				fmt.Fprintf(os.Stderr, "    %s/            library\n", baseURL)
+				fmt.Fprintf(os.Stderr, "    %s/inbox       review queue\n", baseURL)
+				fmt.Fprintf(os.Stderr, "    %s/audit       provenance\n", baseURL)
+				fmt.Fprintf(os.Stderr, "    %s/settings    health & data\n", baseURL)
 			}
 
 			sig := make(chan os.Signal, 1)

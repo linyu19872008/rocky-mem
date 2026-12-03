@@ -2,6 +2,7 @@ package core
 
 import (
 	"context"
+	"encoding/json"
 	"path/filepath"
 	"strings"
 	"unicode/utf8"
@@ -109,6 +110,11 @@ func (s *Service) IngestConfirm(ctx context.Context, in IngestConfirmInput) (*In
 		return nil, err
 	}
 
+	// One audit row covers both paths: a new source and a deduplicated re-drop
+	// are both "this document entered the corpus", and silence here was the
+	// gap that made ingest invisible in the audit trail.
+	s.auditIngest(ctx, res.SourceUID, mode, ingestURI(in), res.ChunkCount, hash, res.Unchanged)
+
 	if mode == ModeDistill {
 		rec, rerr := s.Record(ctx, RecordInput{
 			Title:       title,
@@ -133,6 +139,36 @@ func (s *Service) IngestConfirm(ctx context.Context, in IngestConfirmInput) (*In
 		res.ReviewRequired = rec.ReviewRequired
 	}
 	return res, nil
+}
+
+// ingestAuditDetail is the json: envelope for one ingest event. It is written
+// on the existing-source path too, with unchanged=true, so "I re-dropped this
+// document" stays visible without pretending a second copy was stored.
+type ingestAuditDetail struct {
+	V         int    `json:"v"`
+	Kind      string `json:"kind"`
+	Mode      string `json:"mode"`
+	Filename  string `json:"filename"`
+	Chunks    int    `json:"chunks"`
+	Hash      string `json:"hash"`
+	Unchanged bool   `json:"unchanged"`
+}
+
+// auditIngest records that a document entered the corpus. hash is shortened to
+// eight hex characters: enough to correlate a re-drop, not a content guarantee.
+func (s *Service) auditIngest(ctx context.Context, sourceUID, mode, filename string, chunks int, hash string, unchanged bool) {
+	short := hash
+	if len(short) > 8 {
+		short = short[:8]
+	}
+	body, err := json.Marshal(ingestAuditDetail{
+		V: 1, Kind: "ingest", Mode: mode, Filename: filename,
+		Chunks: chunks, Hash: short, Unchanged: unchanged,
+	})
+	if err != nil {
+		return
+	}
+	_ = s.Store.InsertAudit(ctx, "write", "source", nil, sourceUID, "json:"+string(body))
 }
 
 func (s *Service) writeCorpus(ctx context.Context, in IngestConfirmInput, body, hash, title, uri, format string,

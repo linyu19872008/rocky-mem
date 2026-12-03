@@ -4,7 +4,6 @@ import { api, apiGet, formatApiError } from "../lib/api";
 import { DataCard } from "../components/DataCard";
 import { LocaleSelect } from "../components/LocaleSelect";
 import { ThemeToggle } from "../components/ThemeToggle";
-import { PageHeader } from "../components/PageHeader";
 import { Button } from "../components/Button";
 
 type Doctor = {
@@ -20,150 +19,230 @@ type Doctor = {
   [key: string]: unknown;
 };
 
-type BackupResult = {
-  path: string;
-  bytes: number;
-  created_at: string;
-  pruned?: string[];
-  retain_keep?: number;
-};
+type BackupResult = { path: string; bytes: number; created_at: string; pruned?: string[] };
+type ReindexResult = { memory_indexed?: number; experience_indexed?: number; chunk_indexed?: number; deleted?: number };
+type ExportResult = { format: string; body: string; count: number };
+
+type Tab = "prefs" | "health" | "data";
+
+function download(name: string, text: string, mime: string) {
+  const blob = new Blob([text], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = name;
+  a.click();
+  URL.revokeObjectURL(url);
+}
 
 export function SettingsPage() {
   const intl = useIntl();
-  const [status, setStatus] = useState(intl.formatMessage({ id: "settings.doctorLoading" }));
-  const [ok, setOk] = useState<boolean | null>(null);
-  const [doctor, setDoctor] = useState("");
-  const [doctorData, setDoctorData] = useState<Doctor | null>(null);
-  const [backupBusy, setBackupBusy] = useState(false);
-  const [backupMsg, setBackupMsg] = useState("");
-  const [backupErr, setBackupErr] = useState("");
+  const [tab, setTab] = useState<Tab>("prefs");
+  const [doctor, setDoctor] = useState<Doctor | null>(null);
+  const [doctorRaw, setDoctorRaw] = useState("");
+  const [doctorErr, setDoctorErr] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState("");
+  const [err, setErr] = useState("");
 
   useEffect(() => {
-    (async () => {
-      try {
-        const data = await apiGet<Doctor>("/api/v1/doctor");
-        const good = data.search_doc_ok !== false;
-        setOk(good);
-        setStatus(
-          good
-            ? intl.formatMessage({ id: "settings.doctorOk" })
-            : intl.formatMessage({ id: "settings.doctorBad" }),
-        );
-        setDoctorData(data);
-        setDoctor(JSON.stringify(data, null, 2));
-      } catch (ex) {
-        setOk(false);
-        setStatus(formatApiError(intl, ex));
-        setDoctorData(null);
-        setDoctor("");
-      }
-    })();
+    apiGet<Doctor>("/api/v1/doctor")
+      .then((data) => {
+        setDoctor(data);
+        setDoctorRaw(JSON.stringify(data, null, 2));
+      })
+      .catch((ex) => setDoctorErr(formatApiError(intl, ex)));
   }, [intl]);
 
   async function runBackup() {
-    setBackupBusy(true);
-    setBackupErr("");
-    setBackupMsg("");
+    setBusy(true);
+    setErr("");
+    setMsg("");
     try {
       const out = await api<BackupResult>("/api/v1/backup", { retain: 14 });
-      const mb = (out.bytes / (1024 * 1024)).toFixed(2);
-      setBackupMsg(
+      setMsg(intl.formatMessage({ id: "settings.backup.done" }, { path: out.path, mb: (out.bytes / 1048576).toFixed(2), at: out.created_at, pruned: out.pruned?.length ?? 0 }));
+    } catch (ex) {
+      setErr(formatApiError(intl, ex));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function runReindex() {
+    if (!window.confirm(intl.formatMessage({ id: "settings.data.reindexConfirm" }))) return;
+    setBusy(true);
+    setErr("");
+    setMsg("");
+    try {
+      const out = await api<ReindexResult>("/api/v1/reindex", {});
+      setMsg(
         intl.formatMessage(
-          { id: "settings.backup.done" },
-          { path: out.path, mb, at: out.created_at, pruned: out.pruned?.length ?? 0 },
+          { id: "settings.data.reindexDone" },
+          {
+            memory: out.memory_indexed ?? 0,
+            experience: out.experience_indexed ?? 0,
+            chunk: out.chunk_indexed ?? 0,
+          },
         ),
       );
     } catch (ex) {
-      setBackupErr(formatApiError(intl, ex));
+      setErr(formatApiError(intl, ex));
     } finally {
-      setBackupBusy(false);
+      setBusy(false);
+    }
+  }
+
+  async function runExport(format: "md" | "jsonl") {
+    setBusy(true);
+    setErr("");
+    setMsg("");
+    try {
+      const out = await api<ExportResult>("/api/v1/export", { format });
+      download(`rocky-mem-export.${format === "md" ? "md" : "jsonl"}`, out.body, "text/plain");
+      setMsg(intl.formatMessage({ id: "settings.data.exported" }, { count: out.count }));
+    } catch (ex) {
+      setErr(formatApiError(intl, ex));
+    } finally {
+      setBusy(false);
     }
   }
 
   return (
     <>
-      <PageHeader title={<FormattedMessage id="settings.title" />} />
-      <p className={ok === false ? "err" : "meta"} style={ok ? { color: "var(--ok)" } : undefined}>
-        {status}
-      </p>
-      <DataCard title={<FormattedMessage id="settings.prefs" />}>
-        <p className="meta" style={{ marginTop: 0 }}>
-          <FormattedMessage id="settings.prefsHint" />
-        </p>
-        <div style={{ display: "flex", gap: "1rem", alignItems: "center", flexWrap: "wrap" }}>
-          <span className="meta">
-            <FormattedMessage id="locale.label" />
-          </span>
-          <LocaleSelect />
-          <span className="meta">
-            <FormattedMessage id="theme.label" />
-          </span>
-          <ThemeToggle />
+      <div className="page-head">
+        <div>
+          <h1 className="page-title">
+            <FormattedMessage id="settings.title" />
+          </h1>
+          <p className="page-sub">
+            <FormattedMessage id="settings.subtitle" />
+          </p>
         </div>
-      </DataCard>
-      <DataCard title={<FormattedMessage id="settings.health" />}>
-        {doctorData ? (
-          <div className="fields">
-            <div className="field">
-              <b>{intl.formatMessage({ id: "settings.summary.version" })}:</b> {doctorData.version || "—"}
-            </div>
-            <div className="field">
-              <b>{intl.formatMessage({ id: "settings.summary.contract" })}:</b> {doctorData.contract ?? "—"}
-            </div>
-            <div className="field">
-              <b>{intl.formatMessage({ id: "settings.summary.schema" })}:</b> {doctorData.schema_version || "—"}
-            </div>
-            <div className="field">
-              <b>{intl.formatMessage({ id: "settings.summary.fts" })}:</b>{" "}
-              {doctorData.fts_available
-                ? intl.formatMessage({ id: "settings.summary.ok" })
-                : intl.formatMessage({ id: "settings.summary.bad" })}
-            </div>
-            <div className="field">
-              <b>{intl.formatMessage({ id: "settings.summary.index" })}:</b>{" "}
-              {doctorData.search_doc_ok
-                ? intl.formatMessage({ id: "settings.summary.ok" })
-                : intl.formatMessage({ id: "settings.summary.bad" })}
-            </div>
-            <div className="field">
-              <b>{intl.formatMessage({ id: "settings.summary.memories" })}:</b> {doctorData.active_memory ?? "—"}
-            </div>
-            <div className="field">
-              <b>{intl.formatMessage({ id: "settings.summary.experiences" })}:</b> {doctorData.experience_count ?? "—"}
-            </div>
-            <div className="field">
-              <b>{intl.formatMessage({ id: "settings.summary.sources" })}:</b> {doctorData.source_count ?? "—"}
-            </div>
-            <div className="field">
-              <b>{intl.formatMessage({ id: "settings.summary.chunks" })}:</b> {doctorData.chunk_count ?? "—"}
-            </div>
-            <details className="meta" style={{ marginTop: "0.75rem" }}>
-              <summary>{intl.formatMessage({ id: "settings.technical" })}</summary>
-              <pre className="mono">{doctor}</pre>
-            </details>
+      </div>
+      <div className="tabs" role="tablist">
+        {(["prefs", "health", "data"] as const).map((t) => (
+          <button
+            key={t}
+            type="button"
+            role="tab"
+            aria-selected={tab === t}
+            className={`tab ${tab === t ? "active" : ""}`}
+            onClick={() => {
+              setTab(t);
+              setMsg("");
+              setErr("");
+            }}
+          >
+            <FormattedMessage id={`settings.tab.${t}`} />
+          </button>
+        ))}
+      </div>
+
+      {msg ? <p className="meta" style={{ color: "var(--ok)" }}>{msg}</p> : null}
+      {err ? <p className="err">{err}</p> : null}
+
+      {tab === "prefs" ? (
+        <DataCard title={<FormattedMessage id="settings.prefs" />}>
+          <p className="meta" style={{ marginTop: 0 }}>
+            <FormattedMessage id="settings.prefsHint" />
+          </p>
+          <div style={{ display: "flex", gap: "1rem", alignItems: "center", flexWrap: "wrap" }}>
+            <span className="meta">
+              <FormattedMessage id="locale.label" />
+            </span>
+            <LocaleSelect />
+            <span className="meta">
+              <FormattedMessage id="theme.label" />
+            </span>
+            <ThemeToggle />
           </div>
-        ) : (
-          <pre className="mono">{doctor || "…"}</pre>
-        )}
-      </DataCard>
-      <DataCard title={<FormattedMessage id="settings.ops" />}>
-        <p className="meta" style={{ marginTop: 0 }}>
-          <FormattedMessage id="settings.backup.hint" />
-        </p>
-        <Button variant="primary" disabled={backupBusy} onClick={() => void runBackup()}>
-          <FormattedMessage id={backupBusy ? "settings.backup.running" : "settings.backup.run"} />
-        </Button>
-        {backupErr ? <p className="err">{backupErr}</p> : null}
-        {backupMsg ? <p className="meta" style={{ color: "var(--ok)" }}>{backupMsg}</p> : null}
-        <ul className="meta" style={{ marginTop: "1rem" }}>
-          <li>
-            <FormattedMessage id="settings.ops.cron" />
-          </li>
-          <li>
-            <FormattedMessage id="settings.ops.auth" />
-          </li>
-        </ul>
-      </DataCard>
+        </DataCard>
+      ) : null}
+
+      {tab === "health" ? (
+        <DataCard title={<FormattedMessage id="settings.health" />}>
+          {doctorErr ? <p className="err">{doctorErr}</p> : null}
+          {doctor ? (
+            <div className="fields">
+              <div className="field">
+                <b>{intl.formatMessage({ id: "settings.summary.version" })}:</b> {doctor.version || "—"}
+              </div>
+              <div className="field">
+                <b>{intl.formatMessage({ id: "settings.summary.contract" })}:</b> {doctor.contract ?? "—"}
+              </div>
+              <div className="field">
+                <b>{intl.formatMessage({ id: "settings.summary.schema" })}:</b> {doctor.schema_version || "—"}
+              </div>
+              <div className="field">
+                <b>{intl.formatMessage({ id: "settings.summary.fts" })}:</b>{" "}
+                {doctor.fts_available
+                  ? intl.formatMessage({ id: "settings.summary.ok" })
+                  : intl.formatMessage({ id: "settings.summary.bad" })}
+              </div>
+              <div className="field">
+                <b>{intl.formatMessage({ id: "settings.summary.index" })}:</b>{" "}
+                {doctor.search_doc_ok
+                  ? intl.formatMessage({ id: "settings.summary.ok" })
+                  : intl.formatMessage({ id: "settings.summary.bad" })}
+              </div>
+              <div className="field">
+                <b>{intl.formatMessage({ id: "settings.summary.memories" })}:</b> {doctor.active_memory ?? "—"}
+              </div>
+              <div className="field">
+                <b>{intl.formatMessage({ id: "settings.summary.experiences" })}:</b> {doctor.experience_count ?? "—"}
+              </div>
+              <div className="field">
+                <b>{intl.formatMessage({ id: "settings.summary.sources" })}:</b> {doctor.source_count ?? "—"}
+              </div>
+              <div className="field">
+                <b>{intl.formatMessage({ id: "settings.summary.chunks" })}:</b> {doctor.chunk_count ?? "—"}
+              </div>
+              <details className="meta" style={{ marginTop: "0.75rem" }}>
+                <summary>{intl.formatMessage({ id: "settings.technical" })}</summary>
+                <pre className="mono">{doctorRaw}</pre>
+              </details>
+            </div>
+          ) : (
+            <p className="meta">{intl.formatMessage({ id: "common.loading" })}</p>
+          )}
+        </DataCard>
+      ) : null}
+
+      {tab === "data" ? (
+        <>
+          <DataCard title={<FormattedMessage id="settings.ops" />}>
+            <p className="meta" style={{ marginTop: 0 }}>
+              <FormattedMessage id="settings.backup.hint" />
+            </p>
+            <Button variant="primary" disabled={busy} onClick={() => void runBackup()}>
+              <FormattedMessage id={busy ? "settings.backup.running" : "settings.backup.run"} />
+            </Button>
+          </DataCard>
+
+          <DataCard title={<FormattedMessage id="settings.data.index" />}>
+            <p className="meta" style={{ marginTop: 0 }}>
+              <FormattedMessage id="settings.data.indexHint" />
+            </p>
+            <Button disabled={busy} onClick={() => void runReindex()}>
+              <FormattedMessage id="settings.data.reindex" />
+            </Button>
+          </DataCard>
+
+          <DataCard title={<FormattedMessage id="settings.data.export" />}>
+            <p className="meta" style={{ marginTop: 0 }}>
+              <FormattedMessage id="settings.data.exportHint" />
+            </p>
+            <div className="row-actions">
+              <Button disabled={busy} onClick={() => void runExport("md")}>
+                Markdown
+              </Button>
+              <Button disabled={busy} onClick={() => void runExport("jsonl")}>
+                JSONL
+              </Button>
+            </div>
+          </DataCard>
+        </>
+      ) : null}
     </>
   );
 }

@@ -13,7 +13,9 @@ export type ActivityItem = {
 };
 
 const ACTOR_KEYS: Record<string, string> = {
+  web: "activity.actor.web",
   http: "activity.actor.http",
+  mcp: "activity.actor.mcp",
   dsh: "activity.actor.dsh",
   "cold-start": "activity.actor.coldStart",
   "rocky-mem-dsh": "activity.actor.dshPlugin",
@@ -28,7 +30,7 @@ export function actorLabel(intl: IntlShape, agent?: string | null): string {
 
 export function targetHref(item: ActivityItem): string | null {
   const uid = (item.target_uid || "").trim();
-  if (/^(m|e|s)_/.test(uid)) return `/entry?uid=${encodeURIComponent(uid)}`;
+  if (/^(m|e|s|c)_/.test(uid)) return `/m/${encodeURIComponent(uid)}`;
   return null;
 }
 
@@ -36,7 +38,7 @@ export function detailSearchHref(item: ActivityItem): string | null {
   const detail = (item.detail || "").trim();
   if (detail.startsWith("mem_search:") || detail.startsWith("search_miss:")) {
     const query = detail.slice(detail.indexOf(":") + 1);
-    return `/search?q=${encodeURIComponent(query)}`;
+    return `/?q=${encodeURIComponent(query)}`;
   }
   return null;
 }
