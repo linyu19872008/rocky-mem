@@ -45,6 +45,7 @@ jobs:
           pnpm --dir web typecheck
           pnpm --dir web i18n:check
           pnpm --dir web check:dialogs
+          node scripts/check-versions.mjs
           pnpm --dir web build
 
       - name: Format

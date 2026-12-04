@@ -1,0 +1,115 @@
+name: auto-release
+
+on:
+  workflow_run:
+    workflows: ["ci"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Run only the version/tag/release preflight
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: auto-release-main
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && github.sha || github.event.workflow_run.head_sha }}
+          fetch-depth: 0
+          fetch-tags: true
+
+      - name: Read version
+        id: version
+        run: |
+          set -euo pipefail
+          VERSION="$(sed -n 's/^const Version = "\([0-9][0-9.]*\)"/\1/p' internal/version/version.go)"
+          if ! printf '%s' "$VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "invalid version: $VERSION" >&2
+            exit 1
+          fi
+          node scripts/check-versions.mjs
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
+          echo "version=$VERSION tag=v$VERSION"
+
+      - name: Preflight tag and release
+        id: preflight
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ steps.version.outputs.version }}
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          set -euo pipefail
+          LATEST="$(git tag --list 'v*' --sort=-v:refname | head -n1 || true)"
+          if [ -n "$LATEST" ]; then
+            HIGHEST="$(printf '%s\n%s\n' "$LATEST" "$TAG" | sort -V | tail -n1)"
+            if [ "$HIGHEST" != "$TAG" ]; then
+              echo "version $VERSION is lower than latest tag $LATEST" >&2
+              exit 1
+            fi
+          fi
+
+          TAG_EXISTS=false
+          if git rev-parse -q --verify "refs/tags/$TAG" >/dev/null; then
+            TAG_EXISTS=true
+          fi
+
+          RELEASE_STATE=none
+          if gh release view "$TAG" --json assets >/tmp/release.json 2>/dev/null; then
+            COUNT="$(gh release view "$TAG" --json assets --jq '.assets | length')"
+            EXPECTED=7
+            if [ "$COUNT" -eq "$EXPECTED" ]; then
+              RELEASE_STATE=complete
+            else
+              RELEASE_STATE=partial
+            fi
+          fi
+
+          echo "latest=$LATEST tag_exists=$TAG_EXISTS release=$RELEASE_STATE"
+          echo "tag_exists=$TAG_EXISTS" >> "$GITHUB_OUTPUT"
+          case "$RELEASE_STATE" in
+            complete)
+              echo "release already exists; nothing to publish"
+              echo "should_publish=false" >> "$GITHUB_OUTPUT"
+              ;;
+            partial)
+              echo "release $TAG exists but has $COUNT assets (expected $EXPECTED); refusing to overwrite" >&2
+              exit 1
+              ;;
+            none)
+              echo "should_publish=true" >> "$GITHUB_OUTPUT"
+              ;;
+          esac
+
+      - name: Stop on dry run
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
+        run: |
+          echo "dry run: tag=${{ steps.version.outputs.tag }} should_publish=${{ steps.preflight.outputs.should_publish }}"
+
+      - name: Create annotated tag
+        if: ${{ steps.preflight.outputs.should_publish == 'true' && steps.preflight.outputs.tag_exists == 'false' && !(github.event_name == 'workflow_dispatch' && inputs.dry_run) }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "${{ steps.version.outputs.tag }}" -m "rocky-mem ${{ steps.version.outputs.version }}"
+          git push origin "${{ steps.version.outputs.tag }}"
+
+      - name: Build and publish
+        if: ${{ steps.preflight.outputs.should_publish == 'true' && !(github.event_name == 'workflow_dispatch' && inputs.dry_run) }}
+        uses: ./.github/workflows/release.yml
+        with:
+          tag: ${{ steps.version.outputs.tag }}
