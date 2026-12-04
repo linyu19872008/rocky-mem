@@ -4,6 +4,8 @@ package mcpserver
 import (
 	"context"
 	"encoding/json"
+	"os"
+	"strings"
 
 	"github.com/linyu19872008/rocky-mem/internal/core"
 	"github.com/linyu19872008/rocky-mem/internal/errs"
@@ -25,7 +27,8 @@ Protocol:
 Never record guesses, credentials, or one-time trivia. Writes are welcome; fabrication is not.`
 
 // New builds an MCP server bound to a MemAPI (local Service or HTTP client).
-func New(api core.MemAPI) *mcp.Server {
+func New(api core.MemAPI, surface string) *mcp.Server {
+	surface = store.NormalizeSurface(surface)
 	server := mcp.NewServer(&mcp.Implementation{
 		Name:    "rocky-mem",
 		Version: version.Version,
@@ -37,7 +40,7 @@ func New(api core.MemAPI) *mcp.Server {
 		Description: "Session-start pack: standing preferences, a three-item project brief, and a next-step reminder. Cheap enough to call unconditionally.",
 		InputSchema: contextSchema(),
 		Annotations: readOnlyAnnotations("Session context"),
-	}, makeContext(api))
+	}, makeContext(api, surface))
 
 	mcp.AddTool(server, &mcp.Tool{
 		Name:        "mem_search",
@@ -45,7 +48,7 @@ func New(api core.MemAPI) *mcp.Server {
 		Description: "Search the ledger before non-trivial work. Returns a budgeted pack with provenance. If nothing matches, consider mem_record.",
 		InputSchema: searchSchema(),
 		Annotations: readOnlyAnnotations("Search the ledger"),
-	}, makeSearch(api))
+	}, makeSearch(api, surface))
 
 	mcp.AddTool(server, &mcp.Tool{
 		Name:        "mem_get",
@@ -53,7 +56,7 @@ func New(api core.MemAPI) *mcp.Server {
 		Description: "Full record for one uid, including the evidence chain, versions, and conflict resolutions.",
 		InputSchema: getSchema(),
 		Annotations: readOnlyAnnotations("Open one entry"),
-	}, makeGet(api))
+	}, makeGet(api, surface))
 
 	mcp.AddTool(server, &mcp.Tool{
 		Name:        "mem_record",
@@ -61,7 +64,7 @@ func New(api core.MemAPI) *mcp.Server {
 		Description: "Record a reusable lesson at the end of a non-trivial task; evidence is mandatory. Returns published, provisional, or pending_review — report the real status.",
 		InputSchema: recordSchema(),
 		Annotations: additiveAnnotations("Record an experience", true),
-	}, makeRecord(api))
+	}, makeRecord(api, surface))
 
 	mcp.AddTool(server, &mcp.Tool{
 		Name:        "mem_remember",
@@ -69,7 +72,7 @@ func New(api core.MemAPI) *mcp.Server {
 		Description: "Upsert a standing memory (preference, fact, constraint) keyed by mem_key.",
 		InputSchema: rememberSchema(),
 		Annotations: additiveAnnotations("Write a standing memory", true),
-	}, makeRemember(api))
+	}, makeRemember(api, surface))
 
 	mcp.AddTool(server, &mcp.Tool{
 		Name:        "mem_feedback",
@@ -77,7 +80,7 @@ func New(api core.MemAPI) *mcp.Server {
 		Description: "Report how a retrieved entry behaved: helpful, wrong (note required), or stale. Wrong demotes it to contested.",
 		InputSchema: feedbackSchema(),
 		Annotations: additiveAnnotations("Report entry feedback", false),
-	}, makeFeedback(api))
+	}, makeFeedback(api, surface))
 
 	return server
 }
@@ -103,9 +106,9 @@ type contextArgs struct {
 	BudgetTokens int    `json:"budget_tokens,omitempty" jsonschema:"Token budget, default 600"`
 }
 
-func makeContext(api core.MemAPI) func(context.Context, *mcp.CallToolRequest, contextArgs) (*mcp.CallToolResult, any, error) {
+func makeContext(api core.MemAPI, surface string) func(context.Context, *mcp.CallToolRequest, contextArgs) (*mcp.CallToolResult, any, error) {
 	return func(ctx context.Context, req *mcp.CallToolRequest, in contextArgs) (*mcp.CallToolResult, any, error) {
-		ctx = withCaller(ctx, req, "mem_context")
+		ctx = withCaller(ctx, req, "mem_context", surface)
 		out, err := api.Context(ctx, core.ContextInput{
 			Cwd: in.Cwd, TaskHint: in.TaskHint, BudgetTokens: in.BudgetTokens,
 		})
@@ -127,9 +130,9 @@ type searchArgs struct {
 	Limit           int      `json:"limit,omitempty"`
 }
 
-func makeSearch(api core.MemAPI) func(context.Context, *mcp.CallToolRequest, searchArgs) (*mcp.CallToolResult, any, error) {
+func makeSearch(api core.MemAPI, surface string) func(context.Context, *mcp.CallToolRequest, searchArgs) (*mcp.CallToolResult, any, error) {
 	return func(ctx context.Context, req *mcp.CallToolRequest, in searchArgs) (*mcp.CallToolResult, any, error) {
-		ctx = withCaller(ctx, req, "mem_search")
+		ctx = withCaller(ctx, req, "mem_search", surface)
 		include := true
 		if in.IncludeProposed != nil {
 			include = *in.IncludeProposed
@@ -168,9 +171,9 @@ type recordArgs struct {
 	Cwd         string        `json:"cwd,omitempty"`
 }
 
-func makeRecord(api core.MemAPI) func(context.Context, *mcp.CallToolRequest, recordArgs) (*mcp.CallToolResult, any, error) {
+func makeRecord(api core.MemAPI, surface string) func(context.Context, *mcp.CallToolRequest, recordArgs) (*mcp.CallToolResult, any, error) {
 	return func(ctx context.Context, req *mcp.CallToolRequest, in recordArgs) (*mcp.CallToolResult, any, error) {
-		ctx = withCaller(ctx, req, "mem_record")
+		ctx = withCaller(ctx, req, "mem_record", surface)
 		ev := make([]core.EvidenceIn, len(in.Evidence))
 		for i, e := range in.Evidence {
 			ev[i] = core.EvidenceIn{Type: e.Type, Ref: e.Ref, Text: e.Text}
@@ -203,9 +206,9 @@ type rememberArgs struct {
 	Cwd         string   `json:"cwd,omitempty"`
 }
 
-func makeRemember(api core.MemAPI) func(context.Context, *mcp.CallToolRequest, rememberArgs) (*mcp.CallToolResult, any, error) {
+func makeRemember(api core.MemAPI, surface string) func(context.Context, *mcp.CallToolRequest, rememberArgs) (*mcp.CallToolResult, any, error) {
 	return func(ctx context.Context, req *mcp.CallToolRequest, in rememberArgs) (*mcp.CallToolResult, any, error) {
-		ctx = withCaller(ctx, req, "mem_remember")
+		ctx = withCaller(ctx, req, "mem_remember", surface)
 		out, err := api.Remember(ctx, core.RememberInput{
 			Title: in.Title, Body: in.Body, MemKey: in.MemKey, MemType: in.MemType,
 			Scope: in.Scope, ScopeRef: in.ScopeRef, Pinned: in.Pinned, Priority: in.Priority,
@@ -223,9 +226,9 @@ type getArgs struct {
 	IncludeRaw bool   `json:"include_raw,omitempty" jsonschema:"Include truncated evidence excerpts"`
 }
 
-func makeGet(api core.MemAPI) func(context.Context, *mcp.CallToolRequest, getArgs) (*mcp.CallToolResult, any, error) {
+func makeGet(api core.MemAPI, surface string) func(context.Context, *mcp.CallToolRequest, getArgs) (*mcp.CallToolResult, any, error) {
 	return func(ctx context.Context, req *mcp.CallToolRequest, in getArgs) (*mcp.CallToolResult, any, error) {
-		ctx = withCaller(ctx, req, "mem_get")
+		ctx = withCaller(ctx, req, "mem_get", surface)
 		out, err := api.Get(ctx, core.GetInput{UID: in.UID, IncludeRaw: in.IncludeRaw})
 		if err != nil {
 			return toolErr(err)
@@ -240,9 +243,9 @@ type feedbackArgs struct {
 	Note    string `json:"note,omitempty" jsonschema:"Required when outcome=wrong"`
 }
 
-func makeFeedback(api core.MemAPI) func(context.Context, *mcp.CallToolRequest, feedbackArgs) (*mcp.CallToolResult, any, error) {
+func makeFeedback(api core.MemAPI, surface string) func(context.Context, *mcp.CallToolRequest, feedbackArgs) (*mcp.CallToolResult, any, error) {
 	return func(ctx context.Context, req *mcp.CallToolRequest, in feedbackArgs) (*mcp.CallToolResult, any, error) {
-		ctx = withCaller(ctx, req, "mem_feedback")
+		ctx = withCaller(ctx, req, "mem_feedback", surface)
 		out, err := api.Feedback(ctx, core.FeedbackInput{
 			UID: in.UID, Outcome: in.Outcome, Note: in.Note,
 		})
@@ -260,15 +263,28 @@ func makeFeedback(api core.MemAPI) func(context.Context, *mcp.CallToolRequest, f
 //
 // tool is the MCP tool name. It is the only reliable way to tell an agent's
 // MCP call from a Web UI call that reaches the same core method.
-func withCaller(ctx context.Context, req *mcp.CallToolRequest, tool string) context.Context {
-	c := store.Caller{Agent: "mcp", Tool: tool}
+func withCaller(ctx context.Context, req *mcp.CallToolRequest, tool, surface string) context.Context {
+	c := store.CallerFrom(ctx)
+	c.Tool = tool
+	if c.Surface == "" || c.Surface == "unknown" {
+		c.Surface = surface
+	}
 	if req != nil {
 		if info := req.ClientInfo(); info != nil && info.Name != "" {
-			c.Agent = info.Name
+			c.Agent = store.NormalizeClient(info.Name)
+			c.ClientVersion = strings.TrimSpace(info.Version)
 		}
 		if req.Session != nil {
 			c.SessionID = req.Session.ID()
 		}
+	}
+	if c.Agent == "unknown" {
+		if env := strings.TrimSpace(os.Getenv("ROCKYMEM_AGENT")); env != "" {
+			c.Agent = store.NormalizeClient(env)
+		}
+	}
+	if c.ClientVersion == "" {
+		c.ClientVersion = strings.TrimSpace(os.Getenv("ROCKYMEM_CLIENT_VERSION"))
 	}
 	return store.WithCaller(ctx, c)
 }

@@ -12,7 +12,7 @@ import (
 // and the required set documented in skills/rocky-mem/tools.json.
 func TestToolSurface(t *testing.T) {
 	ctx := context.Background()
-	server := New(nil)
+	server := New(nil, "http")
 	serverT, clientT := mcp.NewInMemoryTransports()
 	go func() { _ = server.Run(ctx, serverT) }()
 

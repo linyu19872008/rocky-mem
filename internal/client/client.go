@@ -13,6 +13,7 @@ import (
 	"github.com/linyu19872008/rocky-mem/internal/core"
 	"github.com/linyu19872008/rocky-mem/internal/errs"
 	"github.com/linyu19872008/rocky-mem/internal/store"
+	"github.com/linyu19872008/rocky-mem/internal/version"
 )
 
 // DialTimeout is used when probing daemon health.
@@ -209,15 +210,28 @@ func (c *Client) do(ctx context.Context, method, path string, in, out any) (int,
 	}
 	// The stdio MCP server runs in this process and forwards every call to the
 	// daemon over REST. Propagate the caller identity so the daemon's audit row
-	// keeps the client and the tool name instead of degrading to "http".
-	if caller := store.CallerFrom(ctx); caller.Agent != "unknown" {
-		req.Header.Set("X-Rocky-Agent", caller.Agent)
-		if caller.SessionID != "" {
-			req.Header.Set("X-Rocky-Session", caller.SessionID)
+	// keeps the client, transport and tool name instead of degrading to
+	// "unknown". Direct CLI calls have no caller context and default to cli.
+	caller := store.CallerFrom(ctx)
+	if caller.Agent == "unknown" {
+		caller.Agent = "cli"
+		caller.Surface = "cli"
+		if caller.ClientVersion == "" {
+			caller.ClientVersion = version.Version
 		}
-		if caller.Tool != "" {
-			req.Header.Set("X-Rocky-Tool", caller.Tool)
-		}
+	}
+	req.Header.Set("X-Rocky-Agent", caller.Agent)
+	if caller.Surface != "" && caller.Surface != "unknown" {
+		req.Header.Set("X-Rocky-Surface", caller.Surface)
+	}
+	if caller.ClientVersion != "" {
+		req.Header.Set("X-Rocky-Client-Version", caller.ClientVersion)
+	}
+	if caller.SessionID != "" {
+		req.Header.Set("X-Rocky-Session", caller.SessionID)
+	}
+	if caller.Tool != "" {
+		req.Header.Set("X-Rocky-Tool", caller.Tool)
 	}
 	res, err := c.HTTP.Do(req)
 	if err != nil {

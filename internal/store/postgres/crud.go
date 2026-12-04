@@ -587,8 +587,8 @@ func (db *DB) BumpUse(ctx context.Context, kind string, id int64, ts int64) erro
 func (db *DB) InsertAudit(ctx context.Context, action, targetType string, targetID *int64, targetUID, detail string) error {
 	c := store.CallerFrom(ctx)
 	_, err := db.q().ExecContext(ctx,
-		`INSERT INTO audit(ts, actor_id, agent, session_id, tool, action, target_type, target_id, target_uid, detail) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
-		now(), 1, nullStr(c.Agent), nullStr(c.SessionID), c.Tool, action, nullStr(targetType), nullInt64(targetID), nullStr(targetUID), nullStr(detail),
+		`INSERT INTO audit(ts, actor_id, agent, session_id, tool, action, target_type, target_id, target_uid, detail, surface, client_version) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)`,
+		now(), 1, nullStr(c.Agent), nullStr(c.SessionID), c.Tool, action, nullStr(targetType), nullInt64(targetID), nullStr(targetUID), nullStr(detail), c.Surface, nullStr(c.ClientVersion),
 	)
 	return err
 }
@@ -598,7 +598,7 @@ func (db *DB) ListAudit(ctx context.Context, sinceUnix int64, limit int) ([]stor
 		limit = 200
 	}
 	rows, err := db.q().QueryContext(ctx, `
-		SELECT id, ts, agent, session_id, tool, action, target_type, target_id, target_uid, detail
+		SELECT id, ts, agent, session_id, tool, action, target_type, target_id, target_uid, detail, surface, client_version
 		FROM audit WHERE ts >= $1 ORDER BY ts ASC, id ASC LIMIT $2`, sinceUnix, limit)
 	if err != nil {
 		return nil, err
@@ -607,12 +607,14 @@ func (db *DB) ListAudit(ctx context.Context, sinceUnix int64, limit int) ([]stor
 	var out []store.AuditRow
 	for rows.Next() {
 		var r store.AuditRow
-		var agent, sessionID, tool, targetType, targetUID, detail sql.NullString
+		var agent, sessionID, tool, targetType, targetUID, detail, surface, clientVersion sql.NullString
 		var targetID sql.NullInt64
-		if err := rows.Scan(&r.ID, &r.TS, &agent, &sessionID, &tool, &r.Action, &targetType, &targetID, &targetUID, &detail); err != nil {
+		if err := rows.Scan(&r.ID, &r.TS, &agent, &sessionID, &tool, &r.Action, &targetType, &targetID, &targetUID, &detail, &surface, &clientVersion); err != nil {
 			return nil, err
 		}
 		r.Agent = agent.String
+		r.Surface = surface.String
+		r.ClientVersion = clientVersion.String
 		r.SessionID = sessionID.String
 		r.Tool = tool.String
 		r.TargetType = targetType.String
@@ -646,6 +648,20 @@ func (db *DB) ListAuditQuery(ctx context.Context, q store.AuditQuery) ([]store.A
 	}
 	if q.Agent != "" {
 		where = append(where, "agent = "+arg(q.Agent))
+	}
+	if len(q.Agents) > 0 {
+		placeholders := make([]string, len(q.Agents))
+		for i, agent := range q.Agents {
+			placeholders[i] = arg(agent)
+		}
+		where = append(where, "agent IN ("+strings.Join(placeholders, ",")+")")
+	}
+	if len(q.Surfaces) > 0 {
+		placeholders := make([]string, len(q.Surfaces))
+		for i, surface := range q.Surfaces {
+			placeholders[i] = arg(surface)
+		}
+		where = append(where, "surface IN ("+strings.Join(placeholders, ",")+")")
 	}
 	if q.TargetType != "" {
 		where = append(where, "target_type = "+arg(q.TargetType))
@@ -681,7 +697,7 @@ func (db *DB) ListAuditQuery(ctx context.Context, q store.AuditQuery) ([]store.A
 	limitArg := arg(q.Limit)
 
 	rows, err := db.q().QueryContext(ctx, `
-		SELECT id, ts, agent, session_id, tool, action, target_type, target_id, target_uid, detail
+		SELECT id, ts, agent, session_id, tool, action, target_type, target_id, target_uid, detail, surface, client_version
 		FROM audit WHERE `+listWhere+` ORDER BY ts DESC, id DESC LIMIT `+limitArg, args...)
 	if err != nil {
 		return nil, 0, err
@@ -690,12 +706,14 @@ func (db *DB) ListAuditQuery(ctx context.Context, q store.AuditQuery) ([]store.A
 	var out []store.AuditRow
 	for rows.Next() {
 		var r store.AuditRow
-		var agent, sessionID, tool, targetType, targetUID, detail sql.NullString
+		var agent, sessionID, tool, targetType, targetUID, detail, surface, clientVersion sql.NullString
 		var targetID sql.NullInt64
-		if err := rows.Scan(&r.ID, &r.TS, &agent, &sessionID, &tool, &r.Action, &targetType, &targetID, &targetUID, &detail); err != nil {
+		if err := rows.Scan(&r.ID, &r.TS, &agent, &sessionID, &tool, &r.Action, &targetType, &targetID, &targetUID, &detail, &surface, &clientVersion); err != nil {
 			return nil, 0, err
 		}
 		r.Agent = agent.String
+		r.Surface = surface.String
+		r.ClientVersion = clientVersion.String
 		r.SessionID = sessionID.String
 		r.Tool = tool.String
 		r.TargetType = targetType.String

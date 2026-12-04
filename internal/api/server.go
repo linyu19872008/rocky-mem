@@ -13,6 +13,7 @@ import (
 	"github.com/linyu19872008/rocky-mem/internal/errs"
 	"github.com/linyu19872008/rocky-mem/internal/mcpserver"
 	"github.com/linyu19872008/rocky-mem/internal/store"
+	"github.com/linyu19872008/rocky-mem/internal/version"
 	"github.com/linyu19872008/rocky-mem/internal/web"
 )
 
@@ -52,7 +53,7 @@ func (s *Server) Handler() http.Handler {
 
 	// MCP over Streamable HTTP. Same bearer token as REST; stateless so any
 	// number of agents can share one daemon without session affinity.
-	mcpHandler := mcpserver.StreamableHandler(mcpserver.New(s.Svc))
+	mcpHandler := mcpserver.StreamableHandler(mcpserver.New(s.Svc, "http"))
 	for _, pattern := range []string{
 		"POST /mcp", "GET /mcp", "DELETE /mcp",
 		"POST /mcp/", "GET /mcp/", "DELETE /mcp/",
@@ -70,18 +71,35 @@ func (s *Server) Handler() http.Handler {
 // that need attribution send X-Rocky-Agent / X-Rocky-Session.
 func callerMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		agent := strings.TrimSpace(r.Header.Get("X-Rocky-Agent"))
-		if agent == "" {
+		rawAgent := strings.TrimSpace(r.Header.Get("X-Rocky-Agent"))
+		if rawAgent == "" {
 			if strings.Contains(r.Header.Get("Accept"), "text/html") {
-				agent = "web"
+				rawAgent = "web"
 			} else {
-				agent = "http"
+				rawAgent = "unknown"
 			}
 		}
+		// Only the transport boundary may claim http. A missing header is
+		// "unknown", not http: old stdio proxies and unidentified REST users
+		// must not be mislabeled as direct HTTP clients.
+		surface := strings.TrimSpace(r.Header.Get("X-Rocky-Surface"))
+		if surface == "" {
+			if rawAgent == "web" {
+				surface = "web"
+			} else {
+				surface = "unknown"
+			}
+		}
+		clientVersion := strings.TrimSpace(r.Header.Get("X-Rocky-Client-Version"))
+		if clientVersion == "" && rawAgent == "web" {
+			clientVersion = version.Version
+		}
 		c := store.Caller{
-			Agent:     agent,
-			SessionID: strings.TrimSpace(r.Header.Get("X-Rocky-Session")),
-			Tool:      strings.TrimSpace(r.Header.Get("X-Rocky-Tool")),
+			Agent:         rawAgent,
+			Surface:       surface,
+			ClientVersion: clientVersion,
+			SessionID:     strings.TrimSpace(r.Header.Get("X-Rocky-Session")),
+			Tool:          strings.TrimSpace(r.Header.Get("X-Rocky-Tool")),
 		}
 		next.ServeHTTP(w, r.WithContext(store.WithCaller(r.Context(), c)))
 	})
@@ -178,6 +196,24 @@ func (s *Server) handleActivity(w http.ResponseWriter, r *http.Request) {
 		TargetType: r.URL.Query().Get("target_type"),
 		TargetUID:  r.URL.Query().Get("target_uid"),
 		Q:          r.URL.Query().Get("q"),
+		Agents: func() []string {
+			var agents []string
+			for _, agent := range strings.Split(r.URL.Query().Get("agents"), ",") {
+				if agent = strings.TrimSpace(agent); agent != "" {
+					agents = append(agents, agent)
+				}
+			}
+			return agents
+		}(),
+		Surfaces: func() []string {
+			var surfaces []string
+			for _, surface := range strings.Split(r.URL.Query().Get("surfaces"), ",") {
+				if surface = strings.TrimSpace(surface); surface != "" {
+					surfaces = append(surfaces, surface)
+				}
+			}
+			return surfaces
+		}(),
 		ExcludeWebViews: r.URL.Query().Get("exclude_web_views") == "1" ||
 			strings.EqualFold(r.URL.Query().Get("exclude_web_views"), "true"),
 	}

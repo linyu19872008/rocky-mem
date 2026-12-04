@@ -9,6 +9,28 @@ Until `1.0.0`, minor versions may include breaking changes. Breaking changes are
 always marked `!` in the commit subject and listed under **Changed** with a
 migration note.
 
+## [0.13.0] — 2026-12-04
+
+### Added
+
+- **Audit client identity.** Audit rows now record normalized `agent` client IDs,
+  connection `surface` (`stdio`, `http`, `web`, `cli`, `system`, `unknown`) and
+  optional `client_version`. MCP initialize `clientInfo`, `ROCKYMEM_AGENT`,
+  HTTP headers and CLI/Web defaults feed the same caller contract.
+- **Audit UX clarity.** Source, operation object and action details are labeled
+  explicitly; entry objects expose “Open entry”; the row opens the event drawer.
+- **Audit filters.** Filter by client family and connection surface; the event
+  drawer shows client, surface, version, tool and raw client ID.
+
+### Changed
+
+- Audit schema is now **7**. Migration only adds `surface` and `client_version`;
+  historical `agent` values remain untouched and are normalized for display.
+
+### Contract
+
+- Contract stays 3. Schema moves 6 → 7.
+
 ## [0.12.2] — 2026-12-04
 
 ### Added

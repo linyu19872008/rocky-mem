@@ -48,7 +48,7 @@ func cmdMCP() *cobra.Command {
 				return err
 			}
 			defer sess.Close()
-			server := mcpserver.New(sess.API)
+			server := mcpserver.New(sess.API, "stdio")
 			return server.Run(context.Background(), &mcp.StdioTransport{})
 		},
 	}
