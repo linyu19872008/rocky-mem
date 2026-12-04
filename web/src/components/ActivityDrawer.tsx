@@ -3,8 +3,10 @@ import { Link } from "react-router-dom";
 import { FormattedMessage, useIntl } from "react-intl";
 import { activityDetail, label } from "../lib/labels";
 import {
-  actorLabel,
+  actorFamily,
+  actorFamilyLabel,
   detailSearchHref,
+  surfaceLabel,
   targetHref,
   targetLabel,
   type ActivityItem,
@@ -28,6 +30,14 @@ export function ActivityDrawer({
   const searchHref = detailSearchHref(item);
   const uid = (item.target_uid || "").trim();
   const raw = JSON.stringify(item, null, 2);
+  const family = actorFamily(item.agent);
+  const protocol = item.tool
+    ? `MCP · ${item.tool}`
+    : family === "web"
+      ? "Web UI"
+      : family === "http"
+        ? "HTTP API"
+        : "—";
 
   async function copyRaw() {
     try {
@@ -71,7 +81,7 @@ export function ActivityDrawer({
         <div className="drawer-sub">
           <span>{new Date(item.ts * 1000).toLocaleString(intl.locale)}</span>
           <span className="meta-sep">·</span>
-          <span>{actorLabel(intl, item.agent)}</span>
+          <span>{actorFamilyLabel(intl, family)}</span>
           <span className="meta-sep">·</span>
           <span>{label(intl, "activityAction", item.action)}</span>
         </div>
@@ -79,6 +89,26 @@ export function ActivityDrawer({
 
       <div className="drawer-body">
         <dl className="kv">
+          <dt>
+            <FormattedMessage id="activity.source" />
+          </dt>
+          <dd>{actorFamilyLabel(intl, family)}</dd>
+          <dt>
+            <FormattedMessage id="activity.surface" />
+          </dt>
+          <dd>{surfaceLabel(intl, item.surface)}</dd>
+          <dt>
+            <FormattedMessage id="activity.clientVersion" />
+          </dt>
+          <dd className="mono">{item.client_version || "—"}</dd>
+          <dt>
+            <FormattedMessage id="activity.protocol" />
+          </dt>
+          <dd>{protocol}</dd>
+          <dt>
+            <FormattedMessage id="activity.rawAgent" />
+          </dt>
+          <dd className="mono">{item.agent || "—"}</dd>
           <dt>
             <FormattedMessage id="activity.session" />
           </dt>

@@ -201,3 +201,12 @@
 .rel-hit { fill: transparent; pointer-events: all; }
 .audit-web-toggle { display: inline-flex; align-items: center; gap: 6px; margin-inline-start: 8px; color: var(--muted); font-size: 11px; white-space: nowrap; }
 .audit-web-toggle input { accent-color: var(--button); }
+
+.audit-legend { margin: 2px 0 0; color: var(--faint); font-size: 10.5px; }
+.a-target-link { display: inline-flex; align-items: center; gap: 5px; max-width: 100%; }
+.a-target-uid { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.a-target-open { flex: none; color: var(--accent); font-family: var(--font); font-size: 9px; white-space: nowrap; }
+.a-target-link:hover .a-target-open { text-decoration: underline; }
+@media (max-width: 760px) {
+  .a-target-open { display: none; }
+}

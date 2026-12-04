@@ -5,7 +5,10 @@ export type ActivityItem = {
   id: number;
   ts: number;
   agent?: string;
+  surface?: string;
+  client_version?: string;
   session_id?: string;
+  tool?: string;
   action: string;
   target_type?: string;
   target_uid?: string;
@@ -17,13 +20,55 @@ const ACTOR_KEYS: Record<string, string> = {
   http: "activity.actor.http",
   mcp: "activity.actor.mcp",
   dsh: "activity.actor.dsh",
+  "dsh-mcp-client": "activity.actor.dsh",
   "cold-start": "activity.actor.coldStart",
   "rocky-mem-dsh": "activity.actor.dshPlugin",
+  cursor: "activity.actor.cursor",
+  "claude-code": "activity.actor.claudeCode",
+  codex: "activity.actor.codex",
+  windsurf: "activity.actor.windsurf",
+  cli: "activity.actor.cli",
 };
+
+export type ActorFamily = "web" | "dsh" | "http" | "mcp" | "system" | "unknown" | string;
+
+/** Group transport-specific agent IDs into user-facing client families. */
+export function actorFamily(agent?: string | null): ActorFamily {
+  const raw = (agent || "").trim();
+  if (!raw || raw === "unknown") return "unknown";
+  if (raw === "dsh" || raw === "dsh-mcp-client" || raw === "rocky-mem-dsh") return "dsh";
+  if (raw === "cursor" || raw === "cursor-agent" || raw === "cursor-vscode") return "cursor";
+  if (raw === "web") return "web";
+  if (raw === "http") return "http";
+  if (raw === "mcp") return "mcp";
+  if (raw === "cold-start" || raw === "system") return "system";
+  if (raw === "claude-code" || raw === "codex" || raw === "windsurf" || raw === "cli") return raw;
+  return "other";
+}
+
+const FAMILY_KEYS: Record<string, string> = {
+  web: "activity.actor.web",
+  dsh: "activity.actor.dsh",
+  http: "activity.actor.http",
+  mcp: "activity.actor.mcp",
+  system: "activity.actor.coldStart",
+  unknown: "activity.actor.unknown",
+  other: "activity.actor.other",
+  cursor: "activity.actor.cursor",
+  "claude-code": "activity.actor.claudeCode",
+  codex: "activity.actor.codex",
+  windsurf: "activity.actor.windsurf",
+  cli: "activity.actor.cli",
+};
+
+export function actorFamilyLabel(intl: IntlShape, family?: string | null): string {
+  const key = FAMILY_KEYS[family || "unknown"];
+  return key ? intl.formatMessage({ id: key }) : (family || intl.formatMessage({ id: "activity.actor.unknown" }));
+}
 
 export function actorLabel(intl: IntlShape, agent?: string | null): string {
   const raw = (agent || "").trim();
-  if (!raw) return intl.formatMessage({ id: "label.kind.unknown" });
+  if (!raw) return intl.formatMessage({ id: "activity.actor.unknown" });
   const key = ACTOR_KEYS[raw];
   return key ? intl.formatMessage({ id: key, defaultMessage: raw }) : raw;
 }
@@ -52,6 +97,8 @@ export function summaryHref(item: ActivityItem): string | null {
 
 export function targetTypeLabel(intl: IntlShape, item: ActivityItem): string {
   if (item.target_type === "pack") return intl.formatMessage({ id: "activity.target.pack" });
+  if (item.target_type === "store") return intl.formatMessage({ id: "activity.target.store" });
+  if (item.target_type === "meta") return intl.formatMessage({ id: "activity.target.meta" });
   if (item.target_type) return label(intl, "kind", item.target_type);
   return "";
 }
@@ -63,8 +110,24 @@ export function actorClass(agent?: string | null): string {
 export function targetLabel(intl: IntlShape, item: ActivityItem): string {
   if (item.target_uid) return item.target_uid;
   if (item.target_type === "pack") return intl.formatMessage({ id: "activity.target.pack" });
+  if (item.target_type === "store") return intl.formatMessage({ id: "activity.target.store" });
+  if (item.target_type === "meta") return intl.formatMessage({ id: "activity.target.meta" });
   if (item.target_type) return label(intl, "kind", item.target_type);
   return "—";
+}
+
+const SURFACE_KEYS: Record<string, string> = {
+  stdio: "activity.surface.stdio",
+  http: "activity.surface.http",
+  web: "activity.surface.web",
+  cli: "activity.surface.cli",
+  system: "activity.surface.system",
+  unknown: "activity.surface.unknown",
+};
+
+export function surfaceLabel(intl: IntlShape, surface?: string | null): string {
+  const key = SURFACE_KEYS[surface || "unknown"];
+  return key ? intl.formatMessage({ id: key }) : (surface || intl.formatMessage({ id: "activity.surface.unknown" }));
 }
 
 export function relativeTime(intl: IntlShape, ts: number): string {

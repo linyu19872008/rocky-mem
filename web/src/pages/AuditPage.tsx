@@ -4,8 +4,10 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { apiGet, formatApiError } from "../lib/api";
 import { activityDetail, label } from "../lib/labels";
 import {
-  actorLabel,
+  actorFamily,
+  actorFamilyLabel,
   relativeTime,
+  surfaceLabel,
   targetLabel,
   targetTypeLabel,
   type ActivityItem,
@@ -43,10 +45,9 @@ function dayKey(intl: ReturnType<typeof useIntl>, ts: number): string {
   return `${date} · ${weekday}`;
 }
 
-function actorIcon(agent?: string | null): "user" | "bot" | "globe" {
-  if (!agent) return "globe";
-  if (agent === "web") return "user";
-  if (agent === "dsh" || agent === "mcp" || agent === "cold-start" || agent === "rocky-mem-dsh") return "bot";
+function actorIcon(family?: string | null): "user" | "bot" | "globe" {
+  if (family === "web") return "user";
+  if (family === "dsh" || family === "mcp" || family === "system") return "bot";
   return "globe";
 }
 
@@ -63,6 +64,7 @@ export function AuditPage() {
   const [to, setTo] = useState("");
   const [action, setAction] = useState("all");
   const [actor, setActor] = useState("");
+  const [surface, setSurface] = useState("");
   const [target, setTarget] = useState("all");
   const [text, setText] = useState("");
   const [appliedText, setAppliedText] = useState("");
@@ -104,7 +106,11 @@ export function AuditPage() {
     const p = new URLSearchParams({ since: String(since), limit: "100" });
     if (until) p.set("until", String(until));
     if (action !== "all") p.set("action", action);
-    if (actor) p.set("agent", actor);
+    if (actor) {
+      const agents = actorFamilies.get(actor);
+      p.set("agents", agents && agents.size ? [...agents].join(",") : actor);
+    }
+    if (surface) p.set("surfaces", surface);
     if (target !== "all") p.set("target_type", target);
     if (appliedText) p.set("q", appliedText);
     if (!showWebViews) p.set("exclude_web_views", "1");
@@ -184,9 +190,19 @@ export function AuditPage() {
     return out;
   }, [items]);
 
-  const actors = useMemo(() => {
+  const actorFamilies = useMemo(() => {
+    const map = new Map<string, Set<string>>();
+    for (const item of items) {
+      const family = actorFamily(item.agent);
+      if (!map.has(family)) map.set(family, new Set());
+      if (item.agent) map.get(family)!.add(item.agent);
+    }
+    return map;
+  }, [items]);
+
+  const surfaces = useMemo(() => {
     const seen = new Set<string>();
-    for (const item of items) if (item.agent) seen.add(item.agent);
+    for (const item of items) if (item.surface) seen.add(item.surface);
     return [...seen].sort();
   }, [items]);
 
@@ -251,13 +267,16 @@ export function AuditPage() {
         {typeText ? <span className="kind">{typeText}</span> : null}
         <button
           type="button"
-          className="a-target-link mono"
+          className="a-target-link"
+          title={`${intl.formatMessage({ id: "audit.openEntry" })}: ${labelText}`}
+          aria-label={`${intl.formatMessage({ id: "audit.openEntry" })}: ${labelText}`}
           onClick={(e) => {
             e.stopPropagation();
             openEntry(uid);
           }}
         >
-          {labelText}
+          <span className="a-target-uid mono">{labelText}</span>
+          <span className="a-target-open"><FormattedMessage id="audit.openEntry" /></span>
         </button>
       </>
     );
@@ -285,8 +304,8 @@ export function AuditPage() {
           <span>{relativeTime(intl, item.ts)}</span>
         </span>
         <span className="a-actor">
-          <Icon name={actorIcon(item.agent)} size={14} />
-          <span>{actorLabel(intl, item.agent)}</span>
+          <Icon name={actorIcon(actorFamily(item.agent))} size={14} />
+          <span>{actorFamilyLabel(intl, actorFamily(item.agent))}</span>
         </span>
         <span className={`a-action ${item.action}`}>
           <span className="dot" />
@@ -310,6 +329,9 @@ export function AuditPage() {
           </h1>
           <p className="page-sub">
             <FormattedMessage id="audit.subtitle" />
+          </p>
+          <p className="audit-legend">
+            <FormattedMessage id="audit.legend" />
           </p>
         </div>
         <div className="head-actions">
@@ -385,9 +407,20 @@ export function AuditPage() {
         <label className="select-wrap">
           <select className="select" value={actor} onChange={(e) => setActor(e.target.value)} aria-label={intl.formatMessage({ id: "audit.filter.actor" })}>
             <option value="">{intl.formatMessage({ id: "activity.filter.allClients" })}</option>
-            {actors.map((a) => (
-              <option key={a} value={a}>
-                {actorLabel(intl, a)}
+            {[...actorFamilies.keys()].sort().map((family) => (
+              <option key={family} value={family}>
+                {actorFamilyLabel(intl, family)}
+              </option>
+            ))}
+          </select>
+          <Icon name="chevronDown" size={13} />
+        </label>
+        <label className="select-wrap">
+          <select className="select" value={surface} onChange={(e) => setSurface(e.target.value)} aria-label={intl.formatMessage({ id: "activity.surface" })}>
+            <option value="">{intl.formatMessage({ id: "audit.filter.surface" })}</option>
+            {surfaces.map((s) => (
+              <option key={s} value={s}>
+                {surfaceLabel(intl, s)}
               </option>
             ))}
           </select>
@@ -486,7 +519,7 @@ export function AuditPage() {
             ? sessions.map(([key, group]) => (
                 <div key={key}>
                   <div className="day">
-                    {key} · {actorLabel(intl, group.agent)} · {new Date(group.start * 1000).toLocaleString(intl.locale)} →{" "}
+                    {key} · {actorFamilyLabel(intl, actorFamily(group.agent))} · {new Date(group.start * 1000).toLocaleString(intl.locale)} →{" "}
                     {new Date(group.end * 1000).toLocaleTimeString(intl.locale)}
                   </div>
                   {group.items.slice(0, 12).map(renderRow)}

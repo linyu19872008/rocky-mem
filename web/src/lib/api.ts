@@ -20,6 +20,7 @@ export async function api<T = unknown>(path: string, body?: unknown, method = "P
     credentials: "same-origin",
     headers: {
       "X-Rocky-Agent": "web",
+      "X-Rocky-Surface": "web",
       ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
     },
     body: body !== undefined ? JSON.stringify(body) : undefined,

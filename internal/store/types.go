@@ -305,16 +305,18 @@ type Store interface {
 
 // AuditRow is one audit trail entry.
 type AuditRow struct {
-	ID         int64  `json:"id"`
-	TS         int64  `json:"ts"`
-	Agent      string `json:"agent,omitempty"`
-	SessionID  string `json:"session_id,omitempty"`
-	Tool       string `json:"tool,omitempty"`
-	Action     string `json:"action"`
-	TargetType string `json:"target_type,omitempty"`
-	TargetID   *int64 `json:"target_id,omitempty"`
-	TargetUID  string `json:"target_uid,omitempty"`
-	Detail     string `json:"detail,omitempty"`
+	ID            int64  `json:"id"`
+	TS            int64  `json:"ts"`
+	Agent         string `json:"agent,omitempty"`
+	Surface       string `json:"surface,omitempty"`
+	ClientVersion string `json:"client_version,omitempty"`
+	SessionID     string `json:"session_id,omitempty"`
+	Tool          string `json:"tool,omitempty"`
+	Action        string `json:"action"`
+	TargetType    string `json:"target_type,omitempty"`
+	TargetID      *int64 `json:"target_id,omitempty"`
+	TargetUID     string `json:"target_uid,omitempty"`
+	Detail        string `json:"detail,omitempty"`
 }
 
 // AuditQuery selects audit rows for the replay surface.
@@ -326,6 +328,8 @@ type AuditRow struct {
 type AuditQuery struct {
 	Since, Until          int64
 	Action, Agent         string
+	Agents                []string
+	Surfaces              []string
 	TargetType, TargetUID string
 	Q                     string
 	BeforeTS, BeforeID    int64

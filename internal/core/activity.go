@@ -28,6 +28,8 @@ type ActivityResult struct {
 type ActivityInput struct {
 	Since, Until          int64
 	Action, Agent         string
+	Agents                []string
+	Surfaces              []string
 	TargetType, TargetUID string
 	Q                     string
 	BeforeTS, BeforeID    int64
@@ -55,6 +57,8 @@ func (s *Service) ActivityQuery(ctx context.Context, in ActivityInput) (*Activit
 		Until:           in.Until,
 		Action:          strings.TrimSpace(in.Action),
 		Agent:           strings.TrimSpace(in.Agent),
+		Agents:          in.Agents,
+		Surfaces:        in.Surfaces,
 		TargetType:      strings.TrimSpace(in.TargetType),
 		TargetUID:       strings.TrimSpace(in.TargetUID),
 		Q:               strings.TrimSpace(in.Q),
