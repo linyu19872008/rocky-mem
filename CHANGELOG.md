@@ -9,6 +9,20 @@ Until `1.0.0`, minor versions may include breaking changes. Breaking changes are
 always marked `!` in the commit subject and listed under **Changed** with a
 migration note.
 
+## [0.12.1] — 2026-12-04
+
+### Changed
+
+- Dependency refresh: `@types/react` 19.3.3, `react-intl` 12.2.2,
+  `react-router-dom` 7.18.7, `golang.org/x/sys` 0.50.0,
+  `github.com/modelcontextprotocol/go-sdk` 1.9.0, and Vite 8.4.0.
+- go-sdk 1.9.0 is a hardening/minor release; no MCP protocol revision bump.
+- Vite 8.4.0 is a dev/build upgrade; embedded SPA output and API contract are unchanged.
+
+### Contract
+
+- Contract stays 3, schema 6. No migration.
+
 ## [0.12.0] — 2026-12-04
 
 ### Added
