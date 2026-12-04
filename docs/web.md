@@ -33,14 +33,14 @@ pnpm --dir web dev  # terminal 2 — proxies /api to :7432
 ## Layout
 
 - **Top bar:** brand, **＋ New** (compose sheet), settings.
-- **Side nav:** Library (`/`) · Inbox (`/inbox`) · Audit (`/audit`) — the three intents from [ADR-0010](../design/adr/0010-web-information-architecture.md). No fourth entry.
+- **Side nav:** Library (`/`) · Inbox (`/inbox`) · Audit (`/audit`) · Settings (`/settings`) — the three work intents from ADR-0010 plus a utility entry; the map is the Library default (`?view=list` for the list).
 - **Page body:** `PageHeader` (title + actions) → optional filters → content.
 
 ## Routes
 
 | Path | Status |
 |---|---|
-| `/` | Library: browse (`POST /api/v1/browse`) + ranked search (`POST /api/v1/search`), master/detail |
+| `/` | Library, default **map** mode: one project per row, single-select project chips, card click opens the drawer. `?view=list` opens browse (`POST /api/v1/browse`) + ranked search (`POST /api/v1/search`) with master/detail. |
 | `/m/{uid}` | Entry detail beside the list; deep linkable (evidence, conflict compare, history, archive) |
 | `/inbox` | Conflicts + provisional entries + zero-hit gaps (`GET /api/v1/gaps`) |
 | `/audit` | Timeline / by session / by entry / misses; `GET /api/v1/activity` with range + filters |
@@ -63,3 +63,9 @@ Server injects `window.__ROCKY_BOOT__={locale}` into `index.html` so the first p
 ## Theme
 
 `localStorage.rocky_mem_theme` = `system` | `light` | `dark`. A tiny inline script in `index.html` applies the resolved theme before React mounts (no flash).
+
+- **Dialogs:** never use native `window.confirm` / `window.prompt` / `window.alert`. Use `useDialog()` from `components/dialog/DialogProvider`; the CI `check:dialogs` guard enforces this.
+
+- **Entry map link:** the drawer shows “Open in map” only when it is not already on the map (list, inbox, audit); a direct `/m/:uid` or a map-card drawer hides it.
+
+- **Audit noise:** Web detail opens (`mem_get` from `agent=web`) are no longer written as read audit rows; legacy rows are hidden by default in Audit and can be shown with “Include web views”. Agent/MCP reads remain audited.

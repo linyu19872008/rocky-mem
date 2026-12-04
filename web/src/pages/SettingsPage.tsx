@@ -5,6 +5,7 @@ import { DataCard } from "../components/DataCard";
 import { LocaleSelect } from "../components/LocaleSelect";
 import { ThemeToggle } from "../components/ThemeToggle";
 import { Button } from "../components/Button";
+import { useDialog } from "../components/dialog/DialogProvider";
 
 type Doctor = {
   version?: string;
@@ -37,6 +38,7 @@ function download(name: string, text: string, mime: string) {
 
 export function SettingsPage() {
   const intl = useIntl();
+  const { confirm } = useDialog();
   const [tab, setTab] = useState<Tab>("prefs");
   const [doctor, setDoctor] = useState<Doctor | null>(null);
   const [doctorRaw, setDoctorRaw] = useState("");
@@ -69,7 +71,12 @@ export function SettingsPage() {
   }
 
   async function runReindex() {
-    if (!window.confirm(intl.formatMessage({ id: "settings.data.reindexConfirm" }))) return;
+    const ok = await confirm({
+      title: intl.formatMessage({ id: "settings.data.reindexTitle" }),
+      body: intl.formatMessage({ id: "settings.data.reindexBody" }),
+      confirmLabel: intl.formatMessage({ id: "settings.data.reindex" }),
+    });
+    if (!ok) return;
     setBusy(true);
     setErr("");
     setMsg("");
