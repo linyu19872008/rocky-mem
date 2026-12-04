@@ -9,6 +9,26 @@ Until `1.0.0`, minor versions may include breaking changes. Breaking changes are
 always marked `!` in the commit subject and listed under **Changed** with a
 migration note.
 
+## [0.12.2] — 2026-12-04
+
+### Added
+
+- **Version-gated automatic releases.** `auto-release.yml` runs after a
+  successful `main` CI, creates an annotated tag when the version changes, and
+  invokes the reusable GoReleaser workflow. Existing/complete releases are
+  skipped; partial releases fail instead of being overwritten.
+
+### Changed
+
+- `release.yml` is reusable through `workflow_call` and can release an explicit
+  tag input; tag-push and snapshot dispatch remain available.
+- Added `scripts/check-versions.mjs` to keep the Go, web, README and CHANGELOG
+  versions in sync.
+
+### Contract
+
+- Contract stays 3, schema 6. No migration.
+
 ## [0.12.1] — 2026-12-04
 
 ### Changed
