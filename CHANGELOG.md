@@ -9,6 +9,43 @@ Until `1.0.0`, minor versions may include breaking changes. Breaking changes are
 always marked `!` in the commit subject and listed under **Changed** with a
 migration note.
 
+## [0.12.0] — 2026-12-04
+
+### Added
+
+- **Knowledge map is the Library default.** `/` opens the fact map; `?view=list`
+  keeps the browse/search list. One project per row, single-select project
+  chips, full-width auto-fill cards, and card click opens the entry drawer.
+- **`GET /api/v1/map`.** Read-only aggregation of experiences, memories,
+  projects, tags and conflict pairs for the map; no schema change.
+- **Entry drawer polish.** Inline UID copy with check feedback, human project
+  names, confidence/outcome stat cards, copy solution/entry Markdown, clickable
+  relation tags/conflicts, and grouped history.
+- **In-app dialogs.** `DialogProvider` replaces native `confirm/prompt` for
+  discard, reject, archive, bulk review and reindex flows. Compose drafts
+  autosave to `sessionStorage`.
+- **Settings is a top-level sidebar entry** (ADR-0013); the footer gear is gone.
+- **Audit web-view noise control.** Web `mem_get` calls no longer write read
+  audit rows; legacy Web reads are hidden by default and available via the
+  “Include web views” filter (ADR-0015 policy).
+
+### Changed
+
+- **Observatory visual language.** New light/dark tokens and shell/surface
+  styling across the web UI (deep navy dark theme, paper/teal light theme).
+  Density rules (audit rows, library rows) are unchanged.
+- **Map interaction:** right inspector removed; project filters are radio-like
+  single-select; cards occupy the full content width; `?focus=` scrolls and
+  highlights the target card.
+- **Chinese UI coverage:** map badges, project metadata, enum labels and
+  relation nodes are localized; user data stays as stored.
+
+### Contract
+
+- Additive feature `map`; contract stays 3. No schema migration.
+- `GET /api/v1/activity` accepts optional `exclude_web_views=1` for legacy Web
+  detail reads.
+
 ## [0.11.0] — 2026-12-04
 
 ### Added

@@ -677,6 +677,10 @@ func (db *DB) ListAuditQuery(ctx context.Context, q store.AuditQuery) ([]store.A
 		where = append(where, "target_uid = ?")
 		args = append(args, q.TargetUID)
 	}
+
+	if q.ExcludeWebViews {
+		where = append(where, "NOT (agent = 'web' AND action = 'read' AND detail = 'mem_get')")
+	}
 	if q.Q != "" {
 		where = append(where, `(lower(coalesce(target_uid,'')) LIKE lower(?)
 			OR lower(coalesce(detail,'')) LIKE lower(?)

@@ -1,5 +1,7 @@
 # Web UI 视觉与交互规范（草案 v0.1）
 
+> **2026-12-04 注：颜色、表面与字体章节已由 [ADR-0012](adr/0012-observatory-visual-language.md) 的 Observatory 视觉语言取代；三支柱 IA 与密度原则继续有效。**
+
 - 状态：v0.2，已按实现校准（2026-12-03）
 - 相关：[ADR-0010](adr/0010-web-information-architecture.md)（三支柱 IA）、[docs/web.md](../docs/web.md)（路由）、[高保真稿](mockups/)
 - 适用范围：`web/` 控制台。本文只定义视觉、组件、布局与文案，不改数据契约。

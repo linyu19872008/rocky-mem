@@ -4,6 +4,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { api, formatApiError } from "../lib/api";
 import { label } from "../lib/labels";
 import { Button } from "./Button";
+import { useDialog } from "./dialog/DialogProvider";
 import { DataCard } from "./DataCard";
 import { RedactDiff, type DiffSegment } from "./RedactDiff";
 import { ExtractedBody } from "./ExtractedBody";
@@ -43,6 +44,7 @@ async function fileToBase64(file: File): Promise<string> {
 export function ComposeSheet(props: { mode: ComposeMode; onClose: () => void }) {
   const { mode, onClose } = props;
   const intl = useIntl();
+  const { confirm } = useDialog();
   const [params] = useSearchParams();
   const [tab, setTab] = useState<ComposeMode>(mode);
   const [busy, setBusy] = useState(false);
@@ -74,6 +76,38 @@ export function ComposeSheet(props: { mode: ComposeMode; onClose: () => void }) 
   const [distill, setDistill] = useState(false);
   const [srcDone, setSrcDone] = useState<{ sourceUid?: string; chunkCount?: number; distilledUid?: string } | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const draftKey = `rocky-mem.compose.draft.${mode}`;
+
+  // A draft survives navigation (sidebar/back/tab close) without a native
+  // unload prompt; it is removed on successful submit or discard.
+  useEffect(() => {
+    try {
+      const raw = sessionStorage.getItem(draftKey);
+      if (!raw) return;
+      const d = JSON.parse(raw) as Record<string, unknown>;
+      if (typeof d.memTitle === "string") setMemTitle(d.memTitle);
+      if (typeof d.memBody === "string") setMemBody(d.memBody);
+      if (typeof d.memType === "string") setMemType(d.memType);
+      if (typeof d.memKey === "string") setMemKey(d.memKey);
+      if (typeof d.memPinned === "boolean") setMemPinned(d.memPinned);
+      if (typeof d.memQuote === "string") setMemQuote(d.memQuote);
+      if (typeof d.expTitle === "string") setExpTitle(d.expTitle);
+      if (typeof d.expType === "string") setExpType(d.expType);
+      if (typeof d.symptom === "string") setSymptom(d.symptom);
+      if (typeof d.fix === "string") setFix(d.fix);
+      if (typeof d.appliesWhen === "string") setAppliesWhen(d.appliesWhen);
+      if (typeof d.invalidWhen === "string") setInvalidWhen(d.invalidWhen);
+      if (typeof d.outcome === "string") setOutcome(d.outcome);
+      if (typeof d.confidence === "string") setConfidence(d.confidence);
+      if (typeof d.evidence === "string") setEvidence(d.evidence);
+      if (typeof d.scope === "string") setScope(d.scope);
+      if (typeof d.cwd === "string") setCwd(d.cwd);
+      if (typeof d.srcTitle === "string") setSrcTitle(d.srcTitle);
+      if (typeof d.distill === "boolean") setDistill(d.distill);
+    } catch {
+      /* ignore malformed drafts */
+    }
+  }, [draftKey]);
 
   const dirty =
     tab === "memory"
@@ -82,21 +116,54 @@ export function ComposeSheet(props: { mode: ComposeMode; onClose: () => void }) 
         ? Boolean(expTitle.trim() || symptom.trim() || fix.trim() || appliesWhen.trim() || invalidWhen.trim() || evidence.trim())
         : Boolean(preview || srcTitle.trim());
 
-  function tryClose() {
-    if (dirty && !window.confirm(intl.formatMessage({ id: "compose.discardConfirm" }))) return;
-    onClose();
+  async function tryClose() {
+    if (!dirty) {
+      onClose();
+      return;
+    }
+    const discard = await confirm({
+      title: intl.formatMessage({ id: "compose.discardConfirm" }),
+      body: intl.formatMessage({ id: "compose.discardBody" }),
+      confirmLabel: intl.formatMessage({ id: "compose.discardAction" }),
+      cancelLabel: intl.formatMessage({ id: "compose.keepEditing" }),
+      tone: "danger",
+    });
+    if (discard) {
+      try { sessionStorage.removeItem(draftKey); } catch { /* ignore */ }
+      onClose();
+    }
   }
 
   useEffect(() => {
     function onKey(ev: KeyboardEvent) {
-      if (ev.key === "Escape") {
-        if (dirty && !window.confirm(intl.formatMessage({ id: "compose.discardConfirm" }))) return;
-        onClose();
-      }
+      if (ev.key === "Escape") void tryClose();
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onClose, dirty, intl]);
+  }, [dirty, onClose, confirm, intl]);
+
+  useEffect(() => {
+    try {
+      if (!dirty) {
+        sessionStorage.removeItem(draftKey);
+        return;
+      }
+      sessionStorage.setItem(
+        draftKey,
+        JSON.stringify({
+          memTitle, memBody, memType, memKey, memPinned, memQuote,
+          expTitle, expType, symptom, fix, appliesWhen, invalidWhen, outcome, confidence, evidence,
+          scope, cwd, srcTitle, distill,
+        }),
+      );
+    } catch {
+      /* storage may be unavailable; close still works */
+    }
+  }, [
+    draftKey, dirty, memTitle, memBody, memType, memKey, memPinned, memQuote,
+    expTitle, expType, symptom, fix, appliesWhen, invalidWhen, outcome, confidence, evidence,
+    scope, cwd, srcTitle, distill,
+  ]);
 
   function switchTab(next: ComposeMode) {
     setTab(next);
@@ -265,7 +332,7 @@ export function ComposeSheet(props: { mode: ComposeMode; onClose: () => void }) 
       : [];
 
   return (
-    <div className="compose-backdrop" onClick={tryClose} role="presentation">
+    <div className="compose-backdrop" onClick={() => void tryClose()} role="presentation">
       <aside
         className={`compose-sheet ${tab === "source" ? "compose-wide" : ""}`}
         onClick={(e) => e.stopPropagation()}
@@ -288,7 +355,7 @@ export function ComposeSheet(props: { mode: ComposeMode; onClose: () => void }) 
               </button>
             ))}
           </div>
-          <Button className="ghost sm" onClick={tryClose} aria-label={intl.formatMessage({ id: "compose.close" })}>
+          <Button className="ghost sm" onClick={() => void tryClose()} aria-label={intl.formatMessage({ id: "compose.close" })}>
             ✕
           </Button>
         </header>
@@ -306,7 +373,7 @@ export function ComposeSheet(props: { mode: ComposeMode; onClose: () => void }) 
                 <Button variant="primary" onClick={() => setDone(null)}>
                   <FormattedMessage id="compose.again" />
                 </Button>
-                <Button onClick={tryClose}>
+                <Button onClick={() => void tryClose()}>
                   <FormattedMessage id="compose.close" />
                 </Button>
               </div>
@@ -590,7 +657,7 @@ export function ComposeSheet(props: { mode: ComposeMode; onClose: () => void }) 
                     <Button variant="primary" onClick={() => setSrcDone(null)}>
                       <FormattedMessage id="ingest.again" />
                     </Button>
-                    <Button onClick={tryClose}>
+                    <Button onClick={() => void tryClose()}>
                       <FormattedMessage id="compose.close" />
                     </Button>
                   </div>

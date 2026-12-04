@@ -36,8 +36,9 @@ page by a test, so the list cannot drift from the documentation.
 | `feedback` | `POST /api/v1/feedback` | helpful / wrong / stale |
 | `browse` | `POST /api/v1/browse` | paginated listing for UIs |
 | `review` | `POST /api/v1/review/*` | the provisional/contested review queue |
-| `activity` | `GET /api/v1/activity` | append-only audit trail (agent, session, action); `until`/`action`/`agent`/`target_type`/`target_uid`/`q` filters plus `cursor` paging |
+| `activity` | `GET /api/v1/activity` | append-only audit trail (agent, session, action); `until`/`action`/`agent`/`target_type`/`target_uid`/`q` filters plus `cursor` paging; `exclude_web_views=1` hides legacy web detail reads (`agent=web`, `action=read`, `detail=mem_get`) |
 | `gaps` | `GET /api/v1/gaps` | zero-hit search queries for cold-start curation |
+| `map` | `GET /api/v1/map` | read-only fact map: entries, projects, tags, evidence counts, conflict pairs; no raw text |
 | `corpus` | `source` / `chunk` storage | long material returned in `## Background` |
 | `conflict.resolve` | `POST /api/v1/review/resolve` | adjudicate a contested pair |
 | `archive` | `POST /api/v1/archive` | soft-archive a memory or experience: kept in audit, dropped from retrieval |

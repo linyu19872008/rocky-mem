@@ -45,6 +45,11 @@
 | [adr/0008](adr/0008-corpus-layer.md) | 语料层（source / chunk）与 Background 上限 | 已采纳 |
 | [adr/0009](adr/0009-conflict-adjudication.md) | 冲突裁定：五种结局、理由必填、不进 MCP | 已采纳 |
 | [adr/0010](adr/0010-web-information-architecture.md) | Web 信息架构：知识库/收件箱/审计三入口与审计层 | 已采纳 |
+| [adr/0011](adr/0011-map-as-library-view.md) | 知识地图作为 Library 模式，不增加第四个导航项 | 已采纳 |
+| [adr/0012](adr/0012-observatory-visual-language.md) | Observatory 明暗视觉语言 | 已采纳 |
+| [adr/0013](adr/0013-settings-top-level.md) | 设置作为独立侧边栏入口（局部修订 ADR-0010） | 已采纳 |
+| [adr/0014](adr/0014-in-app-dialogs.md) | 应用内 Dialog，禁止原生 confirm/prompt | 已采纳 |
+| [adr/0015](adr/0015-web-read-audit.md) | 网页详情读取不进入主审计（Agent/MCP 读取保留） | 已采纳 |
 
 ## 建议阅读顺序
 

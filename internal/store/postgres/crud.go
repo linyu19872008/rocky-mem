@@ -653,6 +653,9 @@ func (db *DB) ListAuditQuery(ctx context.Context, q store.AuditQuery) ([]store.A
 	if q.TargetUID != "" {
 		where = append(where, "target_uid = "+arg(q.TargetUID))
 	}
+	if q.ExcludeWebViews {
+		where = append(where, "NOT (agent = 'web' AND action = 'read' AND detail = 'mem_get')")
+	}
 	if q.Q != "" {
 		like := "%" + q.Q + "%"
 		a, b, c, d, e := arg(like), arg(like), arg(like), arg(like), arg(like)

@@ -5,6 +5,7 @@ import { api, formatApiError } from "../lib/api";
 import { labelAny, label } from "../lib/labels";
 import { relativeTime } from "../lib/activity";
 import { Icon } from "../components/Icon";
+import { KnowledgeMap } from "../components/KnowledgeMap";
 
 type EntryItem = {
   uid: string;
@@ -46,7 +47,9 @@ export function LibraryPage() {
   const intl = useIntl();
   const location = useLocation();
   const { pathname } = location;
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
+  // Map is the default Library mode; the list is the explicit alternative.
+  const view = params.get("view") === "list" ? "list" : "map";
   const initialKind = params.get("kind");
   const initialTrust = params.get("trust");
 
@@ -154,6 +157,18 @@ export function LibraryPage() {
   const from = total === 0 ? 0 : page * PAGE_SIZE + 1;
   const to = Math.min(total, (page + 1) * PAGE_SIZE);
 
+  if (view === "map") {
+    return (
+      <KnowledgeMap
+        onList={() => {
+          const next = new URLSearchParams(params);
+          next.set("view", "list");
+          setParams(next);
+        }}
+      />
+    );
+  }
+
   return (
     <>
       <div className="page-head">
@@ -166,6 +181,24 @@ export function LibraryPage() {
           </p>
         </div>
         <div className="head-actions">
+          <div className="segmented" role="tablist" aria-label={intl.formatMessage({ id: "map.view" })}>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={false}
+              onClick={() => {
+                const next = new URLSearchParams(params);
+                next.set("view", "map");
+                if (q) next.set("q", q);
+                if (kind !== "all") next.set("kind", kind);
+                if (trust !== "active") next.set("trust", trust);
+                setParams(next);
+              }}
+            >
+              <FormattedMessage id="map.view.map" />
+            </button>
+            <button type="button" role="tab" aria-selected={true} className="active"><FormattedMessage id="map.view.list" /></button>
+          </div>
           <button
             type="button"
             className="icon-btn"

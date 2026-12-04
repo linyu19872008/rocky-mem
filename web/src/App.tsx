@@ -3,6 +3,7 @@ import { AppShell } from "./components/AppShell";
 import { EntryDetail } from "./components/EntryDetail";
 import { LocaleProvider } from "./lib/i18n";
 import { ThemeProvider } from "./lib/theme";
+import { DialogProvider } from "./components/dialog/DialogProvider";
 import { LibraryPage } from "./pages/LibraryPage";
 import { InboxPage } from "./pages/InboxPage";
 import { AuditPage } from "./pages/AuditPage";
@@ -59,9 +60,11 @@ export function App() {
   return (
     <ThemeProvider>
       <LocaleProvider>
-        <BrowserRouter>
-          <ShellRoutes />
-        </BrowserRouter>
+        <DialogProvider>
+          <BrowserRouter>
+            <ShellRoutes />
+          </BrowserRouter>
+        </DialogProvider>
       </LocaleProvider>
     </ThemeProvider>
   );

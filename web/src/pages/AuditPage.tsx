@@ -66,6 +66,7 @@ export function AuditPage() {
   const [target, setTarget] = useState("all");
   const [text, setText] = useState("");
   const [appliedText, setAppliedText] = useState("");
+  const [showWebViews, setShowWebViews] = useState(false);
 
   const [items, setItems] = useState<ActivityItem[]>([]);
   const [total, setTotal] = useState(0);
@@ -106,6 +107,7 @@ export function AuditPage() {
     if (actor) p.set("agent", actor);
     if (target !== "all") p.set("target_type", target);
     if (appliedText) p.set("q", appliedText);
+    if (!showWebViews) p.set("exclude_web_views", "1");
     if (cursor) p.set("cursor", cursor);
     return p.toString();
   }
@@ -137,7 +139,7 @@ export function AuditPage() {
       alive = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [since, until, action, actor, target, appliedText, reloadKey, intl]);
+  }, [since, until, action, actor, target, appliedText, showWebViews, reloadKey, intl]);
 
   useEffect(() => {
     if (view !== "gaps") return;
@@ -168,7 +170,7 @@ export function AuditPage() {
       setBusy(false);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [nextCursor, busy, since, until, action, actor, target, appliedText, intl]);
+  }, [nextCursor, busy, since, until, action, actor, target, appliedText, showWebViews, intl]);
 
   const summary = useMemo(() => {
     const out = { reads: 0, writes: 0, reviews: 0, imports: 0, misses: 0 };
@@ -222,7 +224,7 @@ export function AuditPage() {
     return [...map.entries()].sort((a, b) => (b[1][0]?.ts || 0) - (a[1][0]?.ts || 0));
   }, [items]);
 
-  const hasFilters = action !== "all" || actor !== "" || target !== "all" || appliedText !== "" || custom;
+  const hasFilters = action !== "all" || actor !== "" || target !== "all" || appliedText !== "" || custom || showWebViews;
 
   function reset() {
     setAction("all");
@@ -234,6 +236,7 @@ export function AuditPage() {
     setFrom("");
     setTo("");
     setDays(30);
+    setShowWebViews(false);
   }
 
   function renderTarget(item: ActivityItem) {
@@ -400,6 +403,10 @@ export function AuditPage() {
             aria-label={intl.formatMessage({ id: "activity.filter.placeholder" })}
           />
         </div>
+        <label className="audit-web-toggle">
+          <input type="checkbox" checked={showWebViews} onChange={(e) => setShowWebViews(e.target.checked)} />
+          <FormattedMessage id="audit.filter.webViews" />
+        </label>
         {hasFilters ? (
           <button type="button" className="btn btn-ghost sm" style={{ marginInlineStart: "auto" }} onClick={reset}>
             <FormattedMessage id="activity.filter.clear" />

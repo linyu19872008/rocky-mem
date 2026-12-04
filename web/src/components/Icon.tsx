@@ -15,6 +15,7 @@ export type IconName =
   | "chevronLeft"
   | "filter"
   | "copy"
+  | "check"
   | "archive"
   | "x"
   | "bookmark"
@@ -73,6 +74,7 @@ const paths: Record<IconName, ReactElement> = {
   chevronLeft: <polyline points="15 18 9 12 15 6" />,
   chevronDown: <polyline points="6 9 12 15 18 9" />,
   filter: <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />,
+  check: <polyline points="20 6 9 17 4 12" />,
   copy: (
     <>
       <rect x="9" y="9" width="13" height="13" rx="2" />

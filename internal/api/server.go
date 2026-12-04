@@ -30,6 +30,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/v1/stats", s.auth(s.handleStats))
 	mux.HandleFunc("GET /api/v1/activity", s.auth(s.handleActivity))
 	mux.HandleFunc("GET /api/v1/gaps", s.auth(s.handleGaps))
+	mux.HandleFunc("GET /api/v1/map", s.auth(s.handleMap))
 	mux.HandleFunc("POST /api/v1/context", s.auth(s.handleContext))
 	mux.HandleFunc("POST /api/v1/search", s.auth(s.handleSearch))
 	mux.HandleFunc("POST /api/v1/browse", s.auth(s.handleBrowse))
@@ -127,6 +128,32 @@ func (s *Server) handleGaps(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, out)
 }
 
+func (s *Server) handleMap(w http.ResponseWriter, r *http.Request) {
+	q := r.URL.Query()
+	in := core.MapInput{
+		Kind:  q.Get("kind"),
+		Trust: q.Get("trust"),
+		Q:     q.Get("q"),
+		Tag:   q.Get("tag"),
+	}
+	if v := q.Get("limit"); v != "" {
+		in.Limit, _ = strconv.Atoi(v)
+	}
+	for _, p := range strings.Split(q.Get("projects"), ",") {
+		if p = strings.TrimSpace(p); p != "" {
+			if id, err := strconv.ParseInt(p, 10, 64); err == nil {
+				in.Projects = append(in.Projects, id)
+			}
+		}
+	}
+	out, err := s.Svc.Map(r.Context(), in)
+	if err != nil {
+		writeErr(w, statusOf(err), errs.As(err))
+		return
+	}
+	writeJSON(w, http.StatusOK, out)
+}
+
 func (s *Server) handleActivity(w http.ResponseWriter, r *http.Request) {
 	// Legacy params (since/limit) stay lenient: a malformed value was ignored
 	// before and must keep being ignored, or an old client starts failing.
@@ -151,6 +178,8 @@ func (s *Server) handleActivity(w http.ResponseWriter, r *http.Request) {
 		TargetType: r.URL.Query().Get("target_type"),
 		TargetUID:  r.URL.Query().Get("target_uid"),
 		Q:          r.URL.Query().Get("q"),
+		ExcludeWebViews: r.URL.Query().Get("exclude_web_views") == "1" ||
+			strings.EqualFold(r.URL.Query().Get("exclude_web_views"), "true"),
 	}
 	// A malformed cursor is a client bug with no safe default: guessing the
 	// page boundary would silently return the wrong window.
