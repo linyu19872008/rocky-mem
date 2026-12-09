@@ -9,6 +9,7 @@ Solo `rockymem serve` embeds a Vite + React + FormatJS app (ADR-0005).
 | App | `web/` — TypeScript, Vite, React Router |
 | i18n | `react-intl` + `web/locales/{en,zh-CN}.json` |
 | Theme | CSS variables + `data-theme`; System / Light / Dark segmented control |
+| Charts | Recharts in a lazy-loaded `/analytics` chunk; CSS tokens for all series colors |
 | Shell | Left sidebar (grouped) + top bar (version, locale, theme, Local badge) |
 | Embed | Build output → `internal/web/dist` via `go:embed` |
 | Auth | HttpOnly cookie `rocky_mem_session` (same token as Bearer) |
@@ -33,7 +34,7 @@ pnpm --dir web dev  # terminal 2 — proxies /api to :7432
 ## Layout
 
 - **Top bar:** brand, **＋ New** (compose sheet), settings.
-- **Side nav:** Library (`/`) · Inbox (`/inbox`) · Audit (`/audit`) · Settings (`/settings`) — the three work intents from ADR-0010 plus a utility entry; the map is the Library default (`?view=list` for the list).
+- **Side nav:** Analytics (`/analytics`) · Library (`/`) · Inbox (`/inbox`) · Audit (`/audit`) · Settings (`/settings`) — the three work intents from ADR-0010 plus a read-only metrics entry and a utility entry; the map is the Library default (`?view=list` for the list).
 - **Page body:** `PageHeader` (title + actions) → optional filters → content.
 
 ## Routes
@@ -44,12 +45,15 @@ pnpm --dir web dev  # terminal 2 — proxies /api to :7432
 | `/m/{uid}` | Entry detail beside the list; deep linkable (evidence, conflict compare, history, archive) |
 | `/inbox` | Conflicts + single contested entries + provisional entries + zero-hit gaps with status tabs (open/resolved/no-action); each open gap has a primary “record experience” action plus a menu for resolved/no-action, and recording from a gap closes it |
 | `/audit` | Timeline / by session / by entry / misses; `GET /api/v1/activity` with range + filters |
+| `/analytics` | Read-only aggregates: 7/30/90/custom range, knowledge growth, search quality, review throughput, gap flow, trust mix and top tags; `GET /api/v1/analytics` |
 | `/settings` | Preferences / doctor / backup / reindex / L1 export |
 | `/?compose=memory\|experience\|source` | Compose sheet; `source` is the two-phase ingest |
 
 Old paths (`/library`, `/review`, `/overview`, `/activity`, `/gaps`, `/entry?uid=`, `/remember`, `/record`, `/ingest`) redirect client-side so bookmarks and terminal hints keep working.
 
 Audit requests accept `since`, `until`, `action`, `agent`, `target_type`, `target_uid`, `q`, `cursor`, `limit`; responses add `total`, `truncated`, `next_cursor`. Read events also carry additive `detail_kind` / `detail_query` / `detail_matched` / `detail_returned` fields: one audit row per call, and a zero-hit search is `detail_matched === 0` rather than a second row.
+
+Analytics uses `GET /api/v1/analytics?from=&to=&bucket=&tz_offset=`. It returns only aggregates (no bodies or query text). The hit-rate denominator excludes legacy search rows without hit counts; those rows are reported in `meta.legacy_search_rows`. Web-view reads are excluded from retrieval metrics. The page is lazy-loaded so Recharts does not enter the Library bundle.
 
 ## Locale resolution
 

@@ -8,6 +8,7 @@ type Hit = { uid: string; kind: string; title: string; trust?: string; preview?:
 type PackResult = { hits?: Hit[]; uids?: string[] };
 
 const QUICK = [
+  { to: "/analytics", key: "nav.analytics", icon: "chart" as const },
   { to: "/", key: "nav.library", icon: "book" as const },
   { to: "/inbox", key: "nav.inbox", icon: "inbox" as const },
   { to: "/audit", key: "nav.audit", icon: "activity" as const },

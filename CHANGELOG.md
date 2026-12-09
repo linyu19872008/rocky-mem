@@ -9,6 +9,30 @@ Until `1.0.0`, minor versions may include breaking changes. Breaking changes are
 always marked `!` in the commit subject and listed under **Changed** with a
 migration note.
 
+## [0.15.0] — 2026-12-09
+
+### Added
+
+- **Analytics dashboard.** New `/analytics` page with range presets (7/30/90
+  days and custom), knowledge growth, retrieval quality, review throughput,
+  gap flow, trust mix and top tags. Growth switches between new/cumulative
+  counts on one numeric axis; each series is plotted at its real value, so zero
+  stays zero. Charts are lazy-loaded so the library page keeps its bundle.
+- **Aggregation API.** `GET /api/v1/analytics` returns a schema-versioned
+  snapshot and time series for the selected window: active knowledge,
+  created entries, searches and hit rate, review decisions, gap rulings,
+  trust/types/tags breakdowns. It returns aggregates only — no bodies, no
+  query text. Web browsing reads are excluded from retrieval metrics; legacy
+  search rows without hit counts are reported separately and kept out of the
+  rate denominator.
+- **Schema 8.** Adds creation-time and audit-action indexes used by analytics.
+
+### Changed
+
+- The sidebar and command palette now include “Analytics”, ordered between
+  Audit and Settings.
+- `make test` now runs `pnpm --dir web typecheck` so local gates match CI.
+
 ## [0.14.0] — 2026-12-09
 
 ### Added

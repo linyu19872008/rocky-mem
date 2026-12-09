@@ -158,6 +158,13 @@ func TestCookieAuthAndWebSession(t *testing.T) {
 		t.Fatalf("settings spa shell: %d", rr4.Code)
 	}
 
+	req4b := httptest.NewRequest(http.MethodGet, "/analytics", nil)
+	rr4b := httptest.NewRecorder()
+	h.ServeHTTP(rr4b, req4b)
+	if rr4b.Code != http.StatusOK || !strings.Contains(rr4b.Body.String(), `id="root"`) {
+		t.Fatalf("analytics spa shell: %d", rr4b.Code)
+	}
+
 	// Locale from Accept-Language is injected into boot JSON.
 	req5 := httptest.NewRequest(http.MethodGet, "/", nil)
 	req5.Header.Set("Accept-Language", "zh-CN,zh;q=0.9")

@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/linyu19872008/rocky-mem/internal/auditdetail"
 	"github.com/linyu19872008/rocky-mem/internal/config"
@@ -30,6 +31,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /health", s.auth(s.handleHealth))
 	mux.HandleFunc("GET /api/v1/doctor", s.auth(s.handleDoctor))
 	mux.HandleFunc("GET /api/v1/stats", s.auth(s.handleStats))
+	mux.HandleFunc("GET /api/v1/analytics", s.auth(s.handleAnalytics))
 	mux.HandleFunc("GET /api/v1/activity", s.auth(s.handleActivity))
 	mux.HandleFunc("GET /api/v1/gaps", s.auth(s.handleGaps))
 	mux.HandleFunc("POST /api/v1/gaps/resolve", s.auth(s.handleGapResolve))
@@ -126,6 +128,37 @@ func (s *Server) handleStats(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, statusOf(err), errs.As(err))
 		return
 	}
+	writeJSON(w, http.StatusOK, out)
+}
+
+func (s *Server) handleAnalytics(w http.ResponseWriter, r *http.Request) {
+	now := time.Now().Unix()
+	from := now - 30*24*60*60
+	to := now
+	if v := r.URL.Query().Get("from"); v != "" {
+		if n, err := strconv.ParseInt(v, 10, 64); err == nil {
+			from = n
+		}
+	}
+	if v := r.URL.Query().Get("to"); v != "" {
+		if n, err := strconv.ParseInt(v, 10, 64); err == nil {
+			to = n
+		}
+	}
+	tz := 0
+	if v := r.URL.Query().Get("tz_offset"); v != "" {
+		if n, err := strconv.Atoi(v); err == nil {
+			tz = n
+		}
+	}
+	out, err := s.Svc.Analytics(r.Context(), core.AnalyticsInput{
+		From: from, To: to, Bucket: r.URL.Query().Get("bucket"), TZOffset: tz,
+	})
+	if err != nil {
+		writeErr(w, statusOf(err), errs.As(err))
+		return
+	}
+	w.Header().Set("Cache-Control", "no-store")
 	writeJSON(w, http.StatusOK, out)
 }
 

@@ -298,9 +298,41 @@ type Store interface {
 	// The count ignores the cursor and the limit, so callers can say "N more".
 	ListAuditQuery(ctx context.Context, q AuditQuery) (rows []AuditRow, total int, err error)
 
+	AnalyticsSnapshot(ctx context.Context) (AnalyticsSnapshot, error)
+	AnalyticsCreated(ctx context.Context, from, to int64) ([]CreatedEvent, error)
+
 	Doctor(ctx context.Context) (DoctorReport, error)
 	Backup(ctx context.Context, destPath string) error
 	WithTx(ctx context.Context, fn func(Store) error) error
+}
+
+type CreatedEvent struct {
+	TS   int64
+	Kind string
+}
+
+type TrustCount struct {
+	Trust string `json:"trust"`
+	Count int    `json:"count"`
+}
+
+type TypeCount struct {
+	Type  string `json:"type"`
+	Count int    `json:"count"`
+}
+
+type TagCount struct {
+	Tag   string `json:"tag"`
+	Count int    `json:"count"`
+}
+
+type AnalyticsSnapshot struct {
+	ActiveMemory     int
+	ActiveExperience int
+	ActiveSource     int
+	Trust            []TrustCount
+	Types            []TypeCount
+	Tags             []TagCount
 }
 
 // AuditRow is one audit trail entry.

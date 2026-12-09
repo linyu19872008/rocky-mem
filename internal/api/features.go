@@ -27,6 +27,7 @@ var Features = []string{
 	"activity",         // GET /api/v1/activity
 	"gaps",             // GET /api/v1/gaps
 	"map",              // GET /api/v1/map (fact-only knowledge map)
+	"analytics",        // GET /api/v1/analytics (range-scoped aggregates)
 	"corpus",           // source/chunk storage and the Background section
 	"conflict.resolve", // PUT /api/v1/review/resolve
 	"archive",          // POST /api/v1/archive (soft-archive a memory or experience)

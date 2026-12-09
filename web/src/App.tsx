@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useSearchParams, type Location } from "react-router-dom";
 import { AppShell } from "./components/AppShell";
 import { EntryDetail } from "./components/EntryDetail";
@@ -9,6 +10,8 @@ import { InboxPage } from "./pages/InboxPage";
 import { AuditPage } from "./pages/AuditPage";
 import { SettingsPage } from "./pages/SettingsPage";
 import type { ComposeMode } from "./components/ComposeSheet";
+
+const AnalyticsPage = lazy(() => import("./pages/AnalyticsPage").then((m) => ({ default: m.AnalyticsPage })));
 
 function LegacyEntryRedirect() {
   const [params] = useSearchParams();
@@ -32,6 +35,14 @@ function ShellRoutes() {
         <Route path="/" element={<LibraryPage />} />
         <Route path="inbox" element={<InboxPage />} />
         <Route path="audit" element={<AuditPage />} />
+        <Route
+          path="analytics"
+          element={
+            <Suspense fallback={<div className="page-loading" aria-busy="true" />}>
+              <AnalyticsPage />
+            </Suspense>
+          }
+        />
         <Route path="settings" element={<SettingsPage />} />
 
         {/* Old URLs stay alive: bookmarks, terminal hints and audit links. */}
