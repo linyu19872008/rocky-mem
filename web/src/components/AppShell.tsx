@@ -103,6 +103,10 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
 
         <nav className="nav" aria-label={intl.formatMessage({ id: "shell.nav" })}>
+          <NavLink to="/analytics" className={() => `nav-item ${activePath === "/analytics" ? "active" : ""}`} onClick={closeNav}>
+            <Icon name="chart" size={16} />
+            <FormattedMessage id="nav.analytics" />
+          </NavLink>
           <NavLink to="/" end className={() => `nav-item ${activePath === "/" ? "active" : ""}`} onClick={closeNav}>
             <Icon name="book" size={16} />
             <FormattedMessage id="nav.library" />
@@ -115,10 +119,6 @@ export function AppShell({ children }: { children: ReactNode }) {
           <NavLink to="/audit" className={() => `nav-item ${activePath === "/audit" ? "active" : ""}`} onClick={closeNav}>
             <Icon name="activity" size={16} />
             <FormattedMessage id="nav.audit" />
-          </NavLink>
-          <NavLink to="/analytics" className={() => `nav-item ${activePath === "/analytics" ? "active" : ""}`} onClick={closeNav}>
-            <Icon name="chart" size={16} />
-            <FormattedMessage id="nav.analytics" />
           </NavLink>
           <NavLink to="/settings" className={() => `nav-item ${activePath === "/settings" ? "active" : ""}`} onClick={closeNav}>
             <Icon name="settings" size={16} />

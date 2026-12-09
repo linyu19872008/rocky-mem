@@ -34,7 +34,7 @@ pnpm --dir web dev  # terminal 2 — proxies /api to :7432
 ## Layout
 
 - **Top bar:** brand, **＋ New** (compose sheet), settings.
-- **Side nav:** Library (`/`) · Inbox (`/inbox`) · Audit (`/audit`) · Analytics (`/analytics`) · Settings (`/settings`) — the three work intents from ADR-0010 plus a read-only metrics entry and a utility entry; the map is the Library default (`?view=list` for the list).
+- **Side nav:** Analytics (`/analytics`) · Library (`/`) · Inbox (`/inbox`) · Audit (`/audit`) · Settings (`/settings`) — the three work intents from ADR-0010 plus a read-only metrics entry and a utility entry; the map is the Library default (`?view=list` for the list).
 - **Page body:** `PageHeader` (title + actions) → optional filters → content.
 
 ## Routes
