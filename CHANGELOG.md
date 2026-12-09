@@ -20,7 +20,7 @@ migration note.
   stays zero. Charts are lazy-loaded so the library page keeps its bundle.
 - **Aggregation API.** `GET /api/v1/analytics` returns a schema-versioned
   snapshot and time series for the selected window: active knowledge,
-  created entries, searches and zero-hit rate, review decisions, gap rulings,
+  created entries, searches and hit rate, review decisions, gap rulings,
   trust/types/tags breakdowns. It returns aggregates only — no bodies, no
   query text. Web browsing reads are excluded from retrieval metrics; legacy
   search rows without hit counts are reported separately and kept out of the

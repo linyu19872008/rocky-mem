@@ -38,6 +38,8 @@ type AnalyticsResult = {
     searches_previous: number;
     zero_hit_rate: number | null;
     zero_hit_rate_delta: number | null;
+    hit_rate: number | null;
+    hit_rate_delta: number | null;
     open_gaps: number;
     resolved_gaps: number;
     ignored_gaps: number;
@@ -304,7 +306,8 @@ export function AnalyticsPage() {
       const total = series.search.total[i] || 0;
       const zero = series.search.zero_hit[i] || 0;
       const counted = total - (series.search.uncounted[i] || 0);
-      return { label: shortDate(label), total, zero, rate: counted > 0 ? zero / counted : null };
+      const hits = counted - zero;
+      return { label: shortDate(label), total, zero, rate: counted > 0 ? hits / counted : null };
     });
   }, [series]);
 
@@ -333,7 +336,7 @@ export function AnalyticsPage() {
   const totalTrust = trust.reduce((sum, item) => sum + item.count, 0);
   const createdDelta = data && data.summary.created_previous > 0 ? signed(data.summary.created_delta) : "";
   const searchesDelta = data && data.summary.searches_previous > 0 ? signed(data.summary.searches_delta) : "";
-  const zeroRate = data?.summary.zero_hit_rate ?? null;
+  const hitRate = data?.summary.hit_rate ?? null;
 
   return (
     <>
@@ -435,7 +438,7 @@ export function AnalyticsPage() {
               tone={data.summary.searches_delta >= 0 ? "good" : "bad"}
               sub={
                 <span>
-                  <FormattedMessage id="analytics.kpi.zeroRate" values={{ rate: pct(zeroRate) }} />
+                  <FormattedMessage id="analytics.kpi.hitRate" values={{ rate: pct(hitRate) }} />
                   {data.meta.legacy_search_rows > 0 ? (
                     <> · <FormattedMessage id="analytics.kpi.legacy" values={{ count: data.meta.legacy_search_rows }} /></>
                   ) : null}
@@ -547,7 +550,7 @@ export function AnalyticsPage() {
                   </BarChart>
                 </ResponsiveContainer>
               </div>
-              <div className="chart-subhead"><FormattedMessage id="analytics.chart.zeroRate" /></div>
+              <div className="chart-subhead"><span className="chart-subhead-dot" style={{ background: "var(--ok)" }} /><FormattedMessage id="analytics.chart.hitRate" /></div>
               <div className="chart-body rate-chart">
                 <ResponsiveContainer width="100%" height="100%">
                   <LineChart data={searchSeries} margin={{ top: 4, right: 8, bottom: 0, left: 0 }}>
@@ -555,7 +558,7 @@ export function AnalyticsPage() {
                     <XAxis dataKey="label" tick={{ fill: "var(--muted)", fontSize: 11 }} tickLine={false} axisLine={false} minTickGap={24} />
                     <YAxis domain={[0, 1]} tickFormatter={(v) => `${Math.round(Number(v) * 100)}%`} tick={{ fill: "var(--muted)", fontSize: 11 }} tickLine={false} axisLine={false} width={44} />
                     <Tooltip content={<ChartTooltip percent />} cursor={{ stroke: "var(--line-strong)" }} />
-                    <Line type="monotone" dataKey="rate" name={intl.formatMessage({ id: "analytics.legend.rate" })} stroke="var(--conflict)" strokeWidth={2} dot={{ r: 2, fill: "var(--conflict)", strokeWidth: 0 }} connectNulls={false}  isAnimationActive={false} />
+                    <Line type="monotone" dataKey="rate" name={intl.formatMessage({ id: "analytics.legend.rate" })} stroke="var(--ok)" strokeWidth={2} dot={{ r: 2, fill: "var(--ok)", strokeWidth: 0 }} connectNulls={false}  isAnimationActive={false} />
                   </LineChart>
                 </ResponsiveContainer>
               </div>
@@ -645,6 +648,7 @@ export function AnalyticsPage() {
                     <th><FormattedMessage id="analytics.legend.source" /></th>
                     <th><FormattedMessage id="analytics.legend.searches" /></th>
                     <th><FormattedMessage id="analytics.legend.zero" /></th>
+                    <th><FormattedMessage id="analytics.chart.hitRate" /></th>
                     <th><FormattedMessage id="analytics.legend.approved" /></th>
                     <th><FormattedMessage id="analytics.legend.rejected" /></th>
                     <th><FormattedMessage id="analytics.legend.new" /></th>
@@ -661,6 +665,11 @@ export function AnalyticsPage() {
                       <td>{series.created.source[i]}</td>
                       <td>{series.search.total[i]}</td>
                       <td>{series.search.zero_hit[i]}</td>
+                      <td>
+                        {series.search.total[i] - (series.search.uncounted[i] || 0) > 0
+                          ? `${Math.round(((series.search.total[i] - (series.search.uncounted[i] || 0) - series.search.zero_hit[i]) / (series.search.total[i] - (series.search.uncounted[i] || 0))) * 100)}%`
+                          : "—"}
+                      </td>
                       <td>{series.review.approved[i]}</td>
                       <td>{series.review.rejected[i]}</td>
                       <td>{series.gaps.new[i]}</td>

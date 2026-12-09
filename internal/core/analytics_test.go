@@ -52,6 +52,9 @@ func TestAnalyticsSummaryAndSeries(t *testing.T) {
 	if out.Summary.ZeroHitRate == nil || *out.Summary.ZeroHitRate != 0.5 {
 		t.Fatalf("zero-hit rate = %v", out.Summary.ZeroHitRate)
 	}
+	if out.Summary.HitRate == nil || *out.Summary.HitRate != 0.5 {
+		t.Fatalf("hit rate = %v", out.Summary.HitRate)
+	}
 	if out.Summary.OpenGaps != 0 || out.Summary.ResolvedGaps != 1 {
 		t.Fatalf("gap summary = %+v", out.Summary)
 	}

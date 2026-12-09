@@ -48,6 +48,8 @@ type AnalyticsSummary struct {
 	SearchesPrevious int      `json:"searches_previous"`
 	ZeroHitRate      *float64 `json:"zero_hit_rate"`
 	ZeroHitRateDelta *float64 `json:"zero_hit_rate_delta"`
+	HitRate          *float64 `json:"hit_rate"`
+	HitRateDelta     *float64 `json:"hit_rate_delta"`
 	OpenGaps         int      `json:"open_gaps"`
 	ResolvedGaps     int      `json:"resolved_gaps"`
 	IgnoredGaps      int      `json:"ignored_gaps"`
@@ -212,11 +214,15 @@ func (s *Service) Analytics(ctx context.Context, in AnalyticsInput) (*AnalyticsR
 	}
 	if current.counted > 0 {
 		rate := float64(current.zeroHits) / float64(current.counted)
+		hit := 1 - rate
 		summary.ZeroHitRate = &rate
+		summary.HitRate = &hit
 	}
 	if current.counted > 0 && previous.counted > 0 {
 		delta := float64(current.zeroHits)/float64(current.counted) - float64(previous.zeroHits)/float64(previous.counted)
+		hitDelta := -delta
 		summary.ZeroHitRateDelta = &delta
+		summary.HitRateDelta = &hitDelta
 	}
 	for _, status := range current.gapState {
 		switch status {

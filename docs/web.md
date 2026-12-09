@@ -53,7 +53,7 @@ Old paths (`/library`, `/review`, `/overview`, `/activity`, `/gaps`, `/entry?uid
 
 Audit requests accept `since`, `until`, `action`, `agent`, `target_type`, `target_uid`, `q`, `cursor`, `limit`; responses add `total`, `truncated`, `next_cursor`. Read events also carry additive `detail_kind` / `detail_query` / `detail_matched` / `detail_returned` fields: one audit row per call, and a zero-hit search is `detail_matched === 0` rather than a second row.
 
-Analytics uses `GET /api/v1/analytics?from=&to=&bucket=&tz_offset=`. It returns only aggregates (no bodies or query text). The zero-hit rate denominator excludes legacy search rows without hit counts; those rows are reported in `meta.legacy_search_rows`. Web-view reads are excluded from retrieval metrics. The page is lazy-loaded so Recharts does not enter the Library bundle.
+Analytics uses `GET /api/v1/analytics?from=&to=&bucket=&tz_offset=`. It returns only aggregates (no bodies or query text). The hit-rate denominator excludes legacy search rows without hit counts; those rows are reported in `meta.legacy_search_rows`. Web-view reads are excluded from retrieval metrics. The page is lazy-loaded so Recharts does not enter the Library bundle.
 
 ## Locale resolution
 

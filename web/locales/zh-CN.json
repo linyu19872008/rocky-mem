@@ -748,7 +748,6 @@
   "analytics.kpi.created": "本期新增",
   "analytics.kpi.vsPrev": "对比上期",
   "analytics.kpi.searches": "检索次数",
-  "analytics.kpi.zeroRate": "零命中率 {rate}",
   "analytics.kpi.gaps": "待处理缺口",
   "analytics.kpi.pending": "待审 {count} 条",
   "analytics.chart.growth": "知识增长",
@@ -778,9 +777,8 @@
   "analytics.trust.contested": "争议",
   "analytics.trust.stale": "过期",
   "analytics.chart.search": "检索质量",
-  "analytics.chart.searchHint": "上：检索量；下：零命中率",
-  "analytics.chart.zeroRate": "零命中率",
-  "analytics.legacy": "{count} 条旧检索无匹配计数，未计入零命中率",
+  "analytics.chart.searchHint": "上：检索量；下：命中率",
+  "analytics.legacy": "{count} 条旧检索无匹配计数，未计入命中率",
   "analytics.chart.review": "审核吞吐",
   "analytics.chart.reviewHint": "当前待审 {pending} 条",
   "analytics.chart.gaps": "缺口流转",
@@ -794,5 +792,7 @@
   "analytics.truncated": "数据量过大，已截断",
   "analytics.kpi.legacy": "旧记录 {count} 条未计入",
   "analytics.kpi.gapsSub": "范围内 · 待审 {count} 条",
-  "analytics.kpi.noPrev": "上期无数据"
+  "analytics.kpi.noPrev": "上期无数据",
+  "analytics.kpi.hitRate": "命中率 {rate}",
+  "analytics.chart.hitRate": "命中率"
 }

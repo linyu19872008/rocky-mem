@@ -748,7 +748,6 @@
   "analytics.kpi.created": "Created",
   "analytics.kpi.vsPrev": "vs previous period",
   "analytics.kpi.searches": "Searches",
-  "analytics.kpi.zeroRate": "zero-hit rate {rate}",
   "analytics.kpi.gaps": "Open gaps",
   "analytics.kpi.pending": "{count} pending review",
   "analytics.chart.growth": "Knowledge growth",
@@ -778,9 +777,8 @@
   "analytics.trust.contested": "Contested",
   "analytics.trust.stale": "Stale",
   "analytics.chart.search": "Search quality",
-  "analytics.chart.searchHint": "Top: volume; bottom: zero-hit rate",
-  "analytics.chart.zeroRate": "Zero-hit rate",
-  "analytics.legacy": "{count} legacy searches had no hit data and are excluded from the rate",
+  "analytics.chart.searchHint": "Top: volume; bottom: hit rate",
+  "analytics.legacy": "{count} legacy searches had no hit data and are excluded from the hit rate",
   "analytics.chart.review": "Review throughput",
   "analytics.chart.reviewHint": "{pending} pending review now",
   "analytics.chart.gaps": "Gap flow",
@@ -794,5 +792,7 @@
   "analytics.truncated": "Data too large; truncated",
   "analytics.kpi.legacy": "{count} legacy rows excluded",
   "analytics.kpi.gapsSub": "In range · {count} pending review",
-  "analytics.kpi.noPrev": "No data in previous period"
+  "analytics.kpi.noPrev": "No data in previous period",
+  "analytics.kpi.hitRate": "hit rate {rate}",
+  "analytics.chart.hitRate": "Hit rate"
 }
