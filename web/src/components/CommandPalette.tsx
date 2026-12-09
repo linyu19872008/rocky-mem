@@ -11,6 +11,7 @@ const QUICK = [
   { to: "/", key: "nav.library", icon: "book" as const },
   { to: "/inbox", key: "nav.inbox", icon: "inbox" as const },
   { to: "/audit", key: "nav.audit", icon: "activity" as const },
+  { to: "/analytics", key: "nav.analytics", icon: "chart" as const },
   { to: "/settings", key: "nav.settings", icon: "settings" as const },
 ];
 

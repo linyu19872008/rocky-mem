@@ -28,7 +28,8 @@ export type IconName =
   | "refresh"
   | "more"
   | "menu"
-  | "info";
+  | "info"
+  | "chart";
 
 const paths: Record<IconName, ReactElement> = {
   book: (
@@ -148,6 +149,11 @@ const paths: Record<IconName, ReactElement> = {
       <circle cx="12" cy="12" r="9" />
       <path d="M12 11v5" />
       <circle cx="12" cy="8" r="0.6" fill="currentColor" stroke="none" />
+    </>
+  ),
+  chart: (
+    <>
+      <path d="M4 20V10M10 20V4M16 20v-7M2 20h20" />
     </>
   ),
 };

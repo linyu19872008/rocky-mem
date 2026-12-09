@@ -116,6 +116,10 @@ export function AppShell({ children }: { children: ReactNode }) {
             <Icon name="activity" size={16} />
             <FormattedMessage id="nav.audit" />
           </NavLink>
+          <NavLink to="/analytics" className={() => `nav-item ${activePath === "/analytics" ? "active" : ""}`} onClick={closeNav}>
+            <Icon name="chart" size={16} />
+            <FormattedMessage id="nav.analytics" />
+          </NavLink>
           <NavLink to="/settings" className={() => `nav-item ${activePath === "/settings" ? "active" : ""}`} onClick={closeNav}>
             <Icon name="settings" size={16} />
             <FormattedMessage id="nav.settings" />
