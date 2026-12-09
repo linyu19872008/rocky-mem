@@ -123,12 +123,6 @@
   font-size: 11.5px;
 }
 
-.analytics-granularity {
-  color: var(--faint);
-  font-size: 11px;
-  white-space: nowrap;
-}
-
 .chart-body {
   width: 100%;
   height: 238px;

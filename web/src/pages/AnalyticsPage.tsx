@@ -496,7 +496,6 @@ export function AnalyticsPage() {
                       <FormattedMessage id="analytics.growth.cumulative" />
                     </button>
                   </div>
-                  <span className="analytics-granularity"><FormattedMessage id={`analytics.bucket.${data.range.bucket}`} /></span>
                 </div>
               }
             >
@@ -509,7 +508,7 @@ export function AnalyticsPage() {
                 <ResponsiveContainer width="100%" height="100%">
                   <LineChart data={growth} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
                     <CartesianGrid stroke="var(--line)" strokeDasharray="3 3" vertical={false} />
-                    <XAxis dataKey="label" tick={{ fill: "var(--muted)", fontSize: 11 }} tickLine={false} axisLine={false} minTickGap={24} />
+                    <XAxis dataKey="label" interval="preserveStartEnd" tick={{ fill: "var(--muted)", fontSize: 11 }} tickLine={false} axisLine={false} minTickGap={24} />
                     <YAxis
                       allowDecimals={false}
                       domain={[0, "auto"]}
@@ -572,7 +571,7 @@ export function AnalyticsPage() {
                 <ResponsiveContainer width="100%" height="100%">
                   <ComposedChart data={searchSeries} margin={{ top: 8, right: 4, bottom: 0, left: 0 }}>
                     <CartesianGrid stroke="var(--line)" strokeDasharray="3 3" vertical={false} />
-                    <XAxis dataKey="label" tick={{ fill: "var(--muted)", fontSize: 11 }} tickLine={false} axisLine={false} minTickGap={24} />
+                    <XAxis dataKey="label" interval="preserveStartEnd" tick={{ fill: "var(--muted)", fontSize: 11 }} tickLine={false} axisLine={false} minTickGap={24} />
                     <YAxis
                       yAxisId="count"
                       allowDecimals={false}
@@ -631,7 +630,7 @@ export function AnalyticsPage() {
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={reviewSeries} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
                     <CartesianGrid stroke="var(--line)" strokeDasharray="3 3" vertical={false} />
-                    <XAxis dataKey="label" tick={{ fill: "var(--muted)", fontSize: 11 }} tickLine={false} axisLine={false} minTickGap={20} />
+                    <XAxis dataKey="label" interval="preserveStartEnd" tick={{ fill: "var(--muted)", fontSize: 11 }} tickLine={false} axisLine={false} minTickGap={20} />
                     <YAxis allowDecimals={false} tick={{ fill: "var(--muted)", fontSize: 11 }} tickLine={false} axisLine={false} width={44} />
                     <Tooltip content={<ChartTooltip />} cursor={{ fill: "var(--surface-2)" }} />
                     <Bar dataKey="approved" name={intl.formatMessage({ id: "analytics.legend.approved" })} fill="var(--ok)" radius={[3, 3, 0, 0]}  isAnimationActive={false} />
@@ -654,7 +653,7 @@ export function AnalyticsPage() {
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={gapSeries} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
                     <CartesianGrid stroke="var(--line)" strokeDasharray="3 3" vertical={false} />
-                    <XAxis dataKey="label" tick={{ fill: "var(--muted)", fontSize: 11 }} tickLine={false} axisLine={false} minTickGap={20} />
+                    <XAxis dataKey="label" interval="preserveStartEnd" tick={{ fill: "var(--muted)", fontSize: 11 }} tickLine={false} axisLine={false} minTickGap={20} />
                     <YAxis allowDecimals={false} tick={{ fill: "var(--muted)", fontSize: 11 }} tickLine={false} axisLine={false} width={44} />
                     <Tooltip content={<ChartTooltip />} cursor={{ fill: "var(--surface-2)" }} />
                     <Bar dataKey="new" name={intl.formatMessage({ id: "analytics.legend.new" })} fill="var(--conflict)" radius={[3, 3, 0, 0]}  isAnimationActive={false} />
