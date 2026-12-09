@@ -9,6 +9,60 @@ Until `1.0.0`, minor versions may include breaking changes. Breaking changes are
 always marked `!` in the commit subject and listed under **Changed** with a
 migration note.
 
+## [0.14.0] — 2026-12-09
+
+### Added
+
+- **Inbox rulings.** `POST /api/v1/gaps/resolve` records resolve/ignore/reopen
+  for a zero-hit query as an append-only audit row; `GET /api/v1/gaps` hides
+  ruled gaps by default (`include_resolved=1` or `status=…` shows them), returns
+  a `counts` breakdown, and items carry `project` / `project_name` / `status` /
+  `note`. The inbox renders status tabs (open / resolved / no-action), gives each open
+  gap one primary “record experience” action plus a menu for resolved/no-action,
+  closes the gap automatically after recording, shows the ruling note, and can
+  reopen a gap. A resolved gap must reference the covering experience `uid`. The audit's misses view keeps the full
+  history, including processed gaps. Contested entries without a conflict group
+  are also rendered with approve/reject actions. A miss after the ruling reopens
+  the gap.
+
+### Changed
+
+- **Title-level explanations.** Definitional page copy now lives in an
+  accessible ⓘ next to the title (hover, focus and tap; portaled tooltip), the
+  audit column legend moved to the table header, and redundant library/settings
+  subtitles were removed. Action guidance, filters and warnings stay visible.
+
+- **Inbox CTA uses action tokens.** The row “record experience” link is a
+  ghost blue action instead of a filled green pill; `LinkButton` shares the
+  same `primary`/`secondary`/`ghost` variants as `Button`, so one view keeps a
+  single filled primary and dark mode uses `--button`/`--button-ink` instead of
+  a hardcoded white on mint.
+
+- **Refresh feedback.** Audit, Inbox, Library and Map now share one refresh
+  control: manual refreshes spin (300ms minimum), `aria-disabled` keeps
+  keyboard focus, `prefers-reduced-motion` is honored, and `AbortController`
+  cancels stale list requests instead of racing them. Reads time out after
+  15s; writes default to 60s (ingest/backup/reindex/export use 300s). Inbox
+  write actions disable while a request is in flight.
+
+- **Audit read events are one row per call.** `mem_search` and `mem_context`
+  now write a structured `json:` detail with `matched` / `returned` counts and
+  the resolved project; a zero-hit search no longer writes a second
+  `search_miss:` row. Legacy rows stay readable, and `gaps` treats
+  `matched == 0` as a zero hit — standing preferences no longer mask it.
+- **Audit stats no longer double-count.** `GET /api/v1/activity` items expose
+  additive `detail_kind` / `detail_query` / `detail_matched` /
+  `detail_returned`; the web timeline counts reads, searches and zero hits
+  separately and the detail column shows hit counts.
+
+### Fixed
+
+- `mem_context` on a degraded project resolution now writes its audit row, and
+  context rows no longer report a false `matched: 0` in the activity API.
+- Falsified experiences are no longer treated as indexable: a reindex cannot
+  resurrect their search docs, and `doctor` no longer reports search-doc drift
+  after a falsify ruling.
+
 ## [0.13.0] — 2026-12-04
 
 ### Added
