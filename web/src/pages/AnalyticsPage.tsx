@@ -2,8 +2,6 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { useSearchParams } from "react-router-dom";
 import { FormattedMessage, useIntl } from "react-intl";
 import {
-  Area,
-  AreaChart,
   Bar,
   BarChart,
   CartesianGrid,
@@ -122,45 +120,6 @@ function ChartTooltip({
           <span className="chart-tooltip-dot" style={{ background: item.color }} />
           <span>{item.name}</span>
           <b>{item.value == null ? "—" : percent ? `${Math.round(Number(item.value) * 100)}%` : Number(item.value).toLocaleString()}</b>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-type ShareRow = {
-  actualMemory?: number;
-  actualExperience?: number;
-  actualSource?: number;
-};
-
-function ShareTooltip({
-  active,
-  payload,
-  label,
-}: {
-  active?: boolean;
-  payload?: Array<{ payload?: ShareRow }>;
-  label?: string;
-}) {
-  const intl = useIntl();
-  if (!active || !payload?.length) return null;
-  const row = payload[0]?.payload;
-  if (!row) return null;
-  const items = [
-    { key: "memory", color: "var(--button)", value: row.actualMemory || 0, nameId: "analytics.legend.memory" },
-    { key: "experience", color: "var(--accent)", value: row.actualExperience || 0, nameId: "analytics.legend.experience" },
-    { key: "source", color: "var(--warn)", value: row.actualSource || 0, nameId: "analytics.legend.source" },
-  ];
-  const total = items.reduce((sum, item) => sum + item.value, 0);
-  return (
-    <div className="chart-tooltip">
-      <div className="chart-tooltip-label">{label}</div>
-      {items.map((item) => (
-        <div className="chart-tooltip-row" key={item.key}>
-          <span className="chart-tooltip-dot" style={{ background: item.color }} />
-          <span>{intl.formatMessage({ id: item.nameId })}</span>
-          <b>{item.value.toLocaleString()} · {total > 0 ? Math.round((item.value / total) * 100) : 0}%</b>
         </div>
       ))}
     </div>
@@ -305,7 +264,7 @@ export function AnalyticsPage() {
     setParams(p);
   }
 
-  const [growthMode, setGrowthMode] = useState<"new" | "cumulative" | "share">("share");
+  const [growthMode, setGrowthMode] = useState<"new" | "cumulative">("cumulative");
   const series = data?.series;
   const hasCreated = {
     memory: (series?.created.memory || []).some((n) => n > 0),
@@ -330,16 +289,11 @@ export function AnalyticsPage() {
         experience = e;
         source = s;
       }
-      const total = memory + experience + source;
-      const share = (n: number) => (total > 0 ? (n / total) * 100 : 0);
       return {
         label: shortDate(label),
-        memory: growthMode === "share" ? share(memory) : memory,
-        experience: growthMode === "share" ? share(experience) : experience,
-        source: growthMode === "share" ? share(source) : source,
-        actualMemory: memory,
-        actualExperience: experience,
-        actualSource: source,
+        memory,
+        experience,
+        source,
       };
     });
   }, [series, growthMode]);
@@ -508,9 +462,6 @@ export function AnalyticsPage() {
                     <button type="button" role="tab" aria-selected={growthMode === "cumulative"} className={growthMode === "cumulative" ? "active" : ""} onClick={() => setGrowthMode("cumulative")}>
                       <FormattedMessage id="analytics.growth.cumulative" />
                     </button>
-                    <button type="button" role="tab" aria-selected={growthMode === "share"} className={growthMode === "share" ? "active" : ""} onClick={() => setGrowthMode("share")}>
-                      <FormattedMessage id="analytics.growth.share" />
-                    </button>
                   </div>
                   <span className="analytics-granularity"><FormattedMessage id={`analytics.bucket.${data.range.bucket}`} /></span>
                 </div>
@@ -523,43 +474,23 @@ export function AnalyticsPage() {
               </div>
               <div className="chart-body">
                 <ResponsiveContainer width="100%" height="100%">
-                  {growthMode === "share" ? (
-                    <LineChart data={growth} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
-                      <CartesianGrid stroke="var(--line)" strokeDasharray="3 3" vertical={false} />
-                      <XAxis dataKey="label" tick={{ fill: "var(--muted)", fontSize: 11 }} tickLine={false} axisLine={false} minTickGap={24} />
-                      <YAxis
-                        allowDecimals={false}
-                        domain={[0, 100]}
-                        tickFormatter={(v) => `${Math.round(Number(v))}%`}
-                        tick={{ fill: "var(--muted)", fontSize: 11 }}
-                        tickLine={false}
-                        axisLine={false}
-                        width={44}
-                      />
-                      <Tooltip content={<ShareTooltip />} cursor={{ stroke: "var(--line-strong)" }} />
-                      {hasCreated.memory ? <Line type="monotone" dataKey="memory" name={intl.formatMessage({ id: "analytics.legend.memory" })} stroke="var(--button)" strokeWidth={2} dot={{ r: 2, fill: "var(--button)", strokeWidth: 0 }} /> : null}
-                      {hasCreated.experience ? <Line type="monotone" dataKey="experience" name={intl.formatMessage({ id: "analytics.legend.experience" })} stroke="var(--accent)" strokeWidth={2} dot={{ r: 2, fill: "var(--accent)", strokeWidth: 0 }} /> : null}
-                      {hasCreated.source ? <Line type="monotone" dataKey="source" name={intl.formatMessage({ id: "analytics.legend.source" })} stroke="var(--warn)" strokeWidth={2} dot={{ r: 2, fill: "var(--warn)", strokeWidth: 0 }} /> : null}
-                    </LineChart>
-                  ) : (
-                    <AreaChart data={growth} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
-                      <CartesianGrid stroke="var(--line)" strokeDasharray="3 3" vertical={false} />
-                      <XAxis dataKey="label" tick={{ fill: "var(--muted)", fontSize: 11 }} tickLine={false} axisLine={false} minTickGap={24} />
-                      <YAxis
-                        allowDecimals={false}
-                        domain={[0, "auto"]}
-                        tickFormatter={(v) => Number(v).toLocaleString()}
-                        tick={{ fill: "var(--muted)", fontSize: 11 }}
-                        tickLine={false}
-                        axisLine={false}
-                        width={44}
-                      />
-                      <Tooltip content={<ChartTooltip />} cursor={{ stroke: "var(--line-strong)" }} />
-                      {hasCreated.memory ? <Area type="monotone" dataKey="memory" name={intl.formatMessage({ id: "analytics.legend.memory" })} stackId="1" stroke="var(--button)" fill="var(--button)" fillOpacity={0.14} strokeWidth={2} /> : null}
-                      {hasCreated.experience ? <Area type="monotone" dataKey="experience" name={intl.formatMessage({ id: "analytics.legend.experience" })} stackId="1" stroke="var(--accent)" fill="var(--accent)" fillOpacity={0.14} strokeWidth={2} /> : null}
-                      {hasCreated.source ? <Area type="monotone" dataKey="source" name={intl.formatMessage({ id: "analytics.legend.source" })} stackId="1" stroke="var(--warn)" fill="var(--warn)" fillOpacity={0.14} strokeWidth={2} /> : null}
-                    </AreaChart>
-                  )}
+                  <LineChart data={growth} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
+                    <CartesianGrid stroke="var(--line)" strokeDasharray="3 3" vertical={false} />
+                    <XAxis dataKey="label" tick={{ fill: "var(--muted)", fontSize: 11 }} tickLine={false} axisLine={false} minTickGap={24} />
+                    <YAxis
+                      allowDecimals={false}
+                      domain={[0, "auto"]}
+                      tickFormatter={(v) => Number(v).toLocaleString()}
+                      tick={{ fill: "var(--muted)", fontSize: 11 }}
+                      tickLine={false}
+                      axisLine={false}
+                      width={44}
+                    />
+                    <Tooltip content={<ChartTooltip />} cursor={{ stroke: "var(--line-strong)" }} />
+                    {hasCreated.memory ? <Line type="monotone" dataKey="memory" name={intl.formatMessage({ id: "analytics.legend.memory" })} stroke="var(--button)" strokeWidth={2} dot={false}  isAnimationActive={false} /> : null}
+                    {hasCreated.experience ? <Line type="monotone" dataKey="experience" name={intl.formatMessage({ id: "analytics.legend.experience" })} stroke="var(--accent)" strokeWidth={2} dot={false}  isAnimationActive={false} /> : null}
+                    {hasCreated.source ? <Line type="monotone" dataKey="source" name={intl.formatMessage({ id: "analytics.legend.source" })} stroke="var(--warn)" strokeWidth={2} dot={false}  isAnimationActive={false} /> : null}
+                  </LineChart>
                 </ResponsiveContainer>
               </div>
             </ChartCard>
@@ -572,7 +503,7 @@ export function AnalyticsPage() {
                 <div className="trust-donut">
                   <ResponsiveContainer width="100%" height="100%">
                     <PieChart>
-                      <Pie data={trust} dataKey="count" nameKey="trust" innerRadius="62%" outerRadius="86%" paddingAngle={2} stroke="none">
+                      <Pie data={trust} dataKey="count" nameKey="trust" innerRadius="62%" outerRadius="86%" paddingAngle={2} stroke="none" isAnimationActive={false}>
                         {trust.map((item) => <Cell key={item.trust} fill={trustColor[item.trust] || "var(--muted)"} />)}
                       </Pie>
                       <Tooltip content={<ChartTooltip />} />
@@ -611,8 +542,8 @@ export function AnalyticsPage() {
                     <XAxis dataKey="label" tick={{ fill: "var(--muted)", fontSize: 11 }} tickLine={false} axisLine={false} minTickGap={24} />
                     <YAxis allowDecimals={false} tick={{ fill: "var(--muted)", fontSize: 11 }} tickLine={false} axisLine={false} width={44} />
                     <Tooltip content={<ChartTooltip />} cursor={{ fill: "var(--surface-2)" }} />
-                    <Bar dataKey="total" name={intl.formatMessage({ id: "analytics.legend.searches" })} fill="var(--button)" radius={[3, 3, 0, 0]} />
-                    <Bar dataKey="zero" name={intl.formatMessage({ id: "analytics.legend.zero" })} fill="var(--conflict)" radius={[3, 3, 0, 0]} />
+                    <Bar dataKey="total" name={intl.formatMessage({ id: "analytics.legend.searches" })} fill="var(--button)" radius={[3, 3, 0, 0]}  isAnimationActive={false} />
+                    <Bar dataKey="zero" name={intl.formatMessage({ id: "analytics.legend.zero" })} fill="var(--conflict)" radius={[3, 3, 0, 0]}  isAnimationActive={false} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
@@ -624,7 +555,7 @@ export function AnalyticsPage() {
                     <XAxis dataKey="label" tick={{ fill: "var(--muted)", fontSize: 11 }} tickLine={false} axisLine={false} minTickGap={24} />
                     <YAxis domain={[0, 1]} tickFormatter={(v) => `${Math.round(Number(v) * 100)}%`} tick={{ fill: "var(--muted)", fontSize: 11 }} tickLine={false} axisLine={false} width={44} />
                     <Tooltip content={<ChartTooltip percent />} cursor={{ stroke: "var(--line-strong)" }} />
-                    <Line type="monotone" dataKey="rate" name={intl.formatMessage({ id: "analytics.legend.rate" })} stroke="var(--conflict)" strokeWidth={2} dot={{ r: 2, fill: "var(--conflict)", strokeWidth: 0 }} connectNulls={false} />
+                    <Line type="monotone" dataKey="rate" name={intl.formatMessage({ id: "analytics.legend.rate" })} stroke="var(--conflict)" strokeWidth={2} dot={{ r: 2, fill: "var(--conflict)", strokeWidth: 0 }} connectNulls={false}  isAnimationActive={false} />
                   </LineChart>
                 </ResponsiveContainer>
               </div>
@@ -648,8 +579,8 @@ export function AnalyticsPage() {
                     <XAxis dataKey="label" tick={{ fill: "var(--muted)", fontSize: 11 }} tickLine={false} axisLine={false} minTickGap={20} />
                     <YAxis allowDecimals={false} tick={{ fill: "var(--muted)", fontSize: 11 }} tickLine={false} axisLine={false} width={44} />
                     <Tooltip content={<ChartTooltip />} cursor={{ fill: "var(--surface-2)" }} />
-                    <Bar dataKey="approved" name={intl.formatMessage({ id: "analytics.legend.approved" })} fill="var(--ok)" radius={[3, 3, 0, 0]} />
-                    <Bar dataKey="rejected" name={intl.formatMessage({ id: "analytics.legend.rejected" })} fill="var(--bad)" radius={[3, 3, 0, 0]} />
+                    <Bar dataKey="approved" name={intl.formatMessage({ id: "analytics.legend.approved" })} fill="var(--ok)" radius={[3, 3, 0, 0]}  isAnimationActive={false} />
+                    <Bar dataKey="rejected" name={intl.formatMessage({ id: "analytics.legend.rejected" })} fill="var(--bad)" radius={[3, 3, 0, 0]}  isAnimationActive={false} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
@@ -671,9 +602,9 @@ export function AnalyticsPage() {
                     <XAxis dataKey="label" tick={{ fill: "var(--muted)", fontSize: 11 }} tickLine={false} axisLine={false} minTickGap={20} />
                     <YAxis allowDecimals={false} tick={{ fill: "var(--muted)", fontSize: 11 }} tickLine={false} axisLine={false} width={44} />
                     <Tooltip content={<ChartTooltip />} cursor={{ fill: "var(--surface-2)" }} />
-                    <Bar dataKey="new" name={intl.formatMessage({ id: "analytics.legend.new" })} fill="var(--conflict)" radius={[3, 3, 0, 0]} />
-                    <Bar dataKey="resolved" name={intl.formatMessage({ id: "analytics.legend.resolved" })} fill="var(--ok)" radius={[3, 3, 0, 0]} />
-                    <Bar dataKey="ignored" name={intl.formatMessage({ id: "analytics.legend.ignored" })} fill="var(--muted)" radius={[3, 3, 0, 0]} />
+                    <Bar dataKey="new" name={intl.formatMessage({ id: "analytics.legend.new" })} fill="var(--conflict)" radius={[3, 3, 0, 0]}  isAnimationActive={false} />
+                    <Bar dataKey="resolved" name={intl.formatMessage({ id: "analytics.legend.resolved" })} fill="var(--ok)" radius={[3, 3, 0, 0]}  isAnimationActive={false} />
+                    <Bar dataKey="ignored" name={intl.formatMessage({ id: "analytics.legend.ignored" })} fill="var(--muted)" radius={[3, 3, 0, 0]}  isAnimationActive={false} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
@@ -692,7 +623,7 @@ export function AnalyticsPage() {
                       <XAxis type="number" allowDecimals={false} tick={{ fill: "var(--muted)", fontSize: 11 }} tickLine={false} axisLine={false} />
                       <YAxis type="category" dataKey="tag" width={132} tick={{ fill: "var(--muted)", fontSize: 11 }} tickLine={false} axisLine={false} tickFormatter={(v) => `#${v.length > 13 ? `${v.slice(0, 12)}…` : v}`} />
                       <Tooltip content={<ChartTooltip />} cursor={{ fill: "var(--surface-2)" }} />
-                      <Bar dataKey="count" name={intl.formatMessage({ id: "analytics.legend.entries" })} fill="var(--button)" radius={[0, 3, 3, 0]} />
+                      <Bar dataKey="count" name={intl.formatMessage({ id: "analytics.legend.entries" })} fill="var(--button)" radius={[0, 3, 3, 0]}  isAnimationActive={false} />
                     </BarChart>
                   </ResponsiveContainer>
                 </div>

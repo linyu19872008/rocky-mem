@@ -752,7 +752,7 @@
   "analytics.kpi.gaps": "待处理缺口",
   "analytics.kpi.pending": "待审 {count} 条",
   "analytics.chart.growth": "知识增长",
-  "analytics.chart.growthHint": "数量模式堆叠；占比模式按份额折线，tooltip 显示实际数量",
+  "analytics.chart.growthHint": "按实际数量绘制；不同量级不做归一化，0 就是 0",
   "analytics.bucket.day": "按日",
   "analytics.bucket.week": "按周",
   "analytics.bucket.month": "按月",
@@ -794,6 +794,5 @@
   "analytics.truncated": "数据量过大，已截断",
   "analytics.kpi.legacy": "旧记录 {count} 条未计入",
   "analytics.kpi.gapsSub": "范围内 · 待审 {count} 条",
-  "analytics.kpi.noPrev": "上期无数据",
-  "analytics.growth.share": "占比"
+  "analytics.kpi.noPrev": "上期无数据"
 }

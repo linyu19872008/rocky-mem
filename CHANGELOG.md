@@ -16,9 +16,8 @@ migration note.
 - **Analytics dashboard.** New `/analytics` page with range presets (7/30/90
   days and custom), knowledge growth, retrieval quality, review throughput,
   gap flow, trust mix and top tags. Growth switches between new/cumulative
-  counts and a 0–100% share view, so a small series is not flattened by a much
-  larger one on the same axis. Charts are lazy-loaded so the library page keeps
-  its bundle.
+  counts on one numeric axis; each series is plotted at its real value, so zero
+  stays zero. Charts are lazy-loaded so the library page keeps its bundle.
 - **Aggregation API.** `GET /api/v1/analytics` returns a schema-versioned
   snapshot and time series for the selected window: active knowledge,
   created entries, searches and zero-hit rate, review decisions, gap rulings,
