@@ -13,6 +13,12 @@ export type ActivityItem = {
   target_type?: string;
   target_uid?: string;
   detail?: string;
+  detail_kind?: string;
+  detail_query?: string;
+  detail_matched?: number | null;
+  detail_returned?: number | null;
+  detail_action?: string;
+  detail_note?: string;
 };
 
 const ACTOR_KEYS: Record<string, string> = {
@@ -80,6 +86,9 @@ export function targetHref(item: ActivityItem): string | null {
 }
 
 export function detailSearchHref(item: ActivityItem): string | null {
+  if (item.detail_kind === "search" && (item.detail_query || "").trim()) {
+    return `/?q=${encodeURIComponent((item.detail_query || "").trim())}`;
+  }
   const detail = (item.detail || "").trim();
   if (detail.startsWith("mem_search:") || detail.startsWith("search_miss:")) {
     const query = detail.slice(detail.indexOf(":") + 1);

@@ -6,6 +6,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/linyu19872008/rocky-mem/internal/auditdetail"
 	"github.com/linyu19872008/rocky-mem/internal/store"
 )
 
@@ -47,12 +48,30 @@ func AnalyzeAudit(rows []store.AuditRow, sinceUnix int64) Verdict {
 			v.WriteCount++
 		}
 		d := strings.ToLower(r.Detail)
-		v.CountsByDetail[r.Detail]++
-		if strings.Contains(d, "mem_search") || strings.HasPrefix(d, "mem_search") {
-			v.SearchMentions++
-		}
-		if strings.Contains(d, "mem_context") {
-			v.ContextMentions++
+		if parsed, ok := auditdetail.Parse(r.Detail); ok {
+			switch parsed.Kind {
+			case auditdetail.KindSearch:
+				v.SearchMentions++
+			case auditdetail.KindContext:
+				v.ContextMentions++
+			}
+			// One bounded key per event kind (plus the query for searches), so
+			// a per-call count payload cannot make the verdict map unbounded.
+			key := parsed.Kind
+			if parsed.Kind == auditdetail.KindSearch && parsed.Query != "" {
+				key = "search:" + parsed.Query
+			}
+			v.CountsByDetail[key]++
+		} else {
+			// Unknown or legacy text: keep the raw key and the old substring
+			// signals so older stores still produce a verdict.
+			v.CountsByDetail[r.Detail]++
+			if strings.Contains(d, "mem_search") {
+				v.SearchMentions++
+			}
+			if strings.Contains(d, "mem_context") {
+				v.ContextMentions++
+			}
 		}
 		if r.TargetType == "experience" && r.Action == "write" && !strings.Contains(d, "feedback") {
 			v.RecordMentions++

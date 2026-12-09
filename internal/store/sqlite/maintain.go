@@ -73,7 +73,7 @@ func (db *DB) ListAllActiveMemory(ctx context.Context) ([]store.Memory, error) {
 }
 
 func (db *DB) ListIndexableExperiences(ctx context.Context) ([]store.Experience, error) {
-	rows, err := db.q().QueryContext(ctx, experienceSelect+` WHERE trust <> 'archived'`)
+	rows, err := db.q().QueryContext(ctx, experienceSelect+` WHERE trust NOT IN ('archived','falsified')`)
 	if err != nil {
 		return nil, err
 	}

@@ -218,7 +218,7 @@ func (db *DB) Doctor(ctx context.Context) (store.DoctorReport, error) {
 	}
 
 	_ = db.q().QueryRowContext(ctx, `SELECT COUNT(*) FROM memory WHERE status='active'`).Scan(&rep.ActiveMemory)
-	_ = db.q().QueryRowContext(ctx, `SELECT COUNT(*) FROM experience WHERE trust <> 'archived'`).Scan(&rep.IndexableExp)
+	_ = db.q().QueryRowContext(ctx, `SELECT COUNT(*) FROM experience WHERE trust NOT IN ('archived','falsified')`).Scan(&rep.IndexableExp)
 	_ = db.q().QueryRowContext(ctx, `SELECT COUNT(*) FROM search_doc WHERE kind='memory'`).Scan(&rep.MemoryDocCount)
 	_ = db.q().QueryRowContext(ctx, `SELECT COUNT(*) FROM search_doc WHERE kind='experience'`).Scan(&rep.ExpDocCount)
 	_ = db.q().QueryRowContext(ctx, `SELECT COUNT(*) FROM memory`).Scan(&rep.MemoryCount)

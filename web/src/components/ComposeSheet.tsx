@@ -50,6 +50,7 @@ export function ComposeSheet(props: { mode: ComposeMode; onClose: () => void }) 
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [done, setDone] = useState<{ uid: string; kind: ComposeMode; status?: string } | null>(null);
+  const [gapClosed, setGapClosed] = useState(false);
 
   const [memTitle, setMemTitle] = useState("");
   const [memBody, setMemBody] = useState("");
@@ -169,6 +170,7 @@ export function ComposeSheet(props: { mode: ComposeMode; onClose: () => void }) 
     setTab(next);
     setErr("");
     setDone(null);
+    setGapClosed(false);
     setSrcDone(null);
   }
 
@@ -219,6 +221,20 @@ export function ComposeSheet(props: { mode: ComposeMode; onClose: () => void }) 
         evidence: [{ type: "quote", text: evidence.trim() }],
       });
       setDone({ uid: out.uid, kind: "experience", status: out.trust });
+      const gap = (params.get("gap") || "").trim();
+      if (gap && !gapClosed) {
+        try {
+          await api("/api/v1/gaps/resolve", {
+            query: gap,
+            action: "resolve",
+            uid: out.uid,
+            note: `recorded ${out.uid}`,
+          });
+          setGapClosed(true);
+        } catch {
+          /* the record succeeded; closing the source gap is best-effort */
+        }
+      }
       setExpTitle("");
       setSymptom("");
       setFix("");
@@ -241,7 +257,7 @@ export function ComposeSheet(props: { mode: ComposeMode; onClose: () => void }) 
         content_base64: contentBase64,
         filename,
         content_type: contentType,
-      });
+      }, "POST", 300000);
       setPreview(out);
       setSrcTitle(defaultTitleFromFilename(filename));
     } catch (ex) {
@@ -257,7 +273,7 @@ export function ComposeSheet(props: { mode: ComposeMode; onClose: () => void }) 
     setErr("");
     setSrcDone(null);
     try {
-      const out = await api<Preview>("/api/v1/ingest/preview", { text, filename: "paste.txt" });
+      const out = await api<Preview>("/api/v1/ingest/preview", { text, filename: "paste.txt" }, "POST", 300000);
       setPreview(out);
       setSrcTitle("paste");
     } catch (ex) {
@@ -309,7 +325,7 @@ export function ComposeSheet(props: { mode: ComposeMode; onClose: () => void }) 
         title: srcTitle.trim() || undefined,
         format: preview.format,
         mode: distill ? "distill" : "corpus",
-      });
+      }, "POST", 300000);
       setSrcDone({
         sourceUid: out.source_uid || out.uid,
         chunkCount: out.chunk_count,
@@ -369,6 +385,11 @@ export function ComposeSheet(props: { mode: ComposeMode; onClose: () => void }) 
                 <Link to={`/m/${encodeURIComponent(done.uid)}`}>{done.uid}</Link>
                 {done.status ? <span className="meta"> · {done.status}</span> : null}
               </p>
+              {gapClosed ? (
+                <p className="meta">
+                  <FormattedMessage id="compose.gapClosed" />
+                </p>
+              ) : null}
               <div className="row-actions">
                 <Button variant="primary" onClick={() => setDone(null)}>
                   <FormattedMessage id="compose.again" />

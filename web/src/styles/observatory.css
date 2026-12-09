@@ -51,25 +51,8 @@ html[data-theme] .brand-mark {
   border-block-end: 1px solid var(--line);
 }
 .page-title { letter-spacing: -.035em; font-weight: 680; }
-.page-sub { color: var(--muted); }
-.meta-line, .page-sub, .field label { color: var(--muted); }
+.meta-line, .field label { color: var(--muted); }
 
-.btn, .button-like {
-  border-radius: var(--radius-sm);
-  background: color-mix(in srgb, var(--surface) 88%, var(--accent) 12%);
-  border-color: var(--line-strong);
-  color: var(--ink);
-}
-.btn:hover, .button-like:hover { border-color: var(--accent-line); }
-.btn-primary {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--accent-ink);
-  box-shadow: 0 0 22px color-mix(in srgb, var(--accent) 22%, transparent);
-}
-.btn-primary:hover { filter: brightness(1.04); }
-.btn-ghost { background: transparent; color: var(--muted); }
-.btn-ghost:hover { background: color-mix(in srgb, var(--accent) 8%, transparent); color: var(--ink); }
 
 input, select, textarea, .select, .inline-field, .field-control {
   background: color-mix(in srgb, var(--surface) 90%, var(--bg) 10%);
@@ -139,8 +122,8 @@ h1,h2,h3,.brand-name,.drawer-title { letter-spacing: -.02em; }
   color: var(--button);
 }
 .btn:hover, .button-like:hover { border-color: var(--button); }
-.btn-ghost { background: transparent; color: var(--button); }
-.btn-ghost:hover { background: color-mix(in srgb, var(--button) 10%, transparent); color: var(--button); }
+.btn.ghost, .btn-ghost { background: transparent; color: var(--button); }
+.btn.ghost:hover, .btn-ghost:hover { background: color-mix(in srgb, var(--button) 10%, transparent); color: var(--button); }
 .icon-btn { color: var(--button); border-color: var(--button-line); background: var(--button-weak); }
 .icon-btn:hover { border-color: var(--button); color: var(--button); }
 .pager button {
@@ -157,5 +140,3 @@ h1,h2,h3,.brand-name,.drawer-title { letter-spacing: -.02em; }
   box-shadow: 0 0 22px color-mix(in srgb, var(--button) 24%, transparent);
 }
 .btn.primary:hover { background: color-mix(in srgb, var(--button) 88%, var(--ink)); }
-.btn.ghost { background: transparent; color: var(--button); }
-.btn.ghost:hover { background: color-mix(in srgb, var(--button) 10%, transparent); color: var(--button); }

@@ -120,9 +120,66 @@ export function labelAny(intl: IntlShape, candidates: LabelGroup[], raw?: string
   return value;
 }
 
+export type DetailSource = {
+  detail?: string;
+  detail_kind?: string;
+  detail_query?: string;
+  detail_matched?: number | null;
+  detail_returned?: number | null;
+  detail_action?: string;
+  detail_note?: string;
+};
+
 /** Localize the detail column without hiding the technical raw value. */
-export function activityDetail(intl: IntlShape, raw?: string | null): string {
-  const value = (raw || "").trim();
+export function activityDetail(intl: IntlShape, item: DetailSource): string {
+  const value = (item.detail || "").trim();
+  const kind = (item.detail_kind || "").trim();
+  const query = (item.detail_query || "").trim();
+  const matched = item.detail_matched;
+  const returned = item.detail_returned;
+
+  // Server-derived read-event fields: one event per call, with counts.
+  if (kind === "search") {
+    if (typeof matched === "number") {
+      if (matched === 0) {
+        if (typeof returned === "number" && returned > 0) {
+          return intl.formatMessage(
+            { id: "activity.detail.missWithContext" },
+            { query, returned },
+          );
+        }
+        return intl.formatMessage({ id: "activity.detail.miss" }, { query });
+      }
+      if (typeof returned === "number" && returned !== matched) {
+        return intl.formatMessage(
+          { id: "activity.detail.searchHitsReturned" },
+          { query, matched, returned },
+        );
+      }
+      return intl.formatMessage({ id: "activity.detail.searchHits" }, { query, matched });
+    }
+    return intl.formatMessage({ id: "activity.detail.searchLegacy" }, { query });
+  }
+  if (kind === "context") {
+    if (typeof returned === "number") {
+      return intl.formatMessage({ id: "activity.detail.contextHits" }, { returned });
+    }
+    return intl.formatMessage({ id: "activity.detail.context" });
+  }
+  if (kind === "get") {
+    return intl.formatMessage({ id: "activity.detail.get" });
+  }
+  if (kind === "gap") {
+    const action = (item.detail_action || "").trim();
+    const id =
+      action === "ignore"
+        ? "activity.detail.gapIgnored"
+        : action === "reopen"
+          ? "activity.detail.gapReopened"
+          : "activity.detail.gapResolved";
+    return intl.formatMessage({ id }, { query });
+  }
+
   if (!value) return "—";
   if (value.startsWith("json:")) {
     try {
@@ -152,7 +209,7 @@ export function activityDetail(intl: IntlShape, raw?: string | null): string {
   }
   if (value.startsWith("mem_search:")) {
     return intl.formatMessage(
-      { id: "activity.detail.search" },
+      { id: "activity.detail.searchLegacy" },
       { query: value.slice("mem_search:".length) },
     );
   }

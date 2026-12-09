@@ -42,14 +42,14 @@ pnpm --dir web dev  # terminal 2 — proxies /api to :7432
 |---|---|
 | `/` | Library, default **map** mode: one project per row, single-select project chips, card click opens the drawer. `?view=list` opens browse (`POST /api/v1/browse`) + ranked search (`POST /api/v1/search`) with master/detail. |
 | `/m/{uid}` | Entry detail beside the list; deep linkable (evidence, conflict compare, history, archive) |
-| `/inbox` | Conflicts + provisional entries + zero-hit gaps (`GET /api/v1/gaps`) |
+| `/inbox` | Conflicts + single contested entries + provisional entries + zero-hit gaps with status tabs (open/resolved/no-action); each open gap has a primary “record experience” action plus a menu for resolved/no-action, and recording from a gap closes it |
 | `/audit` | Timeline / by session / by entry / misses; `GET /api/v1/activity` with range + filters |
 | `/settings` | Preferences / doctor / backup / reindex / L1 export |
 | `/?compose=memory\|experience\|source` | Compose sheet; `source` is the two-phase ingest |
 
 Old paths (`/library`, `/review`, `/overview`, `/activity`, `/gaps`, `/entry?uid=`, `/remember`, `/record`, `/ingest`) redirect client-side so bookmarks and terminal hints keep working.
 
-Audit requests accept `since`, `until`, `action`, `agent`, `target_type`, `target_uid`, `q`, `cursor`, `limit`; responses add `total`, `truncated`, `next_cursor`.
+Audit requests accept `since`, `until`, `action`, `agent`, `target_type`, `target_uid`, `q`, `cursor`, `limit`; responses add `total`, `truncated`, `next_cursor`. Read events also carry additive `detail_kind` / `detail_query` / `detail_matched` / `detail_returned` fields: one audit row per call, and a zero-hit search is `detail_matched === 0` rather than a second row.
 
 ## Locale resolution
 

@@ -27,7 +27,8 @@ export type IconName =
   | "file"
   | "refresh"
   | "more"
-  | "menu";
+  | "menu"
+  | "info";
 
 const paths: Record<IconName, ReactElement> = {
   book: (
@@ -142,6 +143,13 @@ const paths: Record<IconName, ReactElement> = {
     </>
   ),
   menu: <path d="M4 6h16M4 12h16M4 18h16" />,
+  info: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 11v5" />
+      <circle cx="12" cy="8" r="0.6" fill="currentColor" stroke="none" />
+    </>
+  ),
 };
 
 export function Icon({

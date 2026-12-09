@@ -37,7 +37,7 @@ page by a test, so the list cannot drift from the documentation.
 | `browse` | `POST /api/v1/browse` | paginated listing for UIs |
 | `review` | `POST /api/v1/review/*` | the provisional/contested review queue |
 | `activity` | `GET /api/v1/activity` | append-only audit trail (agent, session, action); `until`/`action`/`agent`/`target_type`/`target_uid`/`q` filters plus `cursor` paging; `exclude_web_views=1` hides legacy web detail reads (`agent=web`, `action=read`, `detail=mem_get`) |
-| `gaps` | `GET /api/v1/gaps` | zero-hit search queries for cold-start curation |
+| `gaps` | `GET /api/v1/gaps` | zero-hit search queries for cold-start curation; `status=open\|resolved\|ignored`, `include_resolved=1`, and a `counts` breakdown; `POST /api/v1/gaps/resolve` records a resolve/ignore/reopen ruling with a required note; `resolve` also requires the covering experience `uid` |
 | `map` | `GET /api/v1/map` | read-only fact map: entries, projects, tags, evidence counts, conflict pairs; no raw text |
 | `corpus` | `source` / `chunk` storage | long material returned in `## Background` |
 | `conflict.resolve` | `POST /api/v1/review/resolve` | adjudicate a contested pair |
@@ -90,6 +90,16 @@ discovery for clients that cannot read those files.
 - `GET /api/v1/activity` gained `total`, `truncated`, and `next_cursor`
   (additive): `items` keeps its shape and meaning, and an older client that
   ignores the new fields still gets the newest page.
+- `GET /api/v1/activity` items gained additive `detail_kind`, `detail_query`,
+  `detail_matched` and `detail_returned` for read events. `detail` stays an
+  internal payload; clients that need hit counts should read the derived
+  fields. One tool call writes one audit row, so a zero-hit search is a
+  `detail_kind: "search"` item with `detail_matched: 0`, not a second row.
+- `GET /api/v1/gaps` items gained additive `project`, `project_name`, `status`
+  and `note`, plus a `counts` object (`open` / `resolved` / `ignored`) computed
+  before filtering. Ruled gaps (`resolved` / `ignored`) are hidden by default;
+  pass `include_resolved=1` or `status=…` to see them. A miss after the ruling
+  reopens the gap, so the ruling cannot hide new evidence.
 - `POST /api/v1/browse` accepts `kinds: ["source"]` (additive). The default kind
   set stays memory + experience, so a request without `kinds` is unchanged.
 - `GET /mcp` and `DELETE /mcp` answer `405`: the HTTP transport is stateless and

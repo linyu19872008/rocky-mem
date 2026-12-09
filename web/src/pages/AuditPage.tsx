@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { FormattedMessage, useIntl } from "react-intl";
-import { apiGet, formatApiError } from "../lib/api";
+import { apiGet, formatApiError, isAbortError } from "../lib/api";
 import { activityDetail, label } from "../lib/labels";
 import {
   actorFamily,
@@ -16,6 +16,8 @@ import { ActivityDrawer } from "../components/ActivityDrawer";
 import { useOpenEntry } from "../lib/navigation";
 import { Button } from "../components/Button";
 import { Icon } from "../components/Icon";
+import { RefreshButton } from "../components/RefreshButton";
+import { InfoHint } from "../components/InfoHint";
 
 type ActivityResp = {
   items: ActivityItem[];
@@ -24,7 +26,14 @@ type ActivityResp = {
   next_cursor?: string;
 };
 
-type Gap = { query: string; count: number; last_seen: number };
+type Gap = {
+  query: string;
+  count: number;
+  last_seen: number;
+  status?: string;
+  note?: string;
+  project_name?: string;
+};
 type View = "timeline" | "sessions" | "objects" | "gaps";
 type Range = 1 | 7 | 30 | 90;
 
@@ -75,6 +84,7 @@ export function AuditPage() {
   const [nextCursor, setNextCursor] = useState("");
   const [truncated, setTruncated] = useState(false);
   const [busy, setBusy] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [err, setErr] = useState("");
   const [selected, setSelected] = useState<ActivityItem | null>(null);
   const [gaps, setGaps] = useState<Gap[]>([]);
@@ -120,9 +130,10 @@ export function AuditPage() {
 
   useEffect(() => {
     let alive = true;
+    const controller = new AbortController();
     setBusy(true);
     setErr("");
-    apiGet<ActivityResp>(`/api/v1/activity?${buildQuery()}`)
+    apiGet<ActivityResp>(`/api/v1/activity?${buildQuery()}`, controller.signal)
       .then((data) => {
         if (!alive) return;
         const list = data.items || [];
@@ -132,17 +143,21 @@ export function AuditPage() {
         setTruncated(Boolean(data.truncated));
       })
       .catch((ex) => {
-        if (!alive) return;
+        if (!alive || isAbortError(ex)) return;
         setErr(formatApiError(intl, ex));
         setItems([]);
         setTotal(0);
         setNextCursor("");
       })
       .finally(() => {
-        if (alive) setBusy(false);
+        if (alive) {
+          setBusy(false);
+          setRefreshing(false);
+        }
       });
     return () => {
       alive = false;
+      controller.abort();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [since, until, action, actor, target, appliedText, showWebViews, reloadKey, intl]);
@@ -150,15 +165,17 @@ export function AuditPage() {
   useEffect(() => {
     if (view !== "gaps") return;
     let alive = true;
-    apiGet<{ items: Gap[] }>(`/api/v1/gaps?since=${since}&limit=100`)
+    const controller = new AbortController();
+    apiGet<{ items: Gap[] }>(`/api/v1/gaps?since=${since}&limit=100&include_resolved=1`, controller.signal)
       .then((out) => {
         if (alive) setGaps(out.items || []);
       })
-      .catch(() => {
-        if (alive) setGaps([]);
+      .catch((ex) => {
+        if (alive && !isAbortError(ex)) setGaps([]);
       });
     return () => {
       alive = false;
+      controller.abort();
     };
   }, [view, since]);
 
@@ -179,13 +196,27 @@ export function AuditPage() {
   }, [nextCursor, busy, since, until, action, actor, target, appliedText, showWebViews, intl]);
 
   const summary = useMemo(() => {
-    const out = { reads: 0, writes: 0, reviews: 0, imports: 0, misses: 0 };
+    const out = { reads: 0, writes: 0, reviews: 0, imports: 0, searches: 0, misses: 0 };
     for (const item of items) {
       if (item.action === "read") out.reads += 1;
       if (item.action === "write" || item.action === "update") out.writes += 1;
       if (item.action === "verify" || item.action === "reject" || item.action === "resolve") out.reviews += 1;
       if (item.target_type === "source" && item.action === "write") out.imports += 1;
-      if ((item.detail || "").startsWith("search_miss:")) out.misses += 1;
+      // Zero-hit is a property of a search, not a separate event: count the
+      // search once and the miss as a subset of it.
+      const detail = item.detail || "";
+      const isSearch =
+        item.detail_kind === "search" ||
+        detail.startsWith("mem_search:") ||
+        detail.startsWith("search_miss:");
+      if (isSearch) {
+        out.searches += 1;
+        const miss =
+          item.detail_kind === "search" || detail.startsWith("mem_search:")
+            ? item.detail_matched === 0
+            : detail.startsWith("search_miss:");
+        if (miss) out.misses += 1;
+      }
     }
     return out;
   }, [items]);
@@ -312,7 +343,7 @@ export function AuditPage() {
           {label(intl, "activityAction", item.action)}
         </span>
         <span className="a-target">{renderTarget(item)}</span>
-        <span className="a-summary">{activityDetail(intl, item.detail)}</span>
+        <span className="a-summary">{activityDetail(intl, item)}</span>
         <span className="a-open">
           <Icon name="chevronRight" size={14} />
         </span>
@@ -324,26 +355,26 @@ export function AuditPage() {
     <>
       <div className="page-head">
         <div>
-          <h1 className="page-title">
-            <FormattedMessage id="nav.audit" />
-          </h1>
-          <p className="page-sub">
-            <FormattedMessage id="audit.subtitle" />
-          </p>
-          <p className="audit-legend">
-            <FormattedMessage id="audit.legend" />
-          </p>
+          <div className="page-title-row">
+            <h1 className="page-title">
+              <FormattedMessage id="nav.audit" />
+            </h1>
+            <InfoHint>
+              <p><FormattedMessage id="audit.subtitle" /></p>
+              <p><FormattedMessage id="gaps.auditNote" /></p>
+            </InfoHint>
+          </div>
         </div>
         <div className="head-actions">
-          <button
-            type="button"
-            className="icon-btn"
-            title={intl.formatMessage({ id: "activity.refresh" })}
-            aria-label={intl.formatMessage({ id: "activity.refresh" })}
-            onClick={() => setReloadKey((k) => k + 1)}
-          >
-            <Icon name="refresh" size={15} />
-          </button>
+          <RefreshButton
+            busy={busy}
+            spinning={refreshing}
+            label={intl.formatMessage({ id: "activity.refresh" })}
+            onClick={() => {
+              setRefreshing(true);
+              setReloadKey((k) => k + 1);
+            }}
+          />
         </div>
       </div>
 
@@ -460,6 +491,9 @@ export function AuditPage() {
         <span className="stat">
           <FormattedMessage id="audit.stat.imports" /> <b>{summary.imports}</b>
         </span>
+        <span className="stat">
+          <FormattedMessage id="audit.stat.searches" /> <b>{summary.searches}</b>
+        </span>
         <span className={`stat ${summary.misses > 0 ? "miss" : ""}`}>
           <FormattedMessage id="audit.stat.misses" /> <b>{summary.misses}</b>
         </span>
@@ -500,8 +534,11 @@ export function AuditPage() {
             <span>
               <FormattedMessage id="audit.col.target" />
             </span>
-            <span>
+            <span className="col-with-info">
               <FormattedMessage id="audit.col.summary" />
+              <InfoHint>
+                <FormattedMessage id="audit.legend" />
+              </InfoHint>
             </span>
             <span />
           </div>
@@ -559,7 +596,8 @@ export function AuditPage() {
       ) : null}
 
       {view === "gaps" ? (
-        <div className="gap-list">
+        <>
+          <div className="gap-list">
           {gaps.length === 0 ? (
             <div className="empty-state">
               <Icon name="search" size={20} />
@@ -572,16 +610,22 @@ export function AuditPage() {
               <div className="gap-row" key={g.query}>
                 <span className="gap-q">{g.query}</span>
                 <span className="gap-n">×{g.count}</span>
-                <span className="gap-when">{new Date(g.last_seen * 1000).toLocaleDateString(intl.locale)}</span>
+                <span className="gap-when" title={g.note || undefined}>
+                  {new Date(g.last_seen * 1000).toLocaleDateString(intl.locale)}
+                  {g.status ? ` · ${intl.formatMessage({ id: `gap.status.${g.status}` })}` : ""}
+                </span>
                 <span className="gap-action">
-                  <Link className="link" to={`/?compose=experience&title=${encodeURIComponent(g.query)}`}>
-                    <FormattedMessage id="inbox.gap.record" />
-                  </Link>
+                  {!g.status || g.status === "open" ? (
+                    <Link className="link" to={`/?compose=experience&title=${encodeURIComponent(g.query)}`}>
+                      <FormattedMessage id="inbox.gap.record" />
+                    </Link>
+                  ) : null}
                 </span>
               </div>
             ))
           )}
-        </div>
+          </div>
+        </>
       ) : null}
 
       {selected ? (
