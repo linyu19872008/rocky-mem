@@ -1288,9 +1288,9 @@
 
 .queue-row {
   display: grid;
-  grid-template-columns: 3px minmax(0, 1fr) 140px 150px;
+  grid-template-columns: 3px minmax(0, 1fr) minmax(150px, 190px) 150px;
   align-items: center;
-  gap: 12px;
+  gap: 18px;
   min-height: 58px;
   padding: 8px 0 8px 0;
   border-block-end: 1px solid var(--line);
@@ -1331,17 +1331,26 @@
 }
 
 .q-meta {
+  min-width: 0;
+  overflow: hidden;
   color: var(--faint);
   font-size: 11.5px;
   text-align: end;
   font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.q-uid {
+  font-family: var(--mono);
+  letter-spacing: -0.02em;
 }
 
 .q-actions {
   display: flex;
   justify-content: flex-end;
-  gap: 6px;
-  padding-inline-end: 14px;
+  gap: 8px;
+  padding-inline: 4px 18px;
 }
 
 .gap-list {

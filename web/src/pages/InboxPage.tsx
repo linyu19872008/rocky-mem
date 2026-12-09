@@ -39,6 +39,11 @@ type GapStatus = "open" | "resolved" | "ignored";
 type GapCounts = { open: number; resolved: number; ignored: number };
 const EMPTY_COUNTS: GapCounts = { open: 0, resolved: 0, ignored: 0 };
 
+function shortUid(uid: string): string {
+  if (uid.length <= 18) return uid;
+  return `${uid.slice(0, 8)}…${uid.slice(-8)}`;
+}
+
 export function InboxPage() {
   const intl = useIntl();
   const { confirm, promptReason } = useDialog();
@@ -508,7 +513,7 @@ export function InboxPage() {
                       .join(" · ")}
                   </div>
                 </div>
-                <div className="q-meta">{row.uid}</div>
+                <div className="q-meta q-uid" title={row.uid}>{shortUid(row.uid)}</div>
                 <div className="q-actions">
                   <Button size="sm" disabled={pending} onClick={() => void approve(row.uid)}>
                     <FormattedMessage id="review.action.approve" />
