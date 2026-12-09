@@ -49,9 +49,6 @@ func TestAnalyticsSummaryAndSeries(t *testing.T) {
 	if out.Summary.Created < 2 || out.Summary.Searches != 2 {
 		t.Fatalf("created/searches = %+v", out.Summary)
 	}
-	if out.Summary.ZeroHitRate == nil || *out.Summary.ZeroHitRate != 0.5 {
-		t.Fatalf("zero-hit rate = %v", out.Summary.ZeroHitRate)
-	}
 	if out.Summary.HitRate == nil || *out.Summary.HitRate != 0.5 {
 		t.Fatalf("hit rate = %v", out.Summary.HitRate)
 	}

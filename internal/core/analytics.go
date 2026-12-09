@@ -46,8 +46,6 @@ type AnalyticsSummary struct {
 	Searches         int      `json:"searches"`
 	SearchesDelta    int      `json:"searches_delta"`
 	SearchesPrevious int      `json:"searches_previous"`
-	ZeroHitRate      *float64 `json:"zero_hit_rate"`
-	ZeroHitRateDelta *float64 `json:"zero_hit_rate_delta"`
 	HitRate          *float64 `json:"hit_rate"`
 	HitRateDelta     *float64 `json:"hit_rate_delta"`
 	OpenGaps         int      `json:"open_gaps"`
@@ -68,7 +66,7 @@ type AnalyticsSeries struct {
 	} `json:"created"`
 	Search struct {
 		Total     []int `json:"total"`
-		ZeroHit   []int `json:"zero_hit"`
+		Hit       []int `json:"hit"`
 		Uncounted []int `json:"uncounted"`
 	} `json:"search"`
 	Review struct {
@@ -110,7 +108,7 @@ type auditAnalysis struct {
 	gapState     map[string]string
 	gapNew       map[string]bool
 	searchTotal  []int
-	searchZero   []int
+	searchHit    []int
 	searchNoData []int
 	reviewOK     []int
 	reviewReject []int
@@ -187,7 +185,7 @@ func (s *Service) Analytics(ctx context.Context, in AnalyticsInput) (*AnalyticsR
 	series.Created.Experience = bucketCounts(buckets, created, "experience")
 	series.Created.Source = bucketCounts(buckets, created, "source")
 	series.Search.Total = current.searchTotal
-	series.Search.ZeroHit = current.searchZero
+	series.Search.Hit = current.searchHit
 	series.Search.Uncounted = current.searchNoData
 	series.Review.Approved = current.reviewOK
 	series.Review.Rejected = current.reviewReject
@@ -213,15 +211,12 @@ func (s *Service) Analytics(ctx context.Context, in AnalyticsInput) (*AnalyticsR
 		ReviewedPrevious: previous.approved + previous.rejected,
 	}
 	if current.counted > 0 {
-		rate := float64(current.zeroHits) / float64(current.counted)
-		hit := 1 - rate
-		summary.ZeroHitRate = &rate
+		hit := 1 - float64(current.zeroHits)/float64(current.counted)
 		summary.HitRate = &hit
 	}
 	if current.counted > 0 && previous.counted > 0 {
 		delta := float64(current.zeroHits)/float64(current.counted) - float64(previous.zeroHits)/float64(previous.counted)
 		hitDelta := -delta
-		summary.ZeroHitRateDelta = &delta
 		summary.HitRateDelta = &hitDelta
 	}
 	for _, status := range current.gapState {
@@ -321,7 +316,7 @@ func analyzeAudit(rows []store.AuditRow, buckets []analyticsBucket, withSeries b
 	}
 	if withSeries {
 		a.searchTotal = make([]int, len(buckets))
-		a.searchZero = make([]int, len(buckets))
+		a.searchHit = make([]int, len(buckets))
 		a.searchNoData = make([]int, len(buckets))
 		a.reviewOK = make([]int, len(buckets))
 		a.reviewReject = make([]int, len(buckets))
@@ -358,9 +353,8 @@ func analyzeAudit(rows []store.AuditRow, buckets []analyticsBucket, withSeries b
 				a.counted++
 				if d.Matched == 0 {
 					a.zeroHits++
-					if withSeries {
-						a.searchZero[idx]++
-					}
+				} else if withSeries {
+					a.searchHit[idx]++
 				}
 			} else {
 				a.uncounted++

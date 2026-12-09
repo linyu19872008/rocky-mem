@@ -96,7 +96,7 @@ discovery for clients that cannot read those files.
   internal payload; clients that need hit counts should read the derived
   fields. One tool call writes one audit row, so a zero-hit search is a
   `detail_kind: "search"` item with `detail_matched: 0`, not a second row.
-- `GET /api/v1/analytics` is additive. It accepts `from`/`to` Unix seconds, optional `bucket=day|week|month` and `tz_offset` minutes; it returns a schema-versioned aggregate snapshot, time series and breakdowns. No raw bodies or query strings are returned. Web-view reads are excluded from retrieval metrics, and legacy search rows without hit counts are excluded from both the zero-hit-rate and derived hit-rate denominators.
+- `GET /api/v1/analytics` is additive. It accepts `from`/`to` Unix seconds, optional `bucket=day|week|month` and `tz_offset` minutes; it returns a schema-versioned aggregate snapshot, time series and breakdowns. No raw bodies or query strings are returned. Web-view reads are excluded from retrieval metrics, and legacy search rows without hit counts are excluded from the hit-rate denominator.
 - `GET /api/v1/gaps` items gained additive `project`, `project_name`, `status`
   and `note`, plus a `counts` object (`open` / `resolved` / `ignored`) computed
   before filtering. Ruled gaps (`resolved` / `ignored`) are hidden by default;

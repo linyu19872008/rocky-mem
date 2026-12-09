@@ -5,6 +5,7 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
+  ComposedChart,
   Cell,
   Line,
   LineChart,
@@ -36,8 +37,6 @@ type AnalyticsResult = {
     searches: number;
     searches_delta: number;
     searches_previous: number;
-    zero_hit_rate: number | null;
-    zero_hit_rate_delta: number | null;
     hit_rate: number | null;
     hit_rate_delta: number | null;
     open_gaps: number;
@@ -51,7 +50,7 @@ type AnalyticsResult = {
   series: {
     buckets: string[];
     created: { memory: number[]; experience: number[]; source: number[] };
-    search: { total: number[]; zero_hit: number[]; uncounted: number[] };
+    search: { total: number[]; hit: number[]; uncounted: number[] };
     review: { approved: number[]; rejected: number[] };
     gaps: { new: number[]; resolved: number[]; ignored: number[]; reopened: number[] };
   };
@@ -124,6 +123,38 @@ function ChartTooltip({
           <b>{item.value == null ? "—" : percent ? `${Math.round(Number(item.value) * 100)}%` : Number(item.value).toLocaleString()}</b>
         </div>
       ))}
+    </div>
+  );
+}
+
+type SearchPoint = { total?: number; rate?: number | null };
+
+function SearchTooltip({
+  active,
+  payload,
+  label,
+}: {
+  active?: boolean;
+  payload?: Array<{ payload?: SearchPoint }>;
+  label?: string;
+}) {
+  const intl = useIntl();
+  if (!active || !payload?.length) return null;
+  const row = payload[0]?.payload;
+  if (!row) return null;
+  return (
+    <div className="chart-tooltip">
+      <div className="chart-tooltip-label">{label}</div>
+      <div className="chart-tooltip-row">
+        <span className="chart-tooltip-dot" style={{ background: "var(--button)" }} />
+        <span>{intl.formatMessage({ id: "analytics.legend.searches" })}</span>
+        <b>{(row.total || 0).toLocaleString()}</b>
+      </div>
+      <div className="chart-tooltip-row">
+        <span className="chart-tooltip-dot" style={{ background: "var(--ok)" }} />
+        <span>{intl.formatMessage({ id: "analytics.chart.hitRate" })}</span>
+        <b>{row.rate == null ? "—" : `${Math.round(row.rate * 100)}%`}</b>
+      </div>
     </div>
   );
 }
@@ -304,10 +335,9 @@ export function AnalyticsPage() {
     if (!series) return [];
     return series.buckets.map((label, i) => {
       const total = series.search.total[i] || 0;
-      const zero = series.search.zero_hit[i] || 0;
       const counted = total - (series.search.uncounted[i] || 0);
-      const hits = counted - zero;
-      return { label: shortDate(label), total, zero, rate: counted > 0 ? hits / counted : null };
+      const hits = series.search.hit[i] || 0;
+      return { label: shortDate(label), total, rate: counted > 0 ? hits / counted : null };
     });
   }, [series]);
 
@@ -536,30 +566,52 @@ export function AnalyticsPage() {
             >
               <div className="chart-legend">
                 <span><i style={{ background: "var(--button)" }} /><FormattedMessage id="analytics.legend.searches" /></span>
-                <span><i style={{ background: "var(--conflict)" }} /><FormattedMessage id="analytics.legend.zero" /></span>
+                <span><i style={{ background: "var(--ok)" }} /><FormattedMessage id="analytics.chart.hitRate" /></span>
               </div>
-              <div className="chart-body search-volume">
+              <div className="chart-body search-merged">
                 <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={searchSeries} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
+                  <ComposedChart data={searchSeries} margin={{ top: 8, right: 4, bottom: 0, left: 0 }}>
                     <CartesianGrid stroke="var(--line)" strokeDasharray="3 3" vertical={false} />
                     <XAxis dataKey="label" tick={{ fill: "var(--muted)", fontSize: 11 }} tickLine={false} axisLine={false} minTickGap={24} />
-                    <YAxis allowDecimals={false} tick={{ fill: "var(--muted)", fontSize: 11 }} tickLine={false} axisLine={false} width={44} />
-                    <Tooltip content={<ChartTooltip />} cursor={{ fill: "var(--surface-2)" }} />
-                    <Bar dataKey="total" name={intl.formatMessage({ id: "analytics.legend.searches" })} fill="var(--button)" radius={[3, 3, 0, 0]}  isAnimationActive={false} />
-                    <Bar dataKey="zero" name={intl.formatMessage({ id: "analytics.legend.zero" })} fill="var(--conflict)" radius={[3, 3, 0, 0]}  isAnimationActive={false} />
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
-              <div className="chart-subhead"><span className="chart-subhead-dot" style={{ background: "var(--ok)" }} /><FormattedMessage id="analytics.chart.hitRate" /></div>
-              <div className="chart-body rate-chart">
-                <ResponsiveContainer width="100%" height="100%">
-                  <LineChart data={searchSeries} margin={{ top: 4, right: 8, bottom: 0, left: 0 }}>
-                    <CartesianGrid stroke="var(--line)" strokeDasharray="3 3" vertical={false} />
-                    <XAxis dataKey="label" tick={{ fill: "var(--muted)", fontSize: 11 }} tickLine={false} axisLine={false} minTickGap={24} />
-                    <YAxis domain={[0, 1]} tickFormatter={(v) => `${Math.round(Number(v) * 100)}%`} tick={{ fill: "var(--muted)", fontSize: 11 }} tickLine={false} axisLine={false} width={44} />
-                    <Tooltip content={<ChartTooltip percent />} cursor={{ stroke: "var(--line-strong)" }} />
-                    <Line type="monotone" dataKey="rate" name={intl.formatMessage({ id: "analytics.legend.rate" })} stroke="var(--ok)" strokeWidth={2} dot={{ r: 2, fill: "var(--ok)", strokeWidth: 0 }} connectNulls={false}  isAnimationActive={false} />
-                  </LineChart>
+                    <YAxis
+                      yAxisId="count"
+                      allowDecimals={false}
+                      tick={{ fill: "var(--muted)", fontSize: 11 }}
+                      tickLine={false}
+                      axisLine={false}
+                      width={44}
+                    />
+                    <YAxis
+                      yAxisId="rate"
+                      orientation="right"
+                      domain={[0, 1]}
+                      tickFormatter={(v) => `${Math.round(Number(v) * 100)}%`}
+                      tick={{ fill: "var(--muted)", fontSize: 11 }}
+                      tickLine={false}
+                      axisLine={false}
+                      width={44}
+                    />
+                    <Tooltip content={<SearchTooltip />} cursor={{ fill: "var(--surface-2)" }} />
+                    <Bar
+                      yAxisId="count"
+                      dataKey="total"
+                      name={intl.formatMessage({ id: "analytics.legend.searches" })}
+                      fill="var(--button)"
+                      radius={[3, 3, 0, 0]}
+                      isAnimationActive={false}
+                    />
+                    <Line
+                      yAxisId="rate"
+                      type="monotone"
+                      dataKey="rate"
+                      name={intl.formatMessage({ id: "analytics.chart.hitRate" })}
+                      stroke="var(--ok)"
+                      strokeWidth={2}
+                      dot={{ r: 2, fill: "var(--ok)", strokeWidth: 0 }}
+                      connectNulls={false}
+                      isAnimationActive={false}
+                    />
+                  </ComposedChart>
                 </ResponsiveContainer>
               </div>
               {data.meta.legacy_search_rows > 0 ? (
@@ -647,7 +699,6 @@ export function AnalyticsPage() {
                     <th><FormattedMessage id="analytics.legend.experience" /></th>
                     <th><FormattedMessage id="analytics.legend.source" /></th>
                     <th><FormattedMessage id="analytics.legend.searches" /></th>
-                    <th><FormattedMessage id="analytics.legend.zero" /></th>
                     <th><FormattedMessage id="analytics.chart.hitRate" /></th>
                     <th><FormattedMessage id="analytics.legend.approved" /></th>
                     <th><FormattedMessage id="analytics.legend.rejected" /></th>
@@ -664,10 +715,9 @@ export function AnalyticsPage() {
                       <td>{series.created.experience[i]}</td>
                       <td>{series.created.source[i]}</td>
                       <td>{series.search.total[i]}</td>
-                      <td>{series.search.zero_hit[i]}</td>
                       <td>
                         {series.search.total[i] - (series.search.uncounted[i] || 0) > 0
-                          ? `${Math.round(((series.search.total[i] - (series.search.uncounted[i] || 0) - series.search.zero_hit[i]) / (series.search.total[i] - (series.search.uncounted[i] || 0))) * 100)}%`
+                          ? `${Math.round(((series.search.hit[i] || 0) / (series.search.total[i] - (series.search.uncounted[i] || 0))) * 100)}%`
                           : "—"}
                       </td>
                       <td>{series.review.approved[i]}</td>

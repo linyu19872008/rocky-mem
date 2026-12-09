@@ -394,3 +394,7 @@
   display: inline-block;
   border-radius: 50%;
 }
+
+.chart-body.search-merged {
+  height: 260px;
+}
