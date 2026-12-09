@@ -752,7 +752,7 @@
   "analytics.kpi.gaps": "Open gaps",
   "analytics.kpi.pending": "{count} pending review",
   "analytics.chart.growth": "Knowledge growth",
-  "analytics.chart.growthHint": "Stacked by creation time; switch new / cumulative",
+  "analytics.chart.growthHint": "Stacked counts; share mode uses share lines and shows actual counts in the tooltip",
   "analytics.bucket.day": "Daily",
   "analytics.bucket.week": "Weekly",
   "analytics.bucket.month": "Monthly",
@@ -794,5 +794,6 @@
   "analytics.truncated": "Data too large; truncated",
   "analytics.kpi.legacy": "{count} legacy rows excluded",
   "analytics.kpi.gapsSub": "In range · {count} pending review",
-  "analytics.kpi.noPrev": "No data in previous period"
+  "analytics.kpi.noPrev": "No data in previous period",
+  "analytics.growth.share": "Share"
 }
