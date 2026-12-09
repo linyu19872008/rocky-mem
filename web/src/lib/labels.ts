@@ -131,7 +131,11 @@ export type DetailSource = {
 };
 
 /** Localize the detail column without hiding the technical raw value. */
-export function activityDetail(intl: IntlShape, item: DetailSource): string {
+export function activityDetail(
+  intl: IntlShape,
+  input: DetailSource | string | null | undefined,
+): string {
+  const item: DetailSource = typeof input === "string" ? { detail: input } : (input ?? {});
   const value = (item.detail || "").trim();
   const kind = (item.detail_kind || "").trim();
   const query = (item.detail_query || "").trim();

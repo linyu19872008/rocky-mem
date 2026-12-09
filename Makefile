@@ -15,6 +15,7 @@ build: web
 	go build -o $(BINARY) ./cmd/rockymem
 
 test: web
+	pnpm --dir web typecheck
 	go test ./...
 
 lint:
