@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/linyu19872008/rocky-mem/internal/adoption"
+	"github.com/linyu19872008/rocky-mem/internal/auditdetail"
 	"github.com/linyu19872008/rocky-mem/internal/core"
 	"github.com/linyu19872008/rocky-mem/internal/store"
 	"github.com/linyu19872008/rocky-mem/internal/store/sqlite"
@@ -20,13 +21,17 @@ func TestAnalyzeAuditAndFinalize(t *testing.T) {
 		{TS: 102, Action: "write", TargetType: "experience", Detail: "published"},
 		{TS: 103, Action: "write", TargetType: "memory", Detail: ""},
 		{TS: 104, Action: "write", TargetType: "experience", Detail: "feedback:helpful"},
+		{TS: 105, Action: "read", Detail: auditdetail.Search("boom2", auditdetail.Counts{Matched: 0, Returned: 3}, 0)},
 	}
 	v := adoption.AnalyzeAudit(rows, 100)
-	if v.ReadCount != 2 || v.WriteCount != 3 {
+	if v.ReadCount != 3 || v.WriteCount != 3 {
 		t.Fatalf("counts: %+v", v)
 	}
-	if v.SearchMentions != 1 || v.ContextMentions != 1 || v.RecordMentions != 1 || v.FeedbackMentions != 1 {
+	if v.SearchMentions != 2 || v.ContextMentions != 1 || v.RecordMentions != 1 || v.FeedbackMentions != 1 {
 		t.Fatalf("mentions: %+v", v)
+	}
+	if v.CountsByDetail["search:boom"] != 1 || v.CountsByDetail["search:boom2"] != 1 || v.CountsByDetail["context"] != 1 {
+		t.Fatalf("counts_by_detail: %+v", v.CountsByDetail)
 	}
 	final := adoption.FinalizeVerdict(v, true, true)
 	if final.Status != "pass" {

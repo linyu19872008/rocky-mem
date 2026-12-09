@@ -120,7 +120,7 @@ export function ActivityDrawer({
           <dt>
             <FormattedMessage id="activity.summary" />
           </dt>
-          <dd>{activityDetail(intl, item.detail)}</dd>
+          <dd>{activityDetail(intl, item)}</dd>
         </dl>
 
         <div className="row-actions" style={{ marginBlock: "16px 4px" }}>

@@ -10,6 +10,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/linyu19872008/rocky-mem/internal/auditdetail"
 	"github.com/linyu19872008/rocky-mem/internal/errs"
 	"github.com/linyu19872008/rocky-mem/internal/store"
 	"github.com/linyu19872008/rocky-mem/internal/uid"
@@ -84,6 +85,8 @@ func (s *Service) Context(ctx context.Context, in ContextInput) (*PackResult, er
 		resolved = &ScopeResolved{Scope: "global"}
 		mems, _ := s.Store.ListActiveMemory(ctx, readScopes(resolved), 20)
 		pack, uids, trunc, omitted := assemblePreferences(mems, nil, in.BudgetTokens)
+		_ = s.Store.InsertAudit(ctx, "read", "pack", nil, "",
+			auditdetail.Context(len(uids), len(mems), 0, resolved.ProjectID))
 		return &PackResult{
 			Pack: pack, UIDs: uids, Truncated: trunc, Omitted: omitted,
 			ScopeResolved: resolved, Notice: &n, RequestID: uid.Request(),
@@ -121,7 +124,8 @@ func (s *Service) Context(ctx context.Context, in ContextInput) (*PackResult, er
 	} else {
 		pack += "\n\n## Next\n- Before finishing a non-trivial task, call mem_record without asking; provisional entries are searchable immediately.\n"
 	}
-	_ = s.Store.InsertAudit(ctx, "read", "pack", nil, "", "mem_context")
+	_ = s.Store.InsertAudit(ctx, "read", "pack", nil, "",
+		auditdetail.Context(len(uids), len(mems), len(exps), resolved.ProjectID))
 	var notice *string
 	if len(exps) == 0 {
 		n := "no project experience yet; record build/test/run facts with mem_record"
@@ -252,7 +256,10 @@ func (s *Service) Search(ctx context.Context, in SearchInput) (*PackResult, erro
 		}
 	}
 
-	// Also pull standing prefs even if FTS missed them.
+	// Also pull standing prefs even if FTS missed them. Capture the query
+	// matches first: a zero-hit search must stay a miss even when standing
+	// preferences still fill the pack.
+	matchedMemories := len(mems)
 	standing, _ := s.Store.ListActiveMemory(ctx, readScopes(resolved), 10)
 	mems = mergeMemories(standing, mems)
 
@@ -260,6 +267,7 @@ func (s *Service) Search(ctx context.Context, in SearchInput) (*PackResult, erro
 	if len(exps) > in.Limit {
 		exps = exps[:in.Limit]
 	}
+	matched := matchedMemories + len(exps) + len(chunks)
 
 	sources := s.sourcesFor(ctx, chunks)
 	pack, uids, truncated, omitted := assemblePack(mems, exps, chunks, sources, in.BudgetTokens)
@@ -272,12 +280,18 @@ func (s *Service) Search(ctx context.Context, in SearchInput) (*PackResult, erro
 	for _, c := range chunks {
 		_ = s.Store.BumpUse(ctx, "chunk", c.ID, time.Now().Unix())
 	}
-	_ = s.Store.InsertAudit(ctx, "read", "pack", nil, "", "mem_search:"+in.Query)
-	if len(uids) == 0 {
-		// Keep zero-hit queries separate from the normal search audit stream so
-		// the gaps dashboard can aggregate them without re-parsing packs.
-		_ = s.Store.InsertAudit(ctx, "read", "pack", nil, "", "search_miss:"+in.Query)
-	}
+	// One call, one audit row: zero-hit is a field on the search event, not a
+	// second event. matched/returned let the UI report hit counts without
+	// re-parsing the pack.
+	_ = s.Store.InsertAudit(ctx, "read", "pack", nil, "",
+		auditdetail.Search(in.Query, auditdetail.Counts{
+			Matched:     matched,
+			Returned:    len(uids),
+			Memories:    matchedMemories,
+			Experiences: len(exps),
+			Chunks:      len(chunks),
+			Truncated:   truncated,
+		}, resolved.ProjectID))
 
 	var notice *string
 	if len(uids) == 0 {

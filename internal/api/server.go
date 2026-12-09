@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/linyu19872008/rocky-mem/internal/auditdetail"
 	"github.com/linyu19872008/rocky-mem/internal/config"
 	"github.com/linyu19872008/rocky-mem/internal/core"
 	"github.com/linyu19872008/rocky-mem/internal/errs"
@@ -31,6 +32,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/v1/stats", s.auth(s.handleStats))
 	mux.HandleFunc("GET /api/v1/activity", s.auth(s.handleActivity))
 	mux.HandleFunc("GET /api/v1/gaps", s.auth(s.handleGaps))
+	mux.HandleFunc("POST /api/v1/gaps/resolve", s.auth(s.handleGapResolve))
 	mux.HandleFunc("GET /api/v1/map", s.auth(s.handleMap))
 	mux.HandleFunc("POST /api/v1/context", s.auth(s.handleContext))
 	mux.HandleFunc("POST /api/v1/search", s.auth(s.handleSearch))
@@ -138,7 +140,27 @@ func (s *Server) handleGaps(w http.ResponseWriter, r *http.Request) {
 			limit = n
 		}
 	}
-	out, err := s.Svc.Gaps(r.Context(), since, limit)
+	out, err := s.Svc.GapsQuery(r.Context(), core.GapsInput{
+		Since:  since,
+		Limit:  limit,
+		Status: r.URL.Query().Get("status"),
+		IncludeResolved: r.URL.Query().Get("include_resolved") == "1" ||
+			strings.EqualFold(r.URL.Query().Get("include_resolved"), "true"),
+	})
+	if err != nil {
+		writeErr(w, statusOf(err), errs.As(err))
+		return
+	}
+	writeJSON(w, http.StatusOK, out)
+}
+
+func (s *Server) handleGapResolve(w http.ResponseWriter, r *http.Request) {
+	var in core.GapResolveInput
+	if err := json.NewDecoder(r.Body).Decode(&in); err != nil {
+		writeErr(w, http.StatusBadRequest, errs.New(errs.InvalidRequest, err.Error(), nil))
+		return
+	}
+	out, err := s.Svc.GapResolve(r.Context(), in)
 	if err != nil {
 		writeErr(w, statusOf(err), errs.As(err))
 		return
@@ -170,6 +192,26 @@ func (s *Server) handleMap(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, out)
+}
+
+// activityItem is an audit row plus the decoded read-event fields. The extra
+// fields are additive: clients that ignore them still get the raw row, and
+// clients that use them do not have to re-parse detail strings.
+type activityItem struct {
+	store.AuditRow
+	DetailKind     string `json:"detail_kind,omitempty"`
+	DetailQuery    string `json:"detail_query,omitempty"`
+	DetailMatched  *int   `json:"detail_matched,omitempty"`
+	DetailReturned *int   `json:"detail_returned,omitempty"`
+	DetailAction   string `json:"detail_action,omitempty"`
+	DetailNote     string `json:"detail_note,omitempty"`
+}
+
+type activityResponse struct {
+	Items      []activityItem `json:"items"`
+	Total      int            `json:"total"`
+	Truncated  bool           `json:"truncated"`
+	NextCursor string         `json:"next_cursor,omitempty"`
 }
 
 func (s *Server) handleActivity(w http.ResponseWriter, r *http.Request) {
@@ -232,7 +274,30 @@ func (s *Server) handleActivity(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, statusOf(err), errs.As(err))
 		return
 	}
-	writeJSON(w, http.StatusOK, out)
+	items := make([]activityItem, 0, len(out.Items))
+	for _, row := range out.Items {
+		item := activityItem{AuditRow: row}
+		if d, ok := auditdetail.Parse(row.Detail); ok {
+			item.DetailKind = d.Kind
+			item.DetailQuery = d.Query
+			item.DetailAction = d.Action
+			item.DetailNote = d.Note
+			if d.HasCounts {
+				// matched only exists for searches; context rows report the
+				// returned count so a client cannot read a false zero.
+				if d.Kind == auditdetail.KindSearch {
+					matched := d.Matched
+					item.DetailMatched = &matched
+				}
+				returned := d.Returned
+				item.DetailReturned = &returned
+			}
+		}
+		items = append(items, item)
+	}
+	writeJSON(w, http.StatusOK, activityResponse{
+		Items: items, Total: out.Total, Truncated: out.Truncated, NextCursor: out.NextCursor,
+	})
 }
 
 func (s *Server) handleContext(w http.ResponseWriter, r *http.Request) {

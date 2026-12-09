@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { FormattedMessage, useIntl } from "react-intl";
-import { api, formatApiError } from "../lib/api";
+import { api, formatApiError, isAbortError } from "../lib/api";
 import { labelAny, label } from "../lib/labels";
 import { relativeTime } from "../lib/activity";
 import { Icon } from "../components/Icon";
+import { RefreshButton } from "../components/RefreshButton";
+import { LinkButton } from "../components/LinkButton";
 import { KnowledgeMap } from "../components/KnowledgeMap";
 
 type EntryItem = {
@@ -69,6 +71,9 @@ export function LibraryPage() {
   const [total, setTotal] = useState(0);
   const [pack, setPack] = useState("");
   const [busy, setBusy] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const reqSeq = useRef(0);
+  const abortRef = useRef<AbortController | null>(null);
   const [err, setErr] = useState("");
 
   useEffect(() => {
@@ -84,6 +89,10 @@ export function LibraryPage() {
 
   const loadBrowse = useCallback(async () => {
     if (ranked) return;
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+    const seq = ++reqSeq.current;
     setBusy(true);
     setErr("");
     try {
@@ -94,15 +103,20 @@ export function LibraryPage() {
         sort,
         limit: PAGE_SIZE,
         offset: page * PAGE_SIZE,
-      });
+      }, "POST", 60000, controller.signal);
+      if (seq !== reqSeq.current) return;
       setItems(out.items || []);
       setTotal(out.total || 0);
     } catch (ex) {
+      if (seq !== reqSeq.current || isAbortError(ex)) return;
       setErr(formatApiError(intl, ex));
       setItems([]);
       setTotal(0);
     } finally {
-      setBusy(false);
+      if (seq === reqSeq.current) {
+        setBusy(false);
+        if (abortRef.current === controller) abortRef.current = null;
+      }
     }
   }, [intl, kind, trust, q, sort, page, ranked]);
 
@@ -116,6 +130,10 @@ export function LibraryPage() {
       setRanked(false);
       return;
     }
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+    const seq = ++reqSeq.current;
     submitted.current = query;
     setRanked(true);
     setQ(query);
@@ -127,20 +145,37 @@ export function LibraryPage() {
         query,
         include_proposed: true,
         budget_tokens: 1200,
-      });
+      }, "POST", 60000, controller.signal);
+      if (seq !== reqSeq.current) return;
       const cards = data.hits?.length
         ? data.hits
         : (data.uids || []).map((uid) => ({ uid, kind: "unknown", title: uid }));
       setHits(cards);
       setPack(data.pack || "");
     } catch (ex) {
+      if (seq !== reqSeq.current || isAbortError(ex)) return;
       setErr(formatApiError(intl, ex));
       setHits([]);
       setPack("");
     } finally {
-      setBusy(false);
+      if (seq === reqSeq.current) {
+        setBusy(false);
+        if (abortRef.current === controller) abortRef.current = null;
+      }
     }
   }
+
+  async function refresh() {
+    setRefreshing(true);
+    try {
+      if (ranked) await runSearch();
+      else await loadBrowse();
+    } finally {
+      setRefreshing(false);
+    }
+  }
+
+  useEffect(() => () => abortRef.current?.abort(), []);
 
   function clearSearch() {
     setDraft("");
@@ -176,9 +211,6 @@ export function LibraryPage() {
           <h1 className="page-title">
             <FormattedMessage id="library.title" />
           </h1>
-          <p className="page-sub">
-            <FormattedMessage id="library.blurb" />
-          </p>
         </div>
         <div className="head-actions">
           <div className="segmented" role="tablist" aria-label={intl.formatMessage({ id: "map.view" })}>
@@ -199,15 +231,7 @@ export function LibraryPage() {
             </button>
             <button type="button" role="tab" aria-selected={true} className="active"><FormattedMessage id="map.view.list" /></button>
           </div>
-          <button
-            type="button"
-            className="icon-btn"
-            title={intl.formatMessage({ id: "common.refresh" })}
-            aria-label={intl.formatMessage({ id: "common.refresh" })}
-            onClick={() => (ranked ? void runSearch() : void loadBrowse())}
-          >
-            <Icon name="refresh" size={15} />
-          </button>
+          <RefreshButton busy={busy} spinning={refreshing} onClick={refresh} />
         </div>
       </div>
 
@@ -321,9 +345,9 @@ export function LibraryPage() {
                 <p>
                   <FormattedMessage id="library.empty" />
                 </p>
-                <Link className="button-like" to="/?compose=experience">
+                <LinkButton variant="primary" to="/?compose=experience">
                   <FormattedMessage id="library.emptyCreate" />
-                </Link>
+                </LinkButton>
               </div>
             ) : (
               visible.map((it) => {

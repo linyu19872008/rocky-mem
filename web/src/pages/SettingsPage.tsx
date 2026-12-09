@@ -61,7 +61,7 @@ export function SettingsPage() {
     setErr("");
     setMsg("");
     try {
-      const out = await api<BackupResult>("/api/v1/backup", { retain: 14 });
+      const out = await api<BackupResult>("/api/v1/backup", { retain: 14 }, "POST", 300000);
       setMsg(intl.formatMessage({ id: "settings.backup.done" }, { path: out.path, mb: (out.bytes / 1048576).toFixed(2), at: out.created_at, pruned: out.pruned?.length ?? 0 }));
     } catch (ex) {
       setErr(formatApiError(intl, ex));
@@ -81,7 +81,7 @@ export function SettingsPage() {
     setErr("");
     setMsg("");
     try {
-      const out = await api<ReindexResult>("/api/v1/reindex", {});
+      const out = await api<ReindexResult>("/api/v1/reindex", {}, "POST", 300000);
       setMsg(
         intl.formatMessage(
           { id: "settings.data.reindexDone" },
@@ -104,7 +104,7 @@ export function SettingsPage() {
     setErr("");
     setMsg("");
     try {
-      const out = await api<ExportResult>("/api/v1/export", { format });
+      const out = await api<ExportResult>("/api/v1/export", { format }, "POST", 300000);
       download(`rocky-mem-export.${format === "md" ? "md" : "jsonl"}`, out.body, "text/plain");
       setMsg(intl.formatMessage({ id: "settings.data.exported" }, { count: out.count }));
     } catch (ex) {
@@ -121,9 +121,6 @@ export function SettingsPage() {
           <h1 className="page-title">
             <FormattedMessage id="settings.title" />
           </h1>
-          <p className="page-sub">
-            <FormattedMessage id="settings.subtitle" />
-          </p>
         </div>
       </div>
       <div className="tabs" role="tablist">

@@ -1,9 +1,11 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { FormattedMessage, useIntl } from "react-intl";
-import { apiGet, formatApiError } from "../lib/api";
+import { apiGet, formatApiError, isAbortError } from "../lib/api";
 import { label } from "../lib/labels";
 import { Icon } from "./Icon";
+import { RefreshButton } from "./RefreshButton";
+import { InfoHint } from "./InfoHint";
 
 type MapNode = {
   uid: string;
@@ -59,6 +61,9 @@ export function KnowledgeMap({ onList }: { onList: () => void }) {
   const location = useLocation();
   const [data, setData] = useState<MapResponse | null>(null);
   const [busy, setBusy] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const loadSeq = useRef(0);
+  const abortRef = useRef<AbortController | null>(null);
   const [err, setErr] = useState("");
   const [project, setProject] = useState<string | null>(null);
   const [focusUid, setFocusUid] = useState<string | null>(null);
@@ -70,22 +75,42 @@ export function KnowledgeMap({ onList }: { onList: () => void }) {
   const focus = new URLSearchParams(location.search).get("focus");
 
   const load = useCallback(async () => {
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+    const seq = ++loadSeq.current;
     setBusy(true);
     setErr("");
     try {
-      const out = await apiGet<MapResponse>("/api/v1/map?limit=500");
+      const out = await apiGet<MapResponse>("/api/v1/map?limit=500", controller.signal);
+      if (seq !== loadSeq.current) return;
       setData(out);
     } catch (ex) {
+      if (seq !== loadSeq.current || isAbortError(ex)) return;
       setErr(formatApiError(intl, ex));
       setData(null);
     } finally {
-      setBusy(false);
+      if (seq === loadSeq.current) {
+        setBusy(false);
+        if (abortRef.current === controller) abortRef.current = null;
+      }
     }
   }, [intl]);
+
+  async function refresh() {
+    setRefreshing(true);
+    try {
+      await load();
+    } finally {
+      setRefreshing(false);
+    }
+  }
 
   useEffect(() => {
     void load();
   }, [load]);
+
+  useEffect(() => () => abortRef.current?.abort(), []);
 
   // The drawer stays mounted over the map, so a tag click that navigates to
   // the same map route with a new ?tag= must update the existing filter.
@@ -197,8 +222,12 @@ export function KnowledgeMap({ onList }: { onList: () => void }) {
     <>
       <div className="page-head map-head">
         <div>
-          <h1 className="page-title"><FormattedMessage id="map.title" /></h1>
-          <p className="page-sub"><FormattedMessage id="map.blurb" /></p>
+          <div className="page-title-row">
+            <h1 className="page-title"><FormattedMessage id="map.title" /></h1>
+            <InfoHint>
+              <FormattedMessage id="map.blurb" />
+            </InfoHint>
+          </div>
         </div>
         <div className="head-actions">
           <div className="segmented" role="tablist" aria-label={intl.formatMessage({ id: "map.view" })}>
@@ -209,9 +238,7 @@ export function KnowledgeMap({ onList }: { onList: () => void }) {
               <FormattedMessage id="map.view.list" />
             </button>
           </div>
-          <button type="button" className="icon-btn" title={intl.formatMessage({ id: "common.refresh" })} aria-label={intl.formatMessage({ id: "common.refresh" })} onClick={() => void load()}>
-            <Icon name="refresh" size={15} />
-          </button>
+          <RefreshButton busy={busy} spinning={refreshing} onClick={refresh} />
         </div>
       </div>
 
