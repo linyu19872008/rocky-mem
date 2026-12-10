@@ -340,7 +340,6 @@ export function AuditPage() {
           }}
         >
           <span className="a-target-uid mono">{labelText}</span>
-          <span className="a-target-open"><FormattedMessage id="audit.openEntry" /></span>
         </button>
       </>
     );
