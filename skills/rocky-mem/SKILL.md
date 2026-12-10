@@ -28,6 +28,32 @@ learnt something reusable.
 | You finished a non-trivial task | `mem_record` automatically, without waiting to be asked |
 | A standing preference/fact/constraint changed | `mem_remember` |
 | A retrieved item contradicted what you observed, or is stale | `mem_feedback` |
+| You applied an experience and have a quality signal | `mem_rate` |
+
+## Rating after use
+
+Call `mem_rate` only after you actually applied or verified an experience. Use
+9–10 for a direct fix, 7–8.9 for a small adjustment, 5–6.9 for partial fit, and
+0–4.9 for misleading advice. One rating per agent; update your own rating rather
+than adding another. Do not rate entries you only read.
+
+## Receipt after use
+
+When an experience was actually applied and rated, end the answer with exactly
+the `receipt.summary` line returned by `mem_rate` (one line):
+
+```text
+rocky-mem: rated e_… 9.0/10 — 12 agent ratings, average 8.7
+```
+
+If it was used but not rated:
+
+```text
+rocky-mem: used e_…; rating pending
+```
+
+Do not print a receipt for search-only/read-only work. Use the `receipt.display`
+or `receipt.summary` returned by `mem_rate` when available; never invent one.
 
 ## When NOT to use it
 

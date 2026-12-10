@@ -20,7 +20,7 @@ Memory is state. Experience is a ledger. Both are searchable in one call.
 
 ---
 
-**v0.16.0 · contract 3 · schema 8.** A local daemon, six MCP tools, and an
+**v0.17.0 · contract 3 · schema 9.** A local daemon, seven MCP tools, and an
 embedded web UI. SQLite solo is supported; PostgreSQL is a single-user
 alternative store, not a collaboration backend.
 
@@ -108,7 +108,7 @@ retrievable in one call.
 | Read | `## Preferences` | `## Applies` / `## Do not use` |
 | Trust | one current value | `active` / `provisional` / `contested` / `stale` |
 
-Six MCP tools, identical over stdio and Streamable HTTP:
+Seven MCP tools, identical over stdio and Streamable HTTP:
 
 | Tool | Does | Host hint |
 |---|---|---|
@@ -117,6 +117,7 @@ Six MCP tools, identical over stdio and Streamable HTTP:
 | `mem_get` | one entry, evidence chain, versions | read-only |
 | `mem_record` | append an experience (evidence required) | write, idempotent |
 | `mem_remember` | upsert a standing memory | write, idempotent |
+| `mem_rate` | 0.0–10.0 experience quality score | write, idempotent per agent |
 | `mem_feedback` | helpful / wrong / stale | write, not idempotent |
 
 Each tool declares MCP annotations and an explicit input schema, so hosts can

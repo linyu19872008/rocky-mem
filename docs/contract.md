@@ -34,6 +34,7 @@ page by a test, so the list cannot drift from the documentation.
 | `remember` | `POST /api/v1/remember` | upsert a memory (current value per key) |
 | `record` | `POST /api/v1/record` | append an experience claim (evidence required) |
 | `feedback` | `POST /api/v1/feedback` | helpful / wrong / stale |
+| `rate` | `POST /api/v1/rate` | 0.0–10.0 experience rating, one per agent |
 | `browse` | `POST /api/v1/browse` | paginated listing for UIs |
 | `review` | `POST /api/v1/review/*` | the provisional/contested review queue |
 | `activity` | `GET /api/v1/activity` | append-only audit trail (agent, session, action); `until`/`action`/`agent`/`target_type`/`target_uid`/`q` filters plus `cursor` paging; `exclude_web_views=1` hides legacy web detail reads; search items add `detail_standing` / `detail_omitted` / `detail_truncated` beside matched/returned |
@@ -48,15 +49,15 @@ page by a test, so the list cannot drift from the documentation.
 
 ## Tools
 
-Six MCP tools, identical on both transports:
+Seven MCP tools, identical on both transports:
 `mem_context`, `mem_search`, `mem_get`, `mem_record`, `mem_remember`,
-`mem_feedback`. Their names and required parameters are mirrored in
+`mem_rate`, `mem_feedback`. Their names and required parameters are mirrored in
 `skills/rocky-mem/tools.json` and checked against `internal/mcpserver` by
 `scripts/check-skill-versions.mjs`.
 
 Every tool publishes MCP `annotations`: `readOnlyHint` on `mem_context`,
 `mem_search` and `mem_get`; `destructiveHint: false` on the writes;
-`idempotentHint` on `mem_record` and `mem_remember`. Input schemas are
+`idempotentHint` on `mem_record`, `mem_remember` and `mem_rate`. Input schemas are
 explicit: enums, ranges, defaults, `minItems` and `additionalProperties: false`
 are in `tools/list`, and invalid values are rejected before the handler runs.
 

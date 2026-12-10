@@ -27,8 +27,8 @@ func TestToolSurface(t *testing.T) {
 	if err != nil {
 		t.Fatalf("list tools: %v", err)
 	}
-	if len(list.Tools) != 6 {
-		t.Fatalf("tool count = %d, want 6", len(list.Tools))
+	if len(list.Tools) != 7 {
+		t.Fatalf("tool count = %d, want 7", len(list.Tools))
 	}
 	byName := map[string]*mcp.Tool{}
 	for _, tool := range list.Tools {
@@ -48,7 +48,7 @@ func TestToolSurface(t *testing.T) {
 			t.Errorf("%s: openWorldHint should be false", name)
 		}
 	}
-	for _, name := range []string{"mem_record", "mem_remember", "mem_feedback"} {
+	for _, name := range []string{"mem_record", "mem_remember", "mem_rate", "mem_feedback"} {
 		tool := byName[name]
 		if tool == nil {
 			t.Fatalf("missing %s", name)
@@ -66,7 +66,7 @@ func TestToolSurface(t *testing.T) {
 			t.Errorf("%s: openWorldHint should be false", name)
 		}
 	}
-	if !byName["mem_record"].Annotations.IdempotentHint || !byName["mem_remember"].Annotations.IdempotentHint {
+	if !byName["mem_record"].Annotations.IdempotentHint || !byName["mem_remember"].Annotations.IdempotentHint || !byName["mem_rate"].Annotations.IdempotentHint {
 		t.Error("record/remember should be idempotent on content hash")
 	}
 	if byName["mem_feedback"].Annotations.IdempotentHint {
@@ -100,8 +100,15 @@ func TestToolSurface(t *testing.T) {
 		t.Error("mem_key pattern missing")
 	}
 
-	// mem_feedback: outcome enum.
+	// mem_feedback: outcome enum; mem_rate: numeric score range.
 	requireEnum(t, props(t, byName["mem_feedback"]), "outcome", "helpful", "wrong", "stale")
+	rate := props(t, byName["mem_rate"])
+	if got := rate["score"].(map[string]any)["minimum"]; got != float64(0) {
+		t.Errorf("rate score minimum = %v, want 0", got)
+	}
+	if got := rate["score"].(map[string]any)["maximum"]; got != float64(10) {
+		t.Errorf("rate score maximum = %v, want 10", got)
+	}
 
 	// additionalProperties must be closed on every tool.
 	for _, tool := range list.Tools {

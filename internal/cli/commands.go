@@ -232,6 +232,33 @@ func cmdFeedback() *cobra.Command {
 	return c
 }
 
+func cmdRate() *cobra.Command {
+	var score float64
+	var note string
+	c := &cobra.Command{
+		Use:   "rate <uid>",
+		Short: "Rate an experience 0.0-10.0",
+		Args:  cobra.ExactArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			sess, err := openSession()
+			if err != nil {
+				return err
+			}
+			defer sess.Close()
+			out, err := sess.API.Rate(context.Background(), core.RateInput{UID: args[0], Score: score, Note: note})
+			if err != nil {
+				return err
+			}
+			enc := json.NewEncoder(os.Stdout)
+			enc.SetIndent("", "  ")
+			return enc.Encode(out)
+		},
+	}
+	c.Flags().Float64Var(&score, "score", -1, "0.0-10.0 (one decimal)")
+	c.Flags().StringVar(&note, "note", "", "optional note")
+	return c
+}
+
 func cmdDoctor() *cobra.Command {
 	return &cobra.Command{
 		Use:   "doctor",

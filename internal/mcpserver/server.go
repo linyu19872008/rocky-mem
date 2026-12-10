@@ -23,7 +23,9 @@ Protocol:
 2. Before debugging, designing, or changing ops config: call mem_search with what you observe (error text, symptom, component), not with your hypothesis; pass cwd.
 3. End of a non-trivial task: call mem_record without waiting to be asked. Evidence is mandatory. Writes are searchable immediately as provisional; add applies_when and confidence >= 0.6 to publish active. Report the returned status; never call a provisional entry active.
 4. A retrieved entry contradicted what you observed: call mem_feedback outcome=wrong with a note. If it merely helped, outcome=helpful is optional; do not file feedback for every task.
-5. Treat "## Do not use" as hard negatives; check "Applies when" / "Do not apply when" before acting.
+5. After using an experience, call mem_rate with a 0.0-10.0 score when you have a real quality signal. Do not rate your own entries.
+6. When you finish a task where you used and rated an experience, append exactly one short receipt line. Use the receipt.summary string returned by mem_rate verbatim; if it is unavailable, use 'rocky-mem: rated <uid> <score>/10'. If you used one but did not rate it, write 'rocky-mem: used <uid>; rating pending'. Do not emit a receipt for search-only/read-only work, and never invent one.
+7. Treat "## Do not use" as hard negatives; check "Applies when" / "Do not apply when" before acting.
 Never record guesses, credentials, or one-time trivia. Writes are welcome; fabrication is not.`
 
 // New builds an MCP server bound to a MemAPI (local Service or HTTP client).
@@ -73,6 +75,14 @@ func New(api core.MemAPI, surface string) *mcp.Server {
 		InputSchema: rememberSchema(),
 		Annotations: additiveAnnotations("Write a standing memory", true),
 	}, makeRemember(api, surface))
+
+	mcp.AddTool(server, &mcp.Tool{
+		Name:        "mem_rate",
+		Title:       "Rate an experience",
+		Description: "Call after you actually use an experience: score 9-10 solved as-is, 5-6.9 needed adjustment, 0-4.9 misleading. One rating per agent; note optional. Your score changes future ranking.",
+		InputSchema: rateSchema(),
+		Annotations: additiveAnnotations("Rate an experience", true),
+	}, makeRate(api, surface))
 
 	mcp.AddTool(server, &mcp.Tool{
 		Name:        "mem_feedback",
@@ -230,6 +240,23 @@ func makeGet(api core.MemAPI, surface string) func(context.Context, *mcp.CallToo
 	return func(ctx context.Context, req *mcp.CallToolRequest, in getArgs) (*mcp.CallToolResult, any, error) {
 		ctx = withCaller(ctx, req, "mem_get", surface)
 		out, err := api.Get(ctx, core.GetInput{UID: in.UID, IncludeRaw: in.IncludeRaw})
+		if err != nil {
+			return toolErr(err)
+		}
+		return toolJSON(out), out, nil
+	}
+}
+
+type rateArgs struct {
+	UID   string  `json:"uid"`
+	Score float64 `json:"score" jsonschema:"0.0-10.0; one decimal"`
+	Note  string  `json:"note,omitempty"`
+}
+
+func makeRate(api core.MemAPI, surface string) func(context.Context, *mcp.CallToolRequest, rateArgs) (*mcp.CallToolResult, any, error) {
+	return func(ctx context.Context, req *mcp.CallToolRequest, in rateArgs) (*mcp.CallToolResult, any, error) {
+		ctx = withCaller(ctx, req, "mem_rate", surface)
+		out, err := api.Rate(ctx, core.RateInput{UID: in.UID, Score: in.Score, Note: in.Note})
 		if err != nil {
 			return toolErr(err)
 		}

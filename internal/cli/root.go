@@ -23,7 +23,7 @@ func Execute() {
 
 	root.AddCommand(
 		cmdInit(), cmdServe(), cmdMCP(), cmdSearch(), cmdShow(), cmdRemember(), cmdRecord(),
-		cmdFeedback(), cmdReview(), cmdReindex(), cmdPurge(), cmdExport(), cmdBackup(), cmdRestore(),
+		cmdFeedback(), cmdRate(), cmdReview(), cmdReindex(), cmdPurge(), cmdExport(), cmdBackup(), cmdRestore(),
 		cmdEval(), cmdAdoptVerify(), cmdDoctor(), cmdEnv(), cmdConnect(), cmdService(), cmdVersion(),
 	)
 	if err := root.Execute(); err != nil {

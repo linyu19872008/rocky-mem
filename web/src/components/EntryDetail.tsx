@@ -69,6 +69,10 @@ export function EntryDetail() {
   const [showAllHistory, setShowAllHistory] = useState(false);
   const [copiedEntry, setCopiedEntry] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [ratingDraft, setRatingDraft] = useState("8.0");
+  const [ratingNote, setRatingNote] = useState("");
+  const [ratingBusy, setRatingBusy] = useState(false);
+  const [ratingMsg, setRatingMsg] = useState("");
 
   const load = useCallback(async () => {
     if (!uid) return;
@@ -121,6 +125,9 @@ export function EntryDetail() {
   const scope = String(e.scope || "");
   const scopeRef = String(e.scope_ref || "");
   const projectValue = projectName || (scope === "project" && scopeRef ? `${label(intl, "scope", scope)} #${scopeRef}` : label(intl, "scope", scope));
+  const ratingAvg = Number(e.rating_avg || 0);
+  const ratingCount = Number(e.rating_count || 0);
+  const hasRatings = ratingCount > 0;
   const confidence = Number(e.confidence);
   const hasConfidence = e.confidence != null && Number.isFinite(confidence);
   const confidencePct = Math.round(confidence * 100);
@@ -574,6 +581,84 @@ export function EntryDetail() {
                   </li>
                 ))}
               </ul>
+            </div>
+          ) : null}
+
+          {data.type === "experience" ? (
+            <div className="section section-rating">
+              <div className="section-title">
+                <FormattedMessage id="entry.rating" />
+              </div>
+              <div className="rating-summary">
+                <b>{hasRatings ? ratingAvg.toFixed(1) : "—"}</b>
+                <span>/10</span>
+                <small>
+                  {hasRatings
+                    ? intl.formatMessage({ id: "entry.rating.count" }, { count: ratingCount })
+                    : intl.formatMessage({ id: "entry.rating.none" })}
+                </small>
+              </div>
+              <p className="meta rating-hint"><FormattedMessage id="entry.rating.hint" /></p>
+              <div className="rating-editor">
+                <input
+                  className="field-control rating-score"
+                  type="number"
+                  min="0"
+                  max="10"
+                  step="0.1"
+                  value={ratingDraft}
+                  onChange={(ev) => setRatingDraft(ev.target.value)}
+                  aria-label={intl.formatMessage({ id: "entry.rating.placeholder" })}
+                  placeholder={intl.formatMessage({ id: "entry.rating.placeholder" })}
+                />
+                <input
+                  className="field-control"
+                  value={ratingNote}
+                  onChange={(ev) => setRatingNote(ev.target.value)}
+                  placeholder={intl.formatMessage({ id: "entry.rating.note" })}
+                  aria-label={intl.formatMessage({ id: "entry.rating.note" })}
+                />
+                <Button
+                  size="sm"
+                  disabled={ratingBusy}
+                  onClick={() => {
+                    const score = Number(ratingDraft);
+                    if (!Number.isFinite(score) || score < 0 || score > 10) {
+                      setRatingMsg(intl.formatMessage({ id: "entry.rating.invalid" }));
+                      return;
+                    }
+                    setRatingBusy(true);
+                    setRatingMsg("");
+                    void api<{ rating_avg: number; rating_count: number; rating_smoothed: number }>("/api/v1/rate", {
+                      uid: data.uid,
+                      score,
+                      note: ratingNote,
+                    })
+                      .then((out) => {
+                        setData((prev) =>
+                          prev
+                            ? {
+                                ...prev,
+                                entry: {
+                                  ...prev.entry,
+                                  rating_avg: out.rating_avg,
+                                  rating_count: out.rating_count,
+                                  rating_smoothed: out.rating_smoothed,
+                                },
+                              }
+                            : prev,
+                        );
+                        setRatingMsg(intl.formatMessage({ id: "entry.rating.saved" }, { score: score.toFixed(1) }));
+                        setRatingNote("");
+                      })
+                      .catch((ex) => setRatingMsg(formatApiError(intl, ex)))
+                      .finally(() => setRatingBusy(false));
+                  }}
+                >
+                  {ratingBusy ? <FormattedMessage id="common.saving" /> : <FormattedMessage id="entry.rating.submit" />}
+                </Button>
+              </div>
+              {ratingMsg ? <p className="meta rating-message">{ratingMsg}</p> : null}
             </div>
           ) : null}
 

@@ -20,7 +20,7 @@
 
 ---
 
-**v0.16.0 · contract 3 · schema 8。** 一个本地守护进程、六个 MCP 工具、内嵌 Web UI。
+**v0.17.0 · contract 3 · schema 9。** 一个本地守护进程、七个 MCP 工具、内嵌 Web UI。
 支持 SQLite 单人模式；PostgreSQL 是单用户替代存储，不是协作后端。
 
 ![知识库 — 内嵌 Web UI](assets/readme/library.png)
@@ -101,7 +101,7 @@ rocky-mem 保留**动作、结果、原因**这个三角，并让它一次调用
 | 读取 | `## Preferences` | `## Applies` / `## Do not use` |
 | 可信度 | 只有一个当前值 | `active` / `provisional` / `contested` / `stale` |
 
-六个 MCP 工具，stdio 与 Streamable HTTP 完全一致：
+七个 MCP 工具，stdio 与 Streamable HTTP 完全一致：
 
 | 工具 | 作用 | 宿主提示 |
 |---|---|---|
@@ -110,6 +110,7 @@ rocky-mem 保留**动作、结果、原因**这个三角，并让它一次调用
 | `mem_get` | 单条记录、证据链、版本 | 只读 |
 | `mem_record` | 追加经验（证据必填） | 写，幂等 |
 | `mem_remember` | upsert 常驻记忆 | 写，幂等 |
+| `mem_rate` | 经验质量评分 0.0–10.0 | 写，按 agent 幂等 |
 | `mem_feedback` | helpful / wrong / stale | 写，非幂等 |
 
 每个工具都声明了 MCP 注解和显式输入 schema，宿主可以让只读工具自动执行、把写工具留在审批之后。完整契约见 [docs/mcp-tools.md](docs/mcp-tools.md)。

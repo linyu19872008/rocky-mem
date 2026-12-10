@@ -1,7 +1,7 @@
 # DeepSeek Harness
 
 Install the bundle instead of copying files — it registers this skill, injects
-`mem_context` at session start, and wires the six MCP tools:
+`mem_context` at session start, and wires the seven MCP tools:
 
 ```sh
 dsh plugin --profile web add rocky-mem-dsh

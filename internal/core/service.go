@@ -221,6 +221,9 @@ func fmtExpBlock(e store.Experience, evidenceNote string, peers []string) string
 	if e.AppliesWhen != "" {
 		b.WriteString(fmt.Sprintf("- Applies when: %s\n", e.AppliesWhen))
 	}
+	if e.RatingCount > 0 {
+		b.WriteString(fmt.Sprintf("- Rating: %.1f/10 (%d agents)\n", ratingAvg(e), e.RatingCount))
+	}
 	if e.FixMD != "" {
 		b.WriteString(fmt.Sprintf("- Do: %s\n", trunc(e.FixMD, 400)))
 	}

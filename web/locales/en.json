@@ -835,5 +835,15 @@
   "settings.data.markdownHint": "Title, body and metadata; suitable for reading and archiving.",
   "settings.data.jsonlHint": "One JSON object per line; suitable for scripts and other tools.",
   "settings.data.exportMarkdown": "Export Markdown",
-  "settings.data.exportJsonl": "Export JSONL"
+  "settings.data.exportJsonl": "Export JSONL",
+  "entry.rating": "Quality rating",
+  "entry.rating.count": "{count} agent ratings",
+  "entry.rating.none": "No ratings yet",
+  "entry.rating.placeholder": "0–10, one decimal",
+  "entry.rating.note": "Optional note",
+  "entry.rating.submit": "Submit rating",
+  "entry.rating.saved": "Rating saved: {score}/10",
+  "entry.rating.invalid": "Score must be 0–10 with one decimal",
+  "entry.rating.hint": "Ratings affect retrieval ordering only; they do not change trust.",
+  "common.saving": "Saving…"
 }

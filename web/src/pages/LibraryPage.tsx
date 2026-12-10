@@ -18,6 +18,8 @@ type EntryItem = {
   preview?: string;
   updated_at?: number;
   pinned?: boolean;
+  rating_avg?: number;
+  rating_count?: number;
 };
 
 type BrowseResult = { items: EntryItem[]; total: number };
@@ -392,6 +394,11 @@ export function LibraryPage() {
                       </span>
                       {it.subtype ? (
                         <span className="chip">{labelAny(intl, ["expType", "memType"], it.subtype)}</span>
+                      ) : null}
+                      {it.kind === "experience" && it.rating_count ? (
+                        <span className="rating-badge" title={intl.formatMessage({ id: "entry.rating" })}>
+                          ★ {Number(it.rating_avg || 0).toFixed(1)} ({it.rating_count})
+                        </span>
                       ) : null}
                     </span>
                     <span className="entry-time">{it.updated_at ? relativeTime(intl, it.updated_at) : "—"}</span>

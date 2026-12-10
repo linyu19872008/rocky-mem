@@ -2,6 +2,7 @@ package postgres
 
 import (
 	"context"
+	"database/sql"
 	"fmt"
 
 	"github.com/linyu19872008/rocky-mem/internal/store"
@@ -25,6 +26,51 @@ func (db *DB) ListMemoryVersions(ctx context.Context, lineage string) ([]store.M
 	}
 	defer rows.Close()
 	return scanMemoryRows(rows)
+}
+
+func (db *DB) UpsertExperienceRating(ctx context.Context, r store.ExperienceRating) (store.ExperienceRating, error) {
+	now := now()
+	if r.CreatedAt == 0 {
+		r.CreatedAt = now
+	}
+	r.UpdatedAt = now
+	var id int64
+	var old int
+	err := db.q().QueryRowContext(ctx,
+		`SELECT id, score_tenths FROM experience_rating WHERE experience_id=$1 AND agent=$2`,
+		r.ExperienceID, r.Agent,
+	).Scan(&id, &old)
+	switch {
+	case err == sql.ErrNoRows:
+		err = db.q().QueryRowContext(ctx, `
+			INSERT INTO experience_rating(experience_id, owner_uid, agent, actor_id, score_tenths, note, created_at, updated_at)
+			VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id`,
+			r.ExperienceID, r.OwnerUID, r.Agent, nullInt64(r.ActorID), r.ScoreTenths, nullStr(r.Note), r.CreatedAt, r.UpdatedAt,
+		).Scan(&id)
+		if err != nil {
+			return store.ExperienceRating{}, err
+		}
+		if _, err := db.q().ExecContext(ctx, `UPDATE experience SET rating_count=rating_count+1, rating_sum_tenths=rating_sum_tenths+$1, rev=rev+1 WHERE id=$2`, r.ScoreTenths, r.ExperienceID); err != nil {
+			return store.ExperienceRating{}, err
+		}
+	case err != nil:
+		return store.ExperienceRating{}, err
+	default:
+		delta := r.ScoreTenths - old
+		if _, err := db.q().ExecContext(ctx, `
+			UPDATE experience_rating SET owner_uid=$1, actor_id=$2, score_tenths=$3, note=$4, updated_at=$5 WHERE id=$6`,
+			r.OwnerUID, nullInt64(r.ActorID), r.ScoreTenths, nullStr(r.Note), r.UpdatedAt, id,
+		); err != nil {
+			return store.ExperienceRating{}, err
+		}
+		if delta != 0 {
+			if _, err := db.q().ExecContext(ctx, `UPDATE experience SET rating_sum_tenths=rating_sum_tenths+$1, rev=rev+1 WHERE id=$2`, delta, r.ExperienceID); err != nil {
+				return store.ExperienceRating{}, err
+			}
+		}
+	}
+	r.ID = id
+	return r, nil
 }
 
 func (db *DB) FindExperiencesByConflictGroup(ctx context.Context, group string) ([]store.Experience, error) {
