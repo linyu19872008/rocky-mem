@@ -328,6 +328,7 @@ export function AnalyticsPage() {
   }
 
   const [growthMode, setGrowthMode] = useState<"new" | "cumulative">("cumulative");
+  const [hoverPanel, setHoverPanel] = useState<"volume" | "rate" | null>(null);
   const series = data?.series;
   const hasCreated = {
     memory: (series?.created.memory || []).some((n) => n > 0),
@@ -608,11 +609,20 @@ export function AnalyticsPage() {
                   </div>
                   <div className="search-panel-chart volume">
                     <ResponsiveContainer width="100%" height="100%">
-                      <BarChart data={searchSeries} syncId="search-quality" margin={{ top: 4, right: 4, bottom: 0, left: 0 }}>
+                      <BarChart
+                        data={searchSeries}
+                        syncId="search-quality"
+                        margin={{ top: 4, right: 4, bottom: 0, left: 0 }}
+                        onMouseMove={() => setHoverPanel("volume")}
+                        onMouseLeave={() => setHoverPanel(null)}
+                      >
                         <CartesianGrid stroke="var(--line)" strokeDasharray="3 3" vertical={false} />
                         <XAxis dataKey="label" hide />
                         <YAxis allowDecimals={false} tick={{ fill: "var(--muted)", fontSize: 11 }} tickLine={false} axisLine={false} width={44} />
-                        <Tooltip content={<SearchTooltip />} cursor={{ fill: "var(--surface-2)" }} />
+                        <Tooltip
+                          content={hoverPanel === "volume" ? <SearchTooltip /> : () => null}
+                          cursor={hoverPanel === "volume" ? { fill: "var(--surface-2)" } : false}
+                        />
                         <Bar
                           dataKey="total"
                           name={intl.formatMessage({ id: "analytics.legend.searches" })}
@@ -638,7 +648,13 @@ export function AnalyticsPage() {
                   </div>
                   <div className="search-panel-chart rate">
                     <ResponsiveContainer width="100%" height="100%">
-                      <LineChart data={searchSeries} syncId="search-quality" margin={{ top: 4, right: 4, bottom: 0, left: 0 }}>
+                      <LineChart
+                        data={searchSeries}
+                        syncId="search-quality"
+                        margin={{ top: 4, right: 4, bottom: 0, left: 0 }}
+                        onMouseMove={() => setHoverPanel("rate")}
+                        onMouseLeave={() => setHoverPanel(null)}
+                      >
                         <CartesianGrid stroke="var(--line)" strokeDasharray="3 3" vertical={false} />
                         <XAxis dataKey="label" interval="preserveStartEnd" tick={{ fill: "var(--muted)", fontSize: 11 }} tickLine={false} axisLine={false} minTickGap={24} />
                         <YAxis
@@ -649,7 +665,10 @@ export function AnalyticsPage() {
                           axisLine={false}
                           width={44}
                         />
-                        <Tooltip content={<SearchTooltip />} cursor={{ stroke: "var(--line-strong)" }} />
+                        <Tooltip
+                          content={hoverPanel === "rate" ? <SearchTooltip /> : () => null}
+                          cursor={hoverPanel === "rate" ? { stroke: "var(--line-strong)" } : false}
+                        />
                         <Line
                           type="linear"
                           dataKey="rate"

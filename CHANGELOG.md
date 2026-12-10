@@ -26,7 +26,8 @@ migration note.
   hit-rate line with independent axes and a shared timeline. No-data buckets are
   shown as 0% with hollow points, so the line stays continuous without pretending
   the value is a measured zero; the tooltip reports hits and counted searches.
-  Legacy rows remain excluded.
+  Only the hovered panel renders a tooltip, so the shared syncId no longer produces
+  two bubbles. Legacy rows remain excluded.
 
 ## [0.15.0] — 2026-12-09
 
