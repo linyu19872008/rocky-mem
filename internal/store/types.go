@@ -45,30 +45,45 @@ type Memory struct {
 
 // Experience is a ledger row.
 type Experience struct {
-	ID            int64
-	UID           string
-	ExpType       string
-	Scope         string
-	ScopeRef      string
-	Title         string
-	Symptom       string
-	SymptomKey    string
-	RootCause     string
-	FixMD         string
-	FixHash       string
-	AppliesWhen   string
-	InvalidWhen   string
-	Outcome       string
-	Confidence    float64
-	Trust         string
-	ConflictGroup string
-	Lang          string
-	Sensitivity   int
-	ActorID       *int64
-	Rev           int
-	TCreated      int64
-	TLastUsed     *int64
-	UseCount      int
+	ID              int64
+	UID             string
+	ExpType         string
+	Scope           string
+	ScopeRef        string
+	Title           string
+	Symptom         string
+	SymptomKey      string
+	RootCause       string
+	FixMD           string
+	FixHash         string
+	AppliesWhen     string
+	InvalidWhen     string
+	Outcome         string
+	Confidence      float64
+	Trust           string
+	ConflictGroup   string
+	Lang            string
+	Sensitivity     int
+	ActorID         *int64
+	Rev             int
+	TCreated        int64
+	TLastUsed       *int64
+	UseCount        int
+	RatingCount     int
+	RatingSumTenths int
+}
+
+// ExperienceRating is one agent's current score for an experience.
+type ExperienceRating struct {
+	ID           int64
+	ExperienceID int64
+	OwnerUID     string
+	Agent        string
+	ActorID      *int64
+	ScoreTenths  int
+	Note         string
+	CreatedAt    int64
+	UpdatedAt    int64
 }
 
 // Source is an ingested document: background material, not evidence.
@@ -239,6 +254,7 @@ type Store interface {
 	FindExperienceDuplicate(ctx context.Context, title, symptom, fix string) (*Experience, error)
 	MarkContested(ctx context.Context, ids []int64, group string) error
 	UpdateExperienceTrust(ctx context.Context, id int64, trust string) error
+	UpsertExperienceRating(ctx context.Context, r ExperienceRating) (ExperienceRating, error)
 	ClearSearchDocs(ctx context.Context) (int, error)
 	Purge(ctx context.Context, f PurgeFilter) (PurgeResult, error)
 

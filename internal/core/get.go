@@ -105,6 +105,7 @@ func (s *Service) getExperience(ctx context.Context, uid string, includeRaw bool
 			"project_name": s.projectName(ctx, e.Scope, e.ScopeRef),
 			"lang":         e.Lang, "sensitivity": e.Sensitivity,
 			"t_created": e.TCreated, "use_count": e.UseCount, "rev": e.Rev,
+			"rating_avg": ratingAvg(*e), "rating_count": e.RatingCount, "rating_smoothed": ratingSmoothed(*e),
 		},
 		Evidence:    ev,
 		Tags:        tags,

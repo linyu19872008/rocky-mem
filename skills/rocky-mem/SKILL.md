@@ -28,6 +28,7 @@ learnt something reusable.
 | You finished a non-trivial task | `mem_record` automatically, without waiting to be asked |
 | A standing preference/fact/constraint changed | `mem_remember` |
 | A retrieved item contradicted what you observed, or is stale | `mem_feedback` |
+| You used an experience and want to record its quality 0–10 | `mem_rate` |
 
 ## When NOT to use it
 

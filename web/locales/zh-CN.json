@@ -835,5 +835,15 @@
   "settings.data.markdownHint": "包含标题、正文与元数据；适合阅读和归档。",
   "settings.data.jsonlHint": "逐行 JSON；适合导入其他工具或脚本处理。",
   "settings.data.exportMarkdown": "导出 Markdown",
-  "settings.data.exportJsonl": "导出 JSONL"
+  "settings.data.exportJsonl": "导出 JSONL",
+  "entry.rating": "质量评分",
+  "entry.rating.count": "{count} 个 agent 评分",
+  "entry.rating.none": "暂无评分",
+  "entry.rating.placeholder": "0–10，最多一位小数",
+  "entry.rating.note": "可选备注",
+  "entry.rating.submit": "提交评分",
+  "entry.rating.saved": "评分已保存：{score}/10",
+  "entry.rating.invalid": "评分必须是 0–10，最多一位小数",
+  "entry.rating.hint": "评分只影响检索排序，不改变可信状态。",
+  "common.saving": "保存中…"
 }

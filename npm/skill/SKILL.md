@@ -1,8 +1,8 @@
 ---
 name: rocky-mem
 description: Consult and maintain rocky-mem, the engineering experience ledger — standing preferences, provenance-backed lessons, and the conditions where those lessons stop applying. Use before non-trivial debugging, design, or ops work, and after learning a reusable lesson.
-version: 0.1.0
-requires-contract: 2
+version: 0.2.0
+requires-contract: 3
 ---
 
 # rocky-mem
@@ -25,9 +25,10 @@ learnt something reusable.
 | A new non-trivial session starts | `mem_context` with the working directory |
 | Before debugging, designing, or changing ops config | `mem_search` with the symptom or error text |
 | A pack item needs its evidence or neighbours | `mem_get` |
-| You finished a task and learnt something reusable | `mem_record` |
+| You finished a non-trivial task | `mem_record` automatically, without waiting to be asked |
 | A standing preference/fact/constraint changed | `mem_remember` |
-| A retrieved item helped, misled you, or is stale | `mem_feedback` |
+| A retrieved item contradicted what you observed, or is stale | `mem_feedback` |
+| You used an experience and want to record its quality 0–10 | `mem_rate` |
 
 ## When NOT to use it
 
@@ -40,6 +41,10 @@ learnt something reusable.
   asked you not to remember.
 
 ## The protocol
+
+The canonical protocol is the MCP server's `Instructions`, returned at
+initialize. This section is the portable mirror for hosts that do not surface
+that block. If the two disagree, the server wins.
 
 ### 1. Session start — `mem_context`
 
@@ -66,8 +71,9 @@ See `references/pack.md` for the full reading rules.
 
 ### 3. After work — `mem_record`
 
-Record only when the lesson is reusable by someone else in this project. One
-entry per lesson. Evidence is mandatory.
+Call this automatically at the end of a non-trivial task; do not wait for the
+user to say "record this". Record only when the lesson is reusable by someone
+else in this project. One entry per lesson. Evidence is mandatory.
 
 Evidence-backed writes are indexed immediately. Publishing as `active` requires
 **all** of: evidence that resolves, non-empty `applies_when`, `confidence >= 0.6`,
@@ -83,6 +89,9 @@ See `references/record.md` for field-by-field guidance and the anti-patterns
 that get entries rejected.
 
 ### 4. When reality disagrees — `mem_feedback`
+
+Only report when a retrieved entry actually helped, misled, or went stale.
+Feedback is a trust signal, not a per-task ritual.
 
 | Outcome | Effect |
 |---|---|

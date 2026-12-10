@@ -171,6 +171,14 @@ func rememberSchema() *jsonschema.Schema {
 	}, "title", "body")
 }
 
+func rateSchema() *jsonschema.Schema {
+	return object(map[string]*jsonschema.Schema{
+		"uid":   text("Experience uid: e_….", 1, 0),
+		"score": number("Quality score from 0.0 to 10.0, one decimal.", 0, 10),
+		"note":  text("Optional note explaining the score.", 0, 1000),
+	}, "uid", "score")
+}
+
 func feedbackSchema() *jsonschema.Schema {
 	return object(map[string]*jsonschema.Schema{
 		"uid":     text("Entry uid: m_… (memory) or e_… (experience).", 1, 0),

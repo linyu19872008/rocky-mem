@@ -415,7 +415,7 @@ func (db *DB) GetExperience(ctx context.Context, id int64) (*store.Experience, e
 const experienceSelect = `
 	SELECT id, uid, exp_type, scope, scope_ref, title, symptom, symptom_key, root_cause, fix_md, fix_hash,
 	       applies_when, invalid_when, outcome, confidence, trust, conflict_group, lang, sensitivity,
-	       actor_id, rev, t_created, t_last_used, use_count
+	       actor_id, rev, t_created, t_last_used, use_count, rating_count, rating_sum_tenths
 	FROM experience`
 
 func (db *DB) scanExperience(ctx context.Context, q string, args ...any) (*store.Experience, error) {
@@ -425,7 +425,7 @@ func (db *DB) scanExperience(ctx context.Context, q string, args ...any) (*store
 	err := db.q().QueryRowContext(ctx, q, args...).Scan(
 		&e.ID, &e.UID, &e.ExpType, &e.Scope, &e.ScopeRef, &e.Title, &symptom, &symptomKey, &rootCause,
 		&fixMD, &fixHash, &applies, &invalid, &e.Outcome, &e.Confidence, &e.Trust, &conflict,
-		&e.Lang, &e.Sensitivity, &actorID, &e.Rev, &e.TCreated, &tLast, &e.UseCount,
+		&e.Lang, &e.Sensitivity, &actorID, &e.Rev, &e.TCreated, &tLast, &e.UseCount, &e.RatingCount, &e.RatingSumTenths,
 	)
 	if err == sql.ErrNoRows {
 		return nil, nil
@@ -484,7 +484,7 @@ func scanExperienceRows(rows *sql.Rows) ([]store.Experience, error) {
 		if err := rows.Scan(
 			&e.ID, &e.UID, &e.ExpType, &e.Scope, &e.ScopeRef, &e.Title, &symptom, &symptomKey, &rootCause,
 			&fixMD, &fixHash, &applies, &invalid, &e.Outcome, &e.Confidence, &e.Trust, &conflict,
-			&e.Lang, &e.Sensitivity, &actorID, &e.Rev, &e.TCreated, &tLast, &e.UseCount,
+			&e.Lang, &e.Sensitivity, &actorID, &e.Rev, &e.TCreated, &tLast, &e.UseCount, &e.RatingCount, &e.RatingSumTenths,
 		); err != nil {
 			return nil, err
 		}

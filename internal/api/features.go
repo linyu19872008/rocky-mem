@@ -22,6 +22,7 @@ var Features = []string{
 	"remember",         // POST /api/v1/remember
 	"record",           // POST /api/v1/record
 	"feedback",         // POST /api/v1/feedback
+	"rate",             // POST /api/v1/rate
 	"browse",           // POST /api/v1/browse
 	"review",           // POST /api/v1/review/*
 	"activity",         // GET /api/v1/activity

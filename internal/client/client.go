@@ -103,6 +103,14 @@ func (c *Client) Feedback(ctx context.Context, in core.FeedbackInput) (*core.Fee
 	return &out, nil
 }
 
+func (c *Client) Rate(ctx context.Context, in core.RateInput) (*core.RateResult, error) {
+	var out core.RateResult
+	if err := c.post(ctx, "/api/v1/rate", in, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
 func (c *Client) ReviewList(ctx context.Context, trusts []string, limit int) ([]core.ReviewItem, error) {
 	body := map[string]any{"trusts": trusts, "limit": limit}
 	var out []core.ReviewItem

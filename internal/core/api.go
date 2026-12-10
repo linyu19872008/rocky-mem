@@ -10,6 +10,7 @@ type MemAPI interface {
 	Remember(ctx context.Context, in RememberInput) (*RememberResult, error)
 	Record(ctx context.Context, in RecordInput) (*RecordResult, error)
 	Feedback(ctx context.Context, in FeedbackInput) (*FeedbackResult, error)
+	Rate(ctx context.Context, in RateInput) (*RateResult, error)
 	ReviewList(ctx context.Context, trusts []string, limit int) ([]ReviewItem, error)
 	ReviewApprove(ctx context.Context, uid string) (*ReviewResult, error)
 	ReviewReject(ctx context.Context, uid, reason string) (*ReviewResult, error)

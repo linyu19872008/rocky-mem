@@ -20,15 +20,17 @@ type BrowseInput struct {
 
 // BrowseItem is one library card.
 type BrowseItem struct {
-	UID       string `json:"uid"`
-	Kind      string `json:"kind"` // memory | experience | source
-	Title     string `json:"title"`
-	Trust     string `json:"trust,omitempty"`
-	Subtype   string `json:"subtype,omitempty"` // mem_type, exp_type or source format
-	Preview   string `json:"preview,omitempty"`
-	Lang      string `json:"lang,omitempty"`
-	Pinned    bool   `json:"pinned,omitempty"`
-	UpdatedAt int64  `json:"updated_at"`
+	UID         string  `json:"uid"`
+	Kind        string  `json:"kind"` // memory | experience | source
+	Title       string  `json:"title"`
+	Trust       string  `json:"trust,omitempty"`
+	Subtype     string  `json:"subtype,omitempty"` // mem_type, exp_type or source format
+	Preview     string  `json:"preview,omitempty"`
+	Lang        string  `json:"lang,omitempty"`
+	Pinned      bool    `json:"pinned,omitempty"`
+	RatingAvg   float64 `json:"rating_avg,omitempty"`
+	RatingCount int     `json:"rating_count,omitempty"`
+	UpdatedAt   int64   `json:"updated_at"`
 }
 
 // BrowseResult is the library listing payload.
@@ -102,6 +104,7 @@ func (s *Service) Browse(ctx context.Context, in BrowseInput) (*BrowseResult, er
 			it := BrowseItem{
 				UID: e.UID, Kind: "experience", Title: e.Title, Trust: e.Trust,
 				Subtype: e.ExpType, Preview: trunc(preview, 160), UpdatedAt: e.TCreated,
+				RatingAvg: ratingAvg(e), RatingCount: e.RatingCount,
 			}
 			if e.TLastUsed != nil && *e.TLastUsed > it.UpdatedAt {
 				it.UpdatedAt = *e.TLastUsed

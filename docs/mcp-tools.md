@@ -1,6 +1,6 @@
 # MCP tool contracts
 
-Agent-facing surface. Six tools, deliberately few: every additional tool is
+Agent-facing surface. Seven tools, deliberately few: every additional tool is
 another thing an agent can misuse. Each tool declares MCP annotations and an
 explicit input schema, so hosts can auto-run the read tools while keeping the
 writes behind approval.
@@ -8,7 +8,7 @@ writes behind approval.
 **All identifiers, parameter names and descriptions are English and are never
 localized.** Locale affects human-facing surfaces only (`ADR-0004`).
 
-Transport: two, same six tools.
+Transport: two, same seven tools.
 
 | Transport | Endpoint / command | Authentication | Notes |
 |---|---|---|---|
@@ -63,13 +63,14 @@ each description. The descriptions are the selection surface.
 | `mem_record` | false | false | true | false |
 | `mem_remember` | false | false | true | false |
 | `mem_feedback` | false | false | false | false |
+| `mem_rate` | false | false | true | false |
 
 `readOnlyHint` describes the caller's environment. The read tools still write an
 `audit` row (and may bump `use_count`) inside the store.
 
 ### Input validation
 
-All six schemas are explicit and validated before the handler runs. Enums,
+All seven schemas are explicit and validated before the handler runs. Enums,
 ranges, defaults, `minItems`, and `additionalProperties: false` are part of
 `tools/list`. A value outside an enum is rejected by the schema, so it never
 reaches the handler and does not produce a domain error code from the table in
@@ -486,7 +487,40 @@ itself the signal that `invalid_when` needs writing.
 
 ---
 
-## 7. Error mapping
+## 7. `mem_rate`
+
+Record or update one agent's quality score for an experience. This is separate
+from `mem_feedback`: a rating is a subjective quality signal, while feedback is
+a factual helpful/wrong/stale signal.
+
+**Input**
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "uid": { "type": "string", "description": "Experience uid: e_…" },
+    "score": { "type": "number", "minimum": 0, "maximum": 10,
+               "description": "Quality score, one decimal." },
+    "note": { "type": "string", "maxLength": 1000 }
+  },
+  "required": ["uid", "score"],
+  "additionalProperties": false
+}
+```
+
+**Effect**
+
+- Upserts one rating per `(experience, agent)`; the same agent updating its score
+  does not increase `rating_count`.
+- Returns `rating_avg`, `rating_count` and `rating_smoothed` (Bayesian-smoothed
+  ranking score).
+- Search ranking adds a bounded rating boost only after trust/scope filtering.
+- Ratings do not change `trust`.
+
+---
+
+## 8. Error mapping
 
 MCP errors return `isError: true` and a text content block containing JSON:
 

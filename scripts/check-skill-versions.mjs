@@ -51,6 +51,7 @@ const argStructFor = {
   mem_record: 'recordArgs',
   mem_remember: 'rememberArgs',
   mem_feedback: 'feedbackArgs',
+  mem_rate: 'rateArgs',
 };
 for (const tool of tools.tools ?? []) {
   const struct = argStructFor[tool.name];

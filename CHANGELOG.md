@@ -9,6 +9,18 @@ Until `1.0.0`, minor versions may include breaking changes. Breaking changes are
 always marked `!` in the commit subject and listed under **Changed** with a
 migration note.
 
+## [0.17.0] — 2026-12-10
+
+### Added
+
+- **Experience ratings.** Agents can rate an experience 0.0–10.0 with one
+  decimal through `mem_rate` / `POST /api/v1/rate` / `rockymem rate`. Ratings are
+  unique per agent, stored as integer tenths, aggregated on the experience and
+  exposed in `mem_get`, search hits and the web entry detail. Search adds a
+  bounded Bayesian-smoothed rating boost after trust/scope filters; trust and
+  feedback semantics are unchanged. Schema 9 adds the rating table and aggregate
+  columns.
+
 ## [0.16.0] — 2026-12-10
 
 ### Changed

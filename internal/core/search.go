@@ -37,13 +37,16 @@ type SearchInput struct {
 
 // HitSummary is a card-friendly search hit (UI), ordered like UIDs.
 type HitSummary struct {
-	UID         string `json:"uid"`
-	Kind        string `json:"kind"`
-	Title       string `json:"title"`
-	Trust       string `json:"trust,omitempty"`
-	AppliesWhen string `json:"applies_when,omitempty"`
-	InvalidWhen string `json:"invalid_when,omitempty"`
-	Preview     string `json:"preview,omitempty"`
+	UID          string  `json:"uid"`
+	Kind         string  `json:"kind"`
+	Title        string  `json:"title"`
+	Trust        string  `json:"trust,omitempty"`
+	AppliesWhen  string  `json:"applies_when,omitempty"`
+	InvalidWhen  string  `json:"invalid_when,omitempty"`
+	RatingAvg    float64 `json:"rating_avg,omitempty"`
+	RatingCount  int     `json:"rating_count,omitempty"`
+	RatingSmooth float64 `json:"rating_smoothed,omitempty"`
+	Preview      string  `json:"preview,omitempty"`
 }
 
 // PackResult is a budgeted context pack.
@@ -356,11 +359,17 @@ func buildHits(mems []store.Memory, exps []store.Experience, chunks []store.Chun
 		if prev == "" {
 			prev = e.FixMD
 		}
-		byUID[e.UID] = HitSummary{
+		h := HitSummary{
 			UID: e.UID, Kind: "experience", Title: e.Title, Trust: e.Trust,
 			AppliesWhen: e.AppliesWhen, InvalidWhen: e.InvalidWhen,
 			Preview: trunc(prev, 160),
 		}
+		if e.RatingCount > 0 {
+			h.RatingAvg = ratingAvg(e)
+			h.RatingCount = e.RatingCount
+			h.RatingSmooth = ratingSmoothed(e)
+		}
+		byUID[e.UID] = h
 	}
 	out := make([]HitSummary, 0, len(uids))
 	for _, id := range uids {
@@ -470,6 +479,9 @@ func rerankExperiences(exps []store.Experience, query string, resolved *ScopeRes
 		if e.UseCount > 0 {
 			score += math.Min(0.20, math.Log1p(float64(e.UseCount))*0.05)
 		}
+		if e.RatingCount > 0 {
+			score += (ratingSmoothed(e) - 5) / 5 * 0.20
+		}
 		list = append(list, scored{e, score})
 	}
 	sort.Slice(list, func(i, j int) bool { return list[i].s > list[j].s })
@@ -531,6 +543,11 @@ func (s *Service) projectBrief(ctx context.Context, resolved *ScopeResolved, lim
 	sort.SliceStable(out, func(i, j int) bool {
 		if out[i].UseCount != out[j].UseCount {
 			return out[i].UseCount > out[j].UseCount
+		}
+		if out[i].RatingCount > 0 || out[j].RatingCount > 0 {
+			if ratingSmoothed(out[i]) != ratingSmoothed(out[j]) {
+				return ratingSmoothed(out[i]) > ratingSmoothed(out[j])
+			}
 		}
 		return out[i].TCreated > out[j].TCreated
 	})
