@@ -260,7 +260,15 @@ func (s *Service) Search(ctx context.Context, in SearchInput) (*PackResult, erro
 	// matches first: a zero-hit search must stay a miss even when standing
 	// preferences still fill the pack.
 	matchedMemories := len(mems)
+	matchedUIDs := make(map[string]bool, len(mems))
+	for _, m := range mems {
+		matchedUIDs[m.UID] = true
+	}
 	standing, _ := s.Store.ListActiveMemory(ctx, readScopes(resolved), 10)
+	standingUIDs := make(map[string]bool, len(standing))
+	for _, m := range standing {
+		standingUIDs[m.UID] = true
+	}
 	mems = mergeMemories(standing, mems)
 
 	exps = clusterByGroup(exps)
@@ -268,9 +276,25 @@ func (s *Service) Search(ctx context.Context, in SearchInput) (*PackResult, erro
 		exps = exps[:in.Limit]
 	}
 	matched := matchedMemories + len(exps) + len(chunks)
+	for _, e := range exps {
+		matchedUIDs[e.UID] = true
+	}
+	for _, c := range chunks {
+		matchedUIDs[c.UID] = true
+	}
 
 	sources := s.sourcesFor(ctx, chunks)
 	pack, uids, truncated, omitted := assemblePack(mems, exps, chunks, sources, in.BudgetTokens)
+	packed := make(map[string]bool, len(uids))
+	for _, uid := range uids {
+		packed[uid] = true
+	}
+	standingIncluded := 0
+	for _, m := range standing {
+		if packed[m.UID] && !matchedUIDs[m.UID] {
+			standingIncluded++
+		}
+	}
 	for _, m := range mems {
 		_ = s.Store.BumpUse(ctx, "memory", m.ID, time.Now().Unix())
 	}
@@ -291,6 +315,8 @@ func (s *Service) Search(ctx context.Context, in SearchInput) (*PackResult, erro
 			Experiences: len(exps),
 			Chunks:      len(chunks),
 			Truncated:   truncated,
+			Standing:    standingIncluded,
+			Omitted:     omitted,
 		}, resolved.ProjectID))
 
 	var notice *string

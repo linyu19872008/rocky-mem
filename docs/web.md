@@ -51,7 +51,7 @@ pnpm --dir web dev  # terminal 2 — proxies /api to :7432
 
 Old paths (`/library`, `/review`, `/overview`, `/activity`, `/gaps`, `/entry?uid=`, `/remember`, `/record`, `/ingest`) redirect client-side so bookmarks and terminal hints keep working.
 
-Audit requests accept `since`, `until`, `action`, `agent`, `target_type`, `target_uid`, `q`, `cursor`, `limit`; responses add `total`, `truncated`, `next_cursor`. Read events also carry additive `detail_kind` / `detail_query` / `detail_matched` / `detail_returned` fields: one audit row per call, and a zero-hit search is `detail_matched === 0` rather than a second row.
+Audit requests accept `since`, `until`, `action`, `agent`, `target_type`, `target_uid`, `q`, `cursor`, `limit`; responses add `total`, `truncated`, `next_cursor`. Read events also carry additive `detail_kind` / `detail_query` / `detail_matched` / `detail_returned` / `detail_standing` / `detail_omitted` / `detail_truncated` fields: one audit row per call, and a zero-hit search is `detail_matched === 0` rather than a second row. The list labels the pack size as “上下文包”, not “返回”, because a pack includes standing context and may be budget-truncated.
 
 Analytics uses `GET /api/v1/analytics?from=&to=&bucket=&tz_offset=`. It returns only aggregates (no bodies or query text). The hit-rate denominator excludes legacy search rows without hit counts; those rows are reported in `meta.legacy_search_rows`. Web-view reads are excluded from retrieval metrics. The page is lazy-loaded so Recharts does not enter the Library bundle.
 

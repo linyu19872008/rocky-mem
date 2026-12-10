@@ -9,7 +9,7 @@ import (
 
 func TestSearchRoundTrip(t *testing.T) {
 	raw := auditdetail.Search("视频房 画布尺寸", auditdetail.Counts{
-		Matched: 3, Returned: 2, Memories: 1, Experiences: 2, Chunks: 0, Truncated: true,
+		Matched: 3, Returned: 2, Memories: 1, Experiences: 2, Chunks: 0, Truncated: true, Standing: 1, Omitted: 2,
 	}, 2)
 	if !strings.HasPrefix(raw, auditdetail.Prefix) {
 		t.Fatalf("detail = %q, want json: prefix", raw)
@@ -23,6 +23,9 @@ func TestSearchRoundTrip(t *testing.T) {
 	}
 	if !d.HasCounts || d.Matched != 3 || d.Returned != 2 || !d.Truncated {
 		t.Fatalf("counts = %+v", d)
+	}
+	if d.Standing != 1 || d.Omitted != 2 {
+		t.Fatalf("pack breakdown = %+v", d)
 	}
 	if d.Memories != 1 || d.Experiences != 2 || d.Chunks != 0 || d.Project != 2 {
 		t.Fatalf("breakdown = %+v", d)

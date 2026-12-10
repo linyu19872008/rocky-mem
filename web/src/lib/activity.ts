@@ -17,6 +17,9 @@ export type ActivityItem = {
   detail_query?: string;
   detail_matched?: number | null;
   detail_returned?: number | null;
+  detail_standing?: number | null;
+  detail_omitted?: number | null;
+  detail_truncated?: boolean | null;
   detail_action?: string;
   detail_note?: string;
 };

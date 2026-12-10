@@ -36,7 +36,7 @@ page by a test, so the list cannot drift from the documentation.
 | `feedback` | `POST /api/v1/feedback` | helpful / wrong / stale |
 | `browse` | `POST /api/v1/browse` | paginated listing for UIs |
 | `review` | `POST /api/v1/review/*` | the provisional/contested review queue |
-| `activity` | `GET /api/v1/activity` | append-only audit trail (agent, session, action); `until`/`action`/`agent`/`target_type`/`target_uid`/`q` filters plus `cursor` paging; `exclude_web_views=1` hides legacy web detail reads (`agent=web`, `action=read`, `detail=mem_get`) |
+| `activity` | `GET /api/v1/activity` | append-only audit trail (agent, session, action); `until`/`action`/`agent`/`target_type`/`target_uid`/`q` filters plus `cursor` paging; `exclude_web_views=1` hides legacy web detail reads; search items add `detail_standing` / `detail_omitted` / `detail_truncated` beside matched/returned |
 | `gaps` | `GET /api/v1/gaps` | zero-hit search queries for cold-start curation; `status=open\|resolved\|ignored`, `include_resolved=1`, and a `counts` breakdown; `POST /api/v1/gaps/resolve` records a resolve/ignore/reopen ruling with a required note; `resolve` also requires the covering experience `uid` |
 | `map` | `GET /api/v1/map` | read-only fact map: entries, projects, tags, evidence counts, conflict pairs; no raw text |
 | `analytics` | `GET /api/v1/analytics` | range-scoped aggregates for the statistics page: growth, searches and hit rate, review decisions, gap rulings and trust/tag breakdowns; aggregates only, no bodies or query text |
@@ -97,6 +97,11 @@ discovery for clients that cannot read those files.
   fields. One tool call writes one audit row, so a zero-hit search is a
   `detail_kind: "search"` item with `detail_matched: 0`, not a second row.
 - `GET /api/v1/analytics` is additive. It accepts `from`/`to` Unix seconds, optional `bucket=day|week|month` and `tz_offset` minutes; it returns a schema-versioned aggregate snapshot, time series and breakdowns. No raw bodies or query strings are returned. Web-view reads are excluded from retrieval metrics, and legacy search rows without hit counts are excluded from the hit-rate denominator.
+- `GET /api/v1/activity` search items gained additive `detail_standing`,
+  `detail_omitted` and `detail_truncated`. `detail_matched` is the direct query
+  hit count; `detail_returned` is the number of items in the final context pack.
+  A pack can be larger than hits because it includes standing context, or smaller
+  because the token budget omitted items.
 - `GET /api/v1/gaps` items gained additive `project`, `project_name`, `status`
   and `note`, plus a `counts` object (`open` / `resolved` / `ignored`) computed
   before filtering. Ruled gaps (`resolved` / `ignored`) are hidden by default;

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { FormattedMessage, useIntl } from "react-intl";
 import { apiGet, formatApiError, isAbortError } from "../lib/api";
-import { activityDetail, label } from "../lib/labels";
+import { activityDetail, label, packSuffix } from "../lib/labels";
 import {
   actorFamily,
   actorFamilyLabel,
@@ -58,6 +58,38 @@ function actorIcon(family?: string | null): "user" | "bot" | "globe" {
   if (family === "web") return "user";
   if (family === "dsh" || family === "mcp" || family === "system") return "bot";
   return "globe";
+}
+
+function SearchSummary({ item }: { item: ActivityItem }) {
+  const intl = useIntl();
+  const matched = item.detail_matched;
+  const returned = item.detail_returned;
+  if (item.detail_kind !== "search" || typeof matched !== "number" || typeof returned !== "number") {
+    return <span className="a-summary">{activityDetail(intl, item)}</span>;
+  }
+  const query = item.detail_query || "";
+  const suffix = packSuffix(intl, item, matched, returned);
+  return (
+    <span className="a-summary search-summary">
+      <span className="a-query">
+        <span className="a-query-prefix">
+          {intl.formatMessage({ id: matched === 0 ? "activity.summary.zero" : "activity.summary.search" })}
+        </span>
+        {query ? ` ${query}` : null}
+      </span>
+      <span className="a-counts">
+        {matched > 0 ? (
+          <span className="a-count hit">
+            {intl.formatMessage({ id: "activity.summary.hit" }, { count: matched })}
+          </span>
+        ) : null}
+        <span className="a-count pack">
+          {intl.formatMessage({ id: "activity.summary.pack" }, { count: returned })}
+          {suffix}
+        </span>
+      </span>
+    </span>
+  );
 }
 
 export function AuditPage() {
@@ -343,7 +375,7 @@ export function AuditPage() {
           {label(intl, "activityAction", item.action)}
         </span>
         <span className="a-target">{renderTarget(item)}</span>
-        <span className="a-summary">{activityDetail(intl, item)}</span>
+        <SearchSummary item={item} />
         <span className="a-open">
           <Icon name="chevronRight" size={14} />
         </span>

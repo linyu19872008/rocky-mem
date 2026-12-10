@@ -20,7 +20,7 @@
 
 ---
 
-**v0.15.0 · contract 3 · schema 8。** 一个本地守护进程、六个 MCP 工具、内嵌 Web UI。
+**v0.15.1 · contract 3 · schema 8。** 一个本地守护进程、六个 MCP 工具、内嵌 Web UI。
 支持 SQLite 单人模式；PostgreSQL 是单用户替代存储，不是协作后端。
 
 ![知识库 — 内嵌 Web UI](assets/readme/library.png)

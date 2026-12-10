@@ -126,11 +126,38 @@ export type DetailSource = {
   detail_query?: string;
   detail_matched?: number | null;
   detail_returned?: number | null;
+  detail_standing?: number | null;
+  detail_omitted?: number | null;
+  detail_truncated?: boolean | null;
   detail_action?: string;
   detail_note?: string;
 };
 
 /** Localize the detail column without hiding the technical raw value. */
+export function packSuffix(
+  intl: IntlShape,
+  item: DetailSource,
+  matched: number,
+  returned: number,
+): string {
+  const standing = item.detail_standing ?? 0;
+  const omitted = item.detail_omitted ?? 0;
+  if (returned > matched) {
+    return standing > 0
+      ? intl.formatMessage({ id: "activity.detail.packStanding" }, { count: standing })
+      : intl.formatMessage({ id: "activity.detail.packContext" });
+  }
+  if (returned < matched) {
+    if (omitted > 0) {
+      return intl.formatMessage({ id: "activity.detail.packTruncated" }, { count: omitted });
+    }
+    if (item.detail_truncated) {
+      return intl.formatMessage({ id: "activity.detail.packBudget" });
+    }
+  }
+  return "";
+}
+
 export function activityDetail(
   intl: IntlShape,
   input: DetailSource | string | null | undefined,
@@ -148,16 +175,21 @@ export function activityDetail(
       if (matched === 0) {
         if (typeof returned === "number" && returned > 0) {
           return intl.formatMessage(
-            { id: "activity.detail.missWithContext" },
-            { query, returned },
+            { id: "activity.detail.missPacked" },
+            { query, returned, suffix: packSuffix(intl, item, matched, returned) },
           );
         }
         return intl.formatMessage({ id: "activity.detail.miss" }, { query });
       }
-      if (typeof returned === "number" && returned !== matched) {
+      if (typeof returned === "number") {
         return intl.formatMessage(
           { id: "activity.detail.searchHitsReturned" },
-          { query, matched, returned },
+          {
+            query,
+            matched,
+            returned,
+            suffix: packSuffix(intl, item, matched, returned),
+          },
         );
       }
       return intl.formatMessage({ id: "activity.detail.searchHits" }, { query, matched });

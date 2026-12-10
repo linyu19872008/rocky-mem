@@ -9,6 +9,19 @@ Until `1.0.0`, minor versions may include breaking changes. Breaking changes are
 always marked `!` in the commit subject and listed under **Changed** with a
 migration note.
 
+## [0.15.1] — 2026-12-10
+
+### Changed
+
+- **Audit search wording.** Search rows now say “命中 X 条 · 上下文包 Y 条” instead of
+  “返回 Y 条”. The list uses separate query/pack badges; the detail drawer shows
+  query hits, extra standing context, packed items and budget omissions.
+- **Pack accounting.** `auditdetail` search events now carry additive
+  `standing` (final standing-context items) and `omitted` (budget omissions);
+  `/api/v1/activity` exposes `detail_standing`, `detail_omitted` and
+  `detail_truncated`. Existing `detail_matched` / `detail_returned` semantics are
+  unchanged.
+
 ## [0.15.0] — 2026-12-09
 
 ### Added
