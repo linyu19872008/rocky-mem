@@ -2706,25 +2706,22 @@
   display: flex;
   align-items: center;
   gap: 5px;
-  font-variant-numeric: tabular-nums;
-}
-
-.a-count {
-  padding: 1px 6px;
-  border-radius: 999px;
-  background: var(--surface-2);
-  color: var(--ink-2);
+  color: var(--muted);
   font-size: 10.5px;
-  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
-.a-count.hit {
+.a-count-hit {
   color: var(--button);
-  background: var(--button-weak);
+  font-weight: 650;
 }
 
-.a-count.pack {
+.a-count-sep {
+  color: var(--faint);
+}
+
+.a-count-pack {
   color: var(--muted);
 }
 

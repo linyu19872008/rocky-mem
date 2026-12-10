@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { FormattedMessage, useIntl } from "react-intl";
 import { apiGet, formatApiError, isAbortError } from "../lib/api";
-import { activityDetail, label, packSuffix } from "../lib/labels";
+import { activityDetail, label } from "../lib/labels";
 import {
   actorFamily,
   actorFamilyLabel,
@@ -68,7 +68,6 @@ function SearchSummary({ item }: { item: ActivityItem }) {
     return <span className="a-summary">{activityDetail(intl, item)}</span>;
   }
   const query = item.detail_query || "";
-  const suffix = packSuffix(intl, item, matched, returned);
   return (
     <span className="a-summary search-summary">
       <span className="a-query">
@@ -79,13 +78,15 @@ function SearchSummary({ item }: { item: ActivityItem }) {
       </span>
       <span className="a-counts">
         {matched > 0 ? (
-          <span className="a-count hit">
-            {intl.formatMessage({ id: "activity.summary.hit" }, { count: matched })}
-          </span>
+          <>
+            <span className="a-count-hit">
+              {intl.formatMessage({ id: "activity.summary.hit" }, { count: matched })}
+            </span>
+            <span className="a-count-sep" aria-hidden="true">·</span>
+          </>
         ) : null}
-        <span className="a-count pack">
+        <span className="a-count-pack">
           {intl.formatMessage({ id: "activity.summary.pack" }, { count: returned })}
-          {suffix}
         </span>
       </span>
     </span>
