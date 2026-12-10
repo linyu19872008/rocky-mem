@@ -214,3 +214,27 @@ func TestGapsStillReadsLegacyMissRows(t *testing.T) {
 		t.Fatalf("gaps = %+v", gaps.Items)
 	}
 }
+
+func TestZeroHitAuditReportsStandingContext(t *testing.T) {
+	svc, st, ctx := newAuditService(t)
+	if _, err := svc.Remember(ctx, core.RememberInput{
+		Title: "standing preference", Body: "always include this preference",
+		MemKey: "standing_pref", MemType: "pref", Scope: "global",
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.Search(ctx, core.SearchInput{Query: "no-such-standing-query"}); err != nil {
+		t.Fatal(err)
+	}
+	rows := readRows(t, st, ctx)
+	if len(rows) != 1 {
+		t.Fatalf("rows = %d", len(rows))
+	}
+	d, ok := auditdetail.Parse(rows[0].Detail)
+	if !ok || d.Kind != auditdetail.KindSearch {
+		t.Fatalf("detail = %+v", d)
+	}
+	if d.Matched != 0 || d.Returned != 1 || d.Standing != 1 {
+		t.Fatalf("pack counts = matched:%d returned:%d standing:%d", d.Matched, d.Returned, d.Standing)
+	}
+}

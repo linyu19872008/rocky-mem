@@ -232,12 +232,15 @@ func (s *Server) handleMap(w http.ResponseWriter, r *http.Request) {
 // clients that use them do not have to re-parse detail strings.
 type activityItem struct {
 	store.AuditRow
-	DetailKind     string `json:"detail_kind,omitempty"`
-	DetailQuery    string `json:"detail_query,omitempty"`
-	DetailMatched  *int   `json:"detail_matched,omitempty"`
-	DetailReturned *int   `json:"detail_returned,omitempty"`
-	DetailAction   string `json:"detail_action,omitempty"`
-	DetailNote     string `json:"detail_note,omitempty"`
+	DetailKind      string `json:"detail_kind,omitempty"`
+	DetailQuery     string `json:"detail_query,omitempty"`
+	DetailMatched   *int   `json:"detail_matched,omitempty"`
+	DetailReturned  *int   `json:"detail_returned,omitempty"`
+	DetailStanding  *int   `json:"detail_standing,omitempty"`
+	DetailOmitted   *int   `json:"detail_omitted,omitempty"`
+	DetailTruncated *bool  `json:"detail_truncated,omitempty"`
+	DetailAction    string `json:"detail_action,omitempty"`
+	DetailNote      string `json:"detail_note,omitempty"`
 }
 
 type activityResponse struct {
@@ -324,6 +327,14 @@ func (s *Server) handleActivity(w http.ResponseWriter, r *http.Request) {
 				}
 				returned := d.Returned
 				item.DetailReturned = &returned
+				if d.Kind == auditdetail.KindSearch {
+					standing := d.Standing
+					omitted := d.Omitted
+					truncated := d.Truncated
+					item.DetailStanding = &standing
+					item.DetailOmitted = &omitted
+					item.DetailTruncated = &truncated
+				}
 			}
 		}
 		items = append(items, item)

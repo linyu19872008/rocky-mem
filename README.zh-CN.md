@@ -20,7 +20,7 @@
 
 ---
 
-**v0.15.0 · contract 3 · schema 8。** 一个本地守护进程、六个 MCP 工具、内嵌 Web UI。
+**v0.16.0 · contract 3 · schema 8。** 一个本地守护进程、六个 MCP 工具、内嵌 Web UI。
 支持 SQLite 单人模式；PostgreSQL 是单用户替代存储，不是协作后端。
 
 ![知识库 — 内嵌 Web UI](assets/readme/library.png)
@@ -44,6 +44,10 @@ rockymem env --json          # "reachable": true
 
 浏览器打开 <http://127.0.0.1:7432>。Linux 下 `service install` 写 systemd user unit，
 macOS 下写 launchd agent；想前台运行就直接用 `rockymem serve`。
+
+macOS 从源码安装请用 `make install`：它会用稳定身份签名，并把运行目录移出
+Desktop/Documents。替换未签名二进制后反复出现的 TCC 弹窗见
+[docs/macos-tcc.md](docs/macos-tcc.md)。
 
 DeepSeek Harness 用户安装
 [`rocky-mem-dsh`](https://github.com/linyu19872008/rocky-mem-dsh) 插件：它注册

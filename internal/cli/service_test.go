@@ -20,6 +20,8 @@ func TestServicePlist(t *testing.T) {
 		"<string>--dsn</string>",
 		"<string>serve</string>",
 		"<key>ROCKYMEM_HOME</key>",
+		"<key>WorkingDirectory</key>",
+		"<string>/Users/test/Library/Application Support/rocky-mem</string>",
 		"<string>127.0.0.1:7432</string>",
 	} {
 		if !strings.Contains(body, want) {
@@ -38,6 +40,7 @@ func TestServiceUnit(t *testing.T) {
 	body := serviceUnit(s)
 	for _, want := range []string{
 		"Environment=ROCKYMEM_HOME=/home/test/.local/share/rocky-mem",
+		"WorkingDirectory=/home/test/.local/share/rocky-mem",
 		"ExecStart=/usr/local/bin/rockymem --dsn sqlite:///home/test/.local/share/rocky-mem/rocky-mem.db serve --bind 127.0.0.1:7432",
 		"Restart=on-failure",
 	} {

@@ -41,6 +41,8 @@ type Counts struct {
 	Experiences int
 	Chunks      int
 	Truncated   bool
+	Standing    int // final pack items from standing context, not query hits
+	Omitted     int // items left out by the token budget
 }
 
 // Detail is the decoded form of audit.detail for one read event.
@@ -57,6 +59,8 @@ type Detail struct {
 	Experiences int
 	Chunks      int
 	Truncated   bool
+	Standing    int
+	Omitted     int
 	Project     int64
 	HasCounts   bool
 	LegacyMiss  bool
@@ -84,6 +88,8 @@ type payload struct {
 	Experiences int    `json:"experiences,omitempty"`
 	Chunks      int    `json:"chunks,omitempty"`
 	Truncated   bool   `json:"truncated,omitempty"`
+	Standing    int    `json:"standing,omitempty"`
+	Omitted     int    `json:"omitted,omitempty"`
 	Project     int64  `json:"project,omitempty"`
 	Action      string `json:"action,omitempty"`
 	Note        string `json:"note,omitempty"`
@@ -96,7 +102,7 @@ func Search(query string, c Counts, project int64) string {
 		V: 1, Kind: KindSearch, Query: query,
 		Matched: &c.Matched, Returned: &c.Returned,
 		Memories: c.Memories, Experiences: c.Experiences, Chunks: c.Chunks,
-		Truncated: c.Truncated, Project: project,
+		Truncated: c.Truncated, Standing: c.Standing, Omitted: c.Omitted, Project: project,
 	}
 	return encode(p)
 }
@@ -148,7 +154,7 @@ func Parse(raw string) (Detail, bool) {
 		d := Detail{
 			V: p.V, Kind: p.Kind, Query: p.Query,
 			Memories: p.Memories, Experiences: p.Experiences, Chunks: p.Chunks,
-			Truncated: p.Truncated, Project: p.Project,
+			Truncated: p.Truncated, Standing: p.Standing, Omitted: p.Omitted, Project: p.Project,
 			Action: p.Action, Note: p.Note, UID: p.UID,
 		}
 		if p.Returned != nil {

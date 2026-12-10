@@ -20,7 +20,7 @@ Memory is state. Experience is a ledger. Both are searchable in one call.
 
 ---
 
-**v0.15.0 · contract 3 · schema 8.** A local daemon, six MCP tools, and an
+**v0.16.0 · contract 3 · schema 8.** A local daemon, six MCP tools, and an
 embedded web UI. SQLite solo is supported; PostgreSQL is a single-user
 alternative store, not a collaboration backend.
 
@@ -46,6 +46,11 @@ rockymem env --json          # "reachable": true
 Open <http://127.0.0.1:7432> for the web UI. On Linux, `service install` writes
 a systemd user unit; on macOS, a launchd agent. If you prefer a foreground
 process, run `rockymem serve` instead.
+
+macOS source installs should use `make install`, which signs the binary with a
+stable identity and keeps runtime paths out of Desktop/Documents. See
+[docs/macos-tcc.md](docs/macos-tcc.md) for the TCC prompt that can appear after
+replacing an unsigned binary.
 
 DeepSeek Harness users install the
 [`rocky-mem-dsh`](https://github.com/linyu19872008/rocky-mem-dsh) bundle: it

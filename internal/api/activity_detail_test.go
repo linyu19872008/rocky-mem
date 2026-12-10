@@ -13,7 +13,7 @@ func TestActivityExposesDerivedDetailFields(t *testing.T) {
 	ctx := context.Background()
 
 	if err := st.InsertAudit(ctx, "read", "pack", nil, "",
-		auditdetail.Search("zebra-query", auditdetail.Counts{Matched: 2, Returned: 1}, 2)); err != nil {
+		auditdetail.Search("zebra-query", auditdetail.Counts{Matched: 2, Returned: 5, Standing: 3, Omitted: 1}, 2)); err != nil {
 		t.Fatal(err)
 	}
 	if err := st.InsertAudit(ctx, "read", "pack", nil, "", "search_miss:legacy-query"); err != nil {
@@ -26,11 +26,14 @@ func TestActivityExposesDerivedDetailFields(t *testing.T) {
 
 	var out struct {
 		Items []struct {
-			Detail         string `json:"detail"`
-			DetailKind     string `json:"detail_kind"`
-			DetailQuery    string `json:"detail_query"`
-			DetailMatched  *int   `json:"detail_matched"`
-			DetailReturned *int   `json:"detail_returned"`
+			Detail          string `json:"detail"`
+			DetailKind      string `json:"detail_kind"`
+			DetailQuery     string `json:"detail_query"`
+			DetailMatched   *int   `json:"detail_matched"`
+			DetailReturned  *int   `json:"detail_returned"`
+			DetailStanding  *int   `json:"detail_standing"`
+			DetailOmitted   *int   `json:"detail_omitted"`
+			DetailTruncated *bool  `json:"detail_truncated"`
 		} `json:"items"`
 	}
 	if code := doJSON(t, http.MethodGet, ts.URL+"/api/v1/activity?since=0", "", &out); code != http.StatusOK {
@@ -55,8 +58,14 @@ func TestActivityExposesDerivedDetailFields(t *testing.T) {
 	if item.DetailMatched == nil || *item.DetailMatched != 2 {
 		t.Fatalf("matched = %v", item.DetailMatched)
 	}
-	if item.DetailReturned == nil || *item.DetailReturned != 1 {
+	if item.DetailReturned == nil || *item.DetailReturned != 5 {
 		t.Fatalf("returned = %v", item.DetailReturned)
+	}
+	if item.DetailStanding == nil || *item.DetailStanding != 3 {
+		t.Fatalf("standing = %v", item.DetailStanding)
+	}
+	if item.DetailOmitted == nil || *item.DetailOmitted != 1 {
+		t.Fatalf("omitted = %v", item.DetailOmitted)
 	}
 
 	idx, ok = byQuery["legacy-query"]

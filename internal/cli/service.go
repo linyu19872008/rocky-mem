@@ -77,6 +77,8 @@ func servicePlist(s *serviceSpec) string {
     <key>ROCKYMEM_HOME</key>
     <string>` + html.EscapeString(s.Home) + `</string>
   </dict>
+  <key>WorkingDirectory</key>
+  <string>` + html.EscapeString(s.Home) + `</string>
   <key>RunAtLoad</key>
   <true/>
   <key>KeepAlive</key>
@@ -99,13 +101,14 @@ After=network.target
 [Service]
 Type=simple
 Environment=ROCKYMEM_HOME=%s
+WorkingDirectory=%s
 ExecStart=%s --dsn %s serve --bind %s
 Restart=on-failure
 RestartSec=2
 
 [Install]
 WantedBy=default.target
-`, systemdEscape(s.Home), systemdEscape(s.Exe), systemdEscape(s.DSN), systemdEscape(s.Bind))
+`, systemdEscape(s.Home), systemdEscape(s.Home), systemdEscape(s.Exe), systemdEscape(s.DSN), systemdEscape(s.Bind))
 }
 
 func systemdEscape(s string) string {

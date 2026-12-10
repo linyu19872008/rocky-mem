@@ -9,6 +9,44 @@ Until `1.0.0`, minor versions may include breaking changes. Breaking changes are
 always marked `!` in the commit subject and listed under **Changed** with a
 migration note.
 
+## [0.16.0] — 2026-12-10
+
+### Changed
+
+- **Audit search wording.** Search rows now say “命中 X 条 · 上下文包 Y 条” instead of
+  “返回 Y 条”. The list uses separate query/pack badges; the detail drawer shows
+  query hits, extra standing context, packed items and budget omissions.
+- **Pack accounting.** `auditdetail` search events now carry additive
+  `standing` (final standing-context items) and `omitted` (budget omissions);
+  `/api/v1/activity` exposes `detail_standing`, `detail_omitted` and
+  `detail_truncated`. Existing `detail_matched` / `detail_returned` semantics are
+  unchanged.
+
+- **Search quality layout.** One card now has aligned volume bars and a
+  hit-rate line with independent axes and a shared timeline. No-data buckets are
+  shown as 0% with hollow points, so the line stays continuous without pretending
+  the value is a measured zero; the tooltip reports hits and counted searches.
+  Only the hovered panel renders a tooltip, so the shared syncId no longer produces
+  two bubbles. Legacy rows remain excluded.
+
+- **Localized enum labels.** The trust donut tooltip now uses the same localized
+  trust labels as its legend; inbox confidence and compose chunk counts go
+  through `intl`; the audit target dropdown uses one centralized target-type
+  map, and unknown surface/actor values fall back to localized labels. A
+  `check:enums` guard rejects raw enum JSX text, hardcoded confidence/chunks
+  labels, and target types missing from either locale bundle.
+
+- **macOS TCC stability.** `make install` now signs the local binary with a
+  stable Developer ID identity and `com.rocky-mem.cli`; launchd and the stdio
+  MCP proxy run from `~/Library/Application Support/rocky-mem` so routine writes
+  do not require Desktop/Documents access. See `docs/macos-tcc.md`.
+
+- **Settings page UX.** The page now uses a centered 1040px shell, language and
+  appearance cards, a health status summary with KPI/status badges and refresh,
+  a two-column data action grid with per-action busy/feedback states, and
+  URL-backed tabs with keyboard navigation. Language changes show an explicit
+  refresh action; backups expose the last result and copyable path.
+
 ## [0.15.0] — 2026-12-09
 
 ### Added

@@ -1,5 +1,4 @@
 import type { IntlShape } from "react-intl";
-import { label } from "./labels";
 
 export type ActivityItem = {
   id: number;
@@ -17,6 +16,9 @@ export type ActivityItem = {
   detail_query?: string;
   detail_matched?: number | null;
   detail_returned?: number | null;
+  detail_standing?: number | null;
+  detail_omitted?: number | null;
+  detail_truncated?: boolean | null;
   detail_action?: string;
   detail_note?: string;
 };
@@ -69,7 +71,8 @@ const FAMILY_KEYS: Record<string, string> = {
 
 export function actorFamilyLabel(intl: IntlShape, family?: string | null): string {
   const key = FAMILY_KEYS[family || "unknown"];
-  return key ? intl.formatMessage({ id: key }) : (family || intl.formatMessage({ id: "activity.actor.unknown" }));
+  if (key) return intl.formatMessage({ id: key });
+  return intl.formatMessage({ id: family ? "activity.actor.other" : "activity.actor.unknown" });
 }
 
 export function actorLabel(intl: IntlShape, agent?: string | null): string {
@@ -104,12 +107,29 @@ export function summaryHref(item: ActivityItem): string | null {
   return null;
 }
 
+const TARGET_TYPE_KEYS: Record<string, string> = {
+  memory: "library.kind.memory",
+  experience: "library.kind.experience",
+  source: "library.kind.source",
+  chunk: "label.kind.chunk",
+  pack: "activity.target.pack",
+  store: "activity.target.store",
+  meta: "activity.target.meta",
+};
+
+export const TARGET_TYPES = Object.keys(TARGET_TYPE_KEYS);
+
+export function targetTypeLabelValue(intl: IntlShape, value?: string | null): string {
+  const raw = (value || "").trim().toLowerCase();
+  if (!raw) return "";
+  const key = TARGET_TYPE_KEYS[raw];
+  return key
+    ? intl.formatMessage({ id: key })
+    : intl.formatMessage({ id: "label.kind.unknown" });
+}
+
 export function targetTypeLabel(intl: IntlShape, item: ActivityItem): string {
-  if (item.target_type === "pack") return intl.formatMessage({ id: "activity.target.pack" });
-  if (item.target_type === "store") return intl.formatMessage({ id: "activity.target.store" });
-  if (item.target_type === "meta") return intl.formatMessage({ id: "activity.target.meta" });
-  if (item.target_type) return label(intl, "kind", item.target_type);
-  return "";
+  return targetTypeLabelValue(intl, item.target_type);
 }
 
 export function actorClass(agent?: string | null): string {
@@ -118,11 +138,7 @@ export function actorClass(agent?: string | null): string {
 
 export function targetLabel(intl: IntlShape, item: ActivityItem): string {
   if (item.target_uid) return item.target_uid;
-  if (item.target_type === "pack") return intl.formatMessage({ id: "activity.target.pack" });
-  if (item.target_type === "store") return intl.formatMessage({ id: "activity.target.store" });
-  if (item.target_type === "meta") return intl.formatMessage({ id: "activity.target.meta" });
-  if (item.target_type) return label(intl, "kind", item.target_type);
-  return "—";
+  return targetTypeLabelValue(intl, item.target_type) || "—";
 }
 
 const SURFACE_KEYS: Record<string, string> = {
@@ -135,8 +151,10 @@ const SURFACE_KEYS: Record<string, string> = {
 };
 
 export function surfaceLabel(intl: IntlShape, surface?: string | null): string {
-  const key = SURFACE_KEYS[surface || "unknown"];
-  return key ? intl.formatMessage({ id: key }) : (surface || intl.formatMessage({ id: "activity.surface.unknown" }));
+  const key = SURFACE_KEYS[(surface || "unknown").toLowerCase()];
+  return key
+    ? intl.formatMessage({ id: key })
+    : intl.formatMessage({ id: "activity.surface.unknown" });
 }
 
 export function relativeTime(intl: IntlShape, ts: number): string {

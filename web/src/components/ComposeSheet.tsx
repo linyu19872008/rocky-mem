@@ -666,7 +666,7 @@ export function ComposeSheet(props: { mode: ComposeMode; onClose: () => void }) 
                       <Link to={`/m/${encodeURIComponent(srcDone.sourceUid)}`}>{srcDone.sourceUid}</Link>
                     ) : null}
                     {srcDone.chunkCount != null ? (
-                      <span className="meta"> · {srcDone.chunkCount} chunks</span>
+                      <span className="meta"> · {intl.formatMessage({ id: "compose.chunkCount" }, { count: srcDone.chunkCount })}</span>
                     ) : null}
                   </p>
                   {srcDone.distilledUid ? (

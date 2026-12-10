@@ -123,6 +123,23 @@ export function ActivityDrawer({
           <dd>{activityDetail(intl, item)}</dd>
         </dl>
 
+        {item.detail_kind === "search" &&
+        typeof item.detail_matched === "number" &&
+        typeof item.detail_returned === "number" ? (
+          <div className="pack-breakdown">
+            <div className="pack-breakdown-title">
+              <FormattedMessage id="activity.pack.title" />
+            </div>
+            <div className="pack-breakdown-grid">
+              <div><span><FormattedMessage id="activity.pack.matched" /></span><b>{item.detail_matched}</b></div>
+              <div><span><FormattedMessage id="activity.pack.standing" /></span><b>{item.detail_standing ?? "—"}</b></div>
+              <div><span><FormattedMessage id="activity.pack.returned" /></span><b>{item.detail_returned}</b></div>
+              <div><span><FormattedMessage id="activity.pack.omitted" /></span><b>{item.detail_omitted ?? "—"}</b></div>
+            </div>
+            <p className="pack-breakdown-note"><FormattedMessage id="activity.pack.note" /></p>
+          </div>
+        ) : null}
+
         <div className="row-actions" style={{ marginBlock: "16px 4px" }}>
           {href && onOpenEntry && uid ? (
             <Button size="sm" onClick={() => onOpenEntry(uid)}>

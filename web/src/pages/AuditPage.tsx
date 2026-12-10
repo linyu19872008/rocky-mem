@@ -9,7 +9,8 @@ import {
   relativeTime,
   surfaceLabel,
   targetLabel,
-  targetTypeLabel,
+  targetTypeLabelValue,
+  TARGET_TYPES,
   type ActivityItem,
 } from "../lib/activity";
 import { ActivityDrawer } from "../components/ActivityDrawer";
@@ -45,7 +46,6 @@ const RANGES: { days: Range; key: string }[] = [
 ];
 
 const ACTIONS = ["read", "write", "update", "verify", "reject", "resolve", "archive", "backup", "export", "purge"];
-const TARGETS = ["memory", "experience", "source", "chunk", "pack", "store", "meta"];
 
 function dayKey(intl: ReturnType<typeof useIntl>, ts: number): string {
   const d = new Date(ts * 1000);
@@ -58,6 +58,39 @@ function actorIcon(family?: string | null): "user" | "bot" | "globe" {
   if (family === "web") return "user";
   if (family === "dsh" || family === "mcp" || family === "system") return "bot";
   return "globe";
+}
+
+function SearchSummary({ item }: { item: ActivityItem }) {
+  const intl = useIntl();
+  const matched = item.detail_matched;
+  const returned = item.detail_returned;
+  if (item.detail_kind !== "search" || typeof matched !== "number" || typeof returned !== "number") {
+    return <span className="a-summary">{activityDetail(intl, item)}</span>;
+  }
+  const query = item.detail_query || "";
+  return (
+    <span className="a-summary search-summary">
+      <span className="a-query">
+        <span className="a-query-prefix">
+          {intl.formatMessage({ id: matched === 0 ? "activity.summary.zero" : "activity.summary.search" })}
+        </span>
+        {query ? ` ${query}` : null}
+      </span>
+      <span className="a-counts">
+        {matched > 0 ? (
+          <>
+            <span className="a-count-hit">
+              {intl.formatMessage({ id: "activity.summary.hit" }, { count: matched })}
+            </span>
+            <span className="a-count-sep" aria-hidden="true">·</span>
+          </>
+        ) : null}
+        <span className="a-count-pack">
+          {intl.formatMessage({ id: "activity.summary.pack" }, { count: returned })}
+        </span>
+      </span>
+    </span>
+  );
 }
 
 export function AuditPage() {
@@ -288,7 +321,7 @@ export function AuditPage() {
 
   function renderTarget(item: ActivityItem) {
     const labelText = targetLabel(intl, item);
-    const typeText = targetTypeLabel(intl, item);
+    const typeText = targetTypeLabelValue(intl, item.target_type);
     const uid = (item.target_uid || "").trim();
     if (item.target_type === "pack" || !uid) {
       return <span className="kind">{labelText}</span>;
@@ -307,7 +340,6 @@ export function AuditPage() {
           }}
         >
           <span className="a-target-uid mono">{labelText}</span>
-          <span className="a-target-open"><FormattedMessage id="audit.openEntry" /></span>
         </button>
       </>
     );
@@ -343,7 +375,7 @@ export function AuditPage() {
           {label(intl, "activityAction", item.action)}
         </span>
         <span className="a-target">{renderTarget(item)}</span>
-        <span className="a-summary">{activityDetail(intl, item)}</span>
+        <SearchSummary item={item} />
         <span className="a-open">
           <Icon name="chevronRight" size={14} />
         </span>
@@ -427,9 +459,9 @@ export function AuditPage() {
         <label className="select-wrap">
           <select className="select" value={target} onChange={(e) => setTarget(e.target.value)} aria-label={intl.formatMessage({ id: "activity.filter.target" })}>
             <option value="all">{intl.formatMessage({ id: "activity.filter.allTargets" })}</option>
-            {TARGETS.map((t) => (
+            {TARGET_TYPES.map((t) => (
               <option key={t} value={t}>
-                {label(intl, "kind", t)}
+                {targetTypeLabelValue(intl, t)}
               </option>
             ))}
           </select>
