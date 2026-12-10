@@ -23,7 +23,8 @@ migration note.
 - **Rating guidance.** `mem_rate` now describes the post-use rubric in its tool
   description; MCP instructions, the skill and `AGENTS.md` tell agents to rate
   used experiences, and `mem_context`/`mem_search` packs plus `mem_get` include a
-  concise reminder. The DSH plugin adds a one-time tool-result nudge.
+  concise reminder. `mem_rate` returns a one-line `receipt.summary` to surface;
+  the DSH plugin adds a one-time tool-result nudge and asks for that receipt.
 
 ## [0.16.0] — 2026-12-10
 

@@ -3,6 +3,7 @@ package core_test
 import (
 	"context"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/linyu19872008/rocky-mem/internal/core"
@@ -51,6 +52,9 @@ func TestRateExperienceAggregatesPerAgent(t *testing.T) {
 	}
 	if r3.RatingCount != 2 || r3.RatingAvg != 9.0 {
 		t.Fatalf("second agent = %+v", r3)
+	}
+	if r3.Receipt == nil || !strings.Contains(r3.Receipt.Summary, "average 9.0") || !strings.Contains(r3.Receipt.Display, r3.UID) {
+		t.Fatalf("receipt missing: %+v", r3.Receipt)
 	}
 	if _, err := svc.Rate(b, core.RateInput{UID: rec.UID, Score: 10.1}); err == nil {
 		t.Fatal("expected out-of-range score to fail")

@@ -37,7 +37,11 @@ host surfacing that block. If they disagree, the server wins.
    searchable. `pending_review` is reserved for sensitive or evidence-exception
    cases. Report the real status; never call a `provisional` entry `active`.
    Do not record guesses or one-time trivia.
-6. **Standing rules for this repo:** call `mem_remember` (use a stable
+6. **Visible receipt:** after applying and rating an experience, end the answer
+   with exactly one line: the `receipt.summary` returned by `mem_rate`. If applied
+   but not rated, use `rocky-mem: used e_…; rating pending`. No receipt for
+   search-only/read-only work.
+7. **Standing rules for this repo:** call `mem_remember` (use a stable
    `mem_key` when updating).
 
 Inputs are schema-validated: allowed enum values, ranges, and defaults are in

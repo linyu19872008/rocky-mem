@@ -513,8 +513,8 @@ a factual helpful/wrong/stale signal.
 
 - Upserts one rating per `(experience, agent)`; the same agent updating its score
   does not increase `rating_count`.
-- Returns `rating_avg`, `rating_count` and `rating_smoothed` (Bayesian-smoothed
-  ranking score).
+- Returns `rating_avg`, `rating_count`, `rating_smoothed` and a one-line
+  `receipt.summary` / `receipt.display` the agent can surface verbatim.
 - Search ranking adds a bounded rating boost only after trust/scope filtering.
 - Ratings do not change `trust`.
 

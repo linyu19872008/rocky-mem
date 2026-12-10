@@ -37,6 +37,24 @@ Call `mem_rate` only after you actually applied or verified an experience. Use
 0–4.9 for misleading advice. One rating per agent; update your own rating rather
 than adding another. Do not rate entries you only read.
 
+## Receipt after use
+
+When an experience was actually applied and rated, end the answer with exactly
+the `receipt.summary` line returned by `mem_rate` (one line):
+
+```text
+rocky-mem: rated e_… 9.0/10 — 12 agent ratings, average 8.7
+```
+
+If it was used but not rated:
+
+```text
+rocky-mem: used e_…; rating pending
+```
+
+Do not print a receipt for search-only/read-only work. Use the `receipt.display`
+or `receipt.summary` returned by `mem_rate` when available; never invent one.
+
 ## When NOT to use it
 
 - Rename-a-variable, formatting, or single-line typo work — no lookup needed.

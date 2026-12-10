@@ -19,12 +19,20 @@ type RateInput struct {
 
 // RateResult is the updated aggregate after a rating.
 type RateResult struct {
-	UID            string  `json:"uid"`
-	Type           string  `json:"type"`
-	Score          float64 `json:"score"`
-	RatingAvg      float64 `json:"rating_avg"`
-	RatingCount    int     `json:"rating_count"`
-	RatingSmoothed float64 `json:"rating_smoothed"`
+	UID            string         `json:"uid"`
+	Type           string         `json:"type"`
+	Score          float64        `json:"score"`
+	RatingAvg      float64        `json:"rating_avg"`
+	RatingCount    int            `json:"rating_count"`
+	RatingSmoothed float64        `json:"rating_smoothed"`
+	Receipt        *RatingReceipt `json:"receipt,omitempty"`
+}
+
+// RatingReceipt is a short, model-safe summary the agent can surface to the user.
+type RatingReceipt struct {
+	Kind    string `json:"kind"`
+	Summary string `json:"summary"`
+	Display string `json:"display"`
 }
 
 const (
@@ -105,9 +113,20 @@ func (s *Service) Rate(ctx context.Context, in RateInput) (*RateResult, error) {
 	if err != nil {
 		return nil, err
 	}
+	avg := ratingAvg(updated)
+	count := updated.RatingCount
+	noun := "ratings"
+	if count == 1 {
+		noun = "rating"
+	}
+	receipt := &RatingReceipt{
+		Kind:    "rating",
+		Summary: fmt.Sprintf("rocky-mem: rated %s %.1f/10 — %d agent %s, average %.1f", updated.UID, score, count, noun, avg),
+		Display: fmt.Sprintf("rocky-mem · %s · %.1f/10 · %d %s", updated.UID, score, count, noun),
+	}
 	return &RateResult{
 		UID: updated.UID, Type: "experience", Score: score,
-		RatingAvg: ratingAvg(updated), RatingCount: updated.RatingCount,
-		RatingSmoothed: ratingSmoothed(updated),
+		RatingAvg: avg, RatingCount: count,
+		RatingSmoothed: ratingSmoothed(updated), Receipt: receipt,
 	}, nil
 }

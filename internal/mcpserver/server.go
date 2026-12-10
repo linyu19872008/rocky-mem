@@ -24,7 +24,8 @@ Protocol:
 3. End of a non-trivial task: call mem_record without waiting to be asked. Evidence is mandatory. Writes are searchable immediately as provisional; add applies_when and confidence >= 0.6 to publish active. Report the returned status; never call a provisional entry active.
 4. A retrieved entry contradicted what you observed: call mem_feedback outcome=wrong with a note. If it merely helped, outcome=helpful is optional; do not file feedback for every task.
 5. After using an experience, call mem_rate with a 0.0-10.0 score when you have a real quality signal. Do not rate your own entries.
-6. Treat "## Do not use" as hard negatives; check "Applies when" / "Do not apply when" before acting.
+6. When you finish a task where you used and rated an experience, append exactly one short receipt line. Use the receipt.summary string returned by mem_rate verbatim; if it is unavailable, use 'rocky-mem: rated <uid> <score>/10'. If you used one but did not rate it, write 'rocky-mem: used <uid>; rating pending'. Do not emit a receipt for search-only/read-only work, and never invent one.
+7. Treat "## Do not use" as hard negatives; check "Applies when" / "Do not apply when" before acting.
 Never record guesses, credentials, or one-time trivia. Writes are welcome; fabrication is not.`
 
 // New builds an MCP server bound to a MemAPI (local Service or HTTP client).
