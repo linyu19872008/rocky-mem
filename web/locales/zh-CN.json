@@ -771,7 +771,7 @@
   "analytics.trust.contested": "争议",
   "analytics.trust.stale": "过期",
   "analytics.chart.search": "检索质量",
-  "analytics.chart.searchHint": "柱：检索量；线：命中率（右轴，仅计数日期）",
+  "analytics.chart.searchHint": "无数据按 0% 显示；空心点为无数据",
   "analytics.legacy": "{count} 条旧检索无匹配计数，未计入命中率",
   "analytics.chart.review": "审核吞吐",
   "analytics.chart.reviewHint": "当前待审 {pending} 条",
@@ -804,8 +804,7 @@
   "activity.pack.returned": "上下文包条目",
   "activity.pack.omitted": "预算省略",
   "activity.pack.note": "命中是查询直接匹配的条目；上下文包包含常驻偏好/项目简报，预算不足时可能少于命中。",
-  "analytics.chart.searchMode": "检索质量视图",
-  "analytics.chart.combined": "柱 + 线",
-  "analytics.chart.rateOnly": "只看命中率",
-  "analytics.search.sample": "命中 {hits} / 有计数检索 {counted}"
+  "analytics.search.sample": "命中 {hits} / 有计数检索 {counted}",
+  "analytics.search.noDataNote": "无计数检索，按 0% 显示",
+  "analytics.search.noDataShort": "无数据"
 }

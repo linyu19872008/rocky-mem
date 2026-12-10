@@ -389,17 +389,14 @@
   border-radius: 50%;
 }
 
-.chart-body.search-merged {
-  height: 260px;
-}
 
-.chart-legend .bar-swatch {
+.bar-swatch {
   width: 8px;
   height: 8px;
   border-radius: 2px;
 }
 
-.chart-legend .line-swatch {
+.line-swatch {
   width: 18px;
   height: 2px;
   border-radius: 99px;
@@ -415,4 +412,49 @@
 
 .chart-body.search-merged.rate-only {
   height: 300px;
+}
+
+.search-stack {
+  margin-block-start: 8px;
+}
+
+.search-panel + .search-panel {
+  margin-block-start: 4px;
+  padding-block-start: 6px;
+  border-block-start: 1px solid var(--line);
+}
+
+.search-panel-label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 16px;
+  color: var(--muted);
+  font-size: 10.5px;
+}
+
+.search-panel-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-inline-start: auto;
+  color: var(--faint);
+  font-size: 10px;
+}
+
+.search-panel-chart {
+  width: 100%;
+  margin-block-start: 2px;
+}
+
+.search-panel-chart.volume { height: 142px; }
+.search-panel-chart.rate { height: 98px; }
+
+.hollow-swatch {
+  width: 8px;
+  height: 8px;
+  border: 1.5px solid var(--ok);
+  border-radius: 50%;
+  background: transparent;
+  opacity: 0.65;
 }

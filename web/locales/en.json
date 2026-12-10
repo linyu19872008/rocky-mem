@@ -771,7 +771,7 @@
   "analytics.trust.contested": "Contested",
   "analytics.trust.stale": "Stale",
   "analytics.chart.search": "Search quality",
-  "analytics.chart.searchHint": "Bars: searches; line: hit rate (right axis, counted days only)",
+  "analytics.chart.searchHint": "No data is shown as 0%; hollow dots mean no data",
   "analytics.legacy": "{count} legacy searches had no hit data and are excluded from the hit rate",
   "analytics.chart.review": "Review throughput",
   "analytics.chart.reviewHint": "{pending} pending review now",
@@ -804,8 +804,7 @@
   "activity.pack.returned": "Packed items",
   "activity.pack.omitted": "Budget omitted",
   "activity.pack.note": "Hits are direct query matches; the pack also contains standing preferences/project briefs and may be smaller than hits when the budget truncates it.",
-  "analytics.chart.searchMode": "Search quality view",
-  "analytics.chart.combined": "Bars + line",
-  "analytics.chart.rateOnly": "Rate only",
-  "analytics.search.sample": "{hits} hits / {counted} counted searches"
+  "analytics.search.sample": "{hits} hits / {counted} counted searches",
+  "analytics.search.noDataNote": "No counted searches; shown as 0%",
+  "analytics.search.noDataShort": "No data"
 }

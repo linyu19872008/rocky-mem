@@ -22,10 +22,11 @@ migration note.
   `detail_truncated`. Existing `detail_matched` / `detail_returned` semantics are
   unchanged.
 
-- **Search quality chart visibility.** The hit-rate line is thicker with a
-  surface halo and visible points, bars are quieter, the right axis is green,
-  and a “rate only” toggle expands the line. The tooltip reports hits, counted
-  searches and the resulting rate; legacy rows remain excluded.
+- **Search quality layout.** One card now has aligned volume bars and a
+  hit-rate line with independent axes and a shared timeline. No-data buckets are
+  shown as 0% with hollow points, so the line stays continuous without pretending
+  the value is a measured zero; the tooltip reports hits and counted searches.
+  Legacy rows remain excluded.
 
 ## [0.15.0] — 2026-12-09
 
