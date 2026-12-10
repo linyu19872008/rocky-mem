@@ -9,7 +9,7 @@ Until `1.0.0`, minor versions may include breaking changes. Breaking changes are
 always marked `!` in the commit subject and listed under **Changed** with a
 migration note.
 
-## [0.15.1] — 2026-12-10
+## [0.16.0] — 2026-12-10
 
 ### Changed
 
