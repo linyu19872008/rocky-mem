@@ -28,7 +28,14 @@ learnt something reusable.
 | You finished a non-trivial task | `mem_record` automatically, without waiting to be asked |
 | A standing preference/fact/constraint changed | `mem_remember` |
 | A retrieved item contradicted what you observed, or is stale | `mem_feedback` |
-| You used an experience and want to record its quality 0–10 | `mem_rate` |
+| You applied an experience and have a quality signal | `mem_rate` |
+
+## Rating after use
+
+Call `mem_rate` only after you actually applied or verified an experience. Use
+9–10 for a direct fix, 7–8.9 for a small adjustment, 5–6.9 for partial fit, and
+0–4.9 for misleading advice. One rating per agent; update your own rating rather
+than adding another. Do not rate entries you only read.
 
 ## When NOT to use it
 

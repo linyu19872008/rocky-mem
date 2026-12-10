@@ -20,6 +20,10 @@ migration note.
   bounded Bayesian-smoothed rating boost after trust/scope filters; trust and
   feedback semantics are unchanged. Schema 9 adds the rating table and aggregate
   columns.
+- **Rating guidance.** `mem_rate` now describes the post-use rubric in its tool
+  description; MCP instructions, the skill and `AGENTS.md` tell agents to rate
+  used experiences, and `mem_context`/`mem_search` packs plus `mem_get` include a
+  concise reminder. The DSH plugin adds a one-time tool-result nudge.
 
 ## [0.16.0] — 2026-12-10
 

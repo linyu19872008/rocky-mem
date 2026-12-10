@@ -106,6 +106,7 @@ func (s *Service) getExperience(ctx context.Context, uid string, includeRaw bool
 			"lang":         e.Lang, "sensitivity": e.Sensitivity,
 			"t_created": e.TCreated, "use_count": e.UseCount, "rev": e.Rev,
 			"rating_avg": ratingAvg(*e), "rating_count": e.RatingCount, "rating_smoothed": ratingSmoothed(*e),
+			"rating_hint": "If you apply this experience, call mem_rate with a 0.0-10.0 score before finishing.",
 		},
 		Evidence:    ev,
 		Tags:        tags,

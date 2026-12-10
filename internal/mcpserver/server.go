@@ -78,7 +78,7 @@ func New(api core.MemAPI, surface string) *mcp.Server {
 	mcp.AddTool(server, &mcp.Tool{
 		Name:        "mem_rate",
 		Title:       "Rate an experience",
-		Description: "Record or update one agent's 0.0-10.0 quality score for an experience. One rating per agent; the aggregate affects ranking.",
+		Description: "Call after you actually use an experience: score 9-10 solved as-is, 5-6.9 needed adjustment, 0-4.9 misleading. One rating per agent; note optional. Your score changes future ranking.",
 		InputSchema: rateSchema(),
 		Annotations: additiveAnnotations("Rate an experience", true),
 	}, makeRate(api, surface))

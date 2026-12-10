@@ -14,6 +14,7 @@ hold standing instructions; rocky-mem holds searchable lessons with provenance.
 | `mem_record` | Automatically after a non-trivial task (evidence mandatory) |
 | `mem_remember` | When a standing preference/fact/constraint changes |
 | `mem_feedback` | When a retrieved entry contradicted what you observed, or is stale |
+| `mem_rate` | After applying an experience, when you have a 0.0–10.0 quality signal |
 
 ## Protocol
 

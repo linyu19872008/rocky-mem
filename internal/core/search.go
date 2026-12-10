@@ -125,7 +125,7 @@ func (s *Service) Context(ctx context.Context, in ContextInput) (*PackResult, er
 	if len(exps) == 0 {
 		pack += "\n\n## Next\n- No project experience yet. Record build/test/run facts with mem_record; it is searchable immediately.\n"
 	} else {
-		pack += "\n\n## Next\n- Before finishing a non-trivial task, call mem_record without asking; provisional entries are searchable immediately.\n"
+		pack += "\n\n## Next\n- If you applied an experience from this pack, call mem_rate with a 0.0-10.0 score before finishing.\n- Before finishing a non-trivial task, call mem_record without asking; provisional entries are searchable immediately.\n"
 	}
 	_ = s.Store.InsertAudit(ctx, "read", "pack", nil, "",
 		auditdetail.Context(len(uids), len(mems), len(exps), resolved.ProjectID))
