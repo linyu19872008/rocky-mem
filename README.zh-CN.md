@@ -45,6 +45,10 @@ rockymem env --json          # "reachable": true
 浏览器打开 <http://127.0.0.1:7432>。Linux 下 `service install` 写 systemd user unit，
 macOS 下写 launchd agent；想前台运行就直接用 `rockymem serve`。
 
+macOS 从源码安装请用 `make install`：它会用稳定身份签名，并把运行目录移出
+Desktop/Documents。替换未签名二进制后反复出现的 TCC 弹窗见
+[docs/macos-tcc.md](docs/macos-tcc.md)。
+
 DeepSeek Harness 用户安装
 [`rocky-mem-dsh`](https://github.com/linyu19872008/rocky-mem-dsh) 插件：它注册
 MCP server 与技能，并在会话启动时注入上下文。

@@ -36,6 +36,11 @@ migration note.
   `check:enums` guard rejects raw enum JSX text, hardcoded confidence/chunks
   labels, and target types missing from either locale bundle.
 
+- **macOS TCC stability.** `make install` now signs the local binary with a
+  stable Developer ID identity and `com.rocky-mem.cli`; launchd and the stdio
+  MCP proxy run from `~/Library/Application Support/rocky-mem` so routine writes
+  do not require Desktop/Documents access. See `docs/macos-tcc.md`.
+
 ## [0.15.0] — 2026-12-09
 
 ### Added

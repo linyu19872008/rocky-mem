@@ -47,6 +47,11 @@ Open <http://127.0.0.1:7432> for the web UI. On Linux, `service install` writes
 a systemd user unit; on macOS, a launchd agent. If you prefer a foreground
 process, run `rockymem serve` instead.
 
+macOS source installs should use `make install`, which signs the binary with a
+stable identity and keeps runtime paths out of Desktop/Documents. See
+[docs/macos-tcc.md](docs/macos-tcc.md) for the TCC prompt that can appear after
+replacing an unsigned binary.
+
 DeepSeek Harness users install the
 [`rocky-mem-dsh`](https://github.com/linyu19872008/rocky-mem-dsh) bundle: it
 registers the MCP server and skill and injects context at session start.

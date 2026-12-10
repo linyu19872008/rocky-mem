@@ -1,6 +1,7 @@
-.PHONY: build web test lint doctor seed serve backup mcp-smoke verify-skill verify-tier0 verify-tier1 verify-tier2 verify-tier3 verify-postgres
+.PHONY: build web test lint doctor seed serve backup mcp-smoke install verify-skill verify-tier0 verify-tier1 verify-tier2 verify-tier3 verify-postgres
 
 BINARY ?= bin/rockymem
+CODESIGN_IDENTITY ?= $(shell security find-identity -v -p codesigning 2>/dev/null | sed -n 's/.*"\(Developer ID Application:.*\)"/\1/p' | head -1)
 DSN ?= sqlite://$(CURDIR)/.local/rocky-mem.db
 BACKUP_DIR ?= $(CURDIR)/.local/backups
 BACKUP_RETAIN ?= 14
@@ -14,6 +15,12 @@ web:
 build: web
 	mkdir -p bin
 	go build -o $(BINARY) ./cmd/rockymem
+
+# Install and sign the local binary with a stable identity. Ad-hoc binaries get
+# a new designated requirement after every rebuild, which makes macOS TCC ask
+# for Desktop/Documents access again.
+install: build
+	CODESIGN_IDENTITY="$(CODESIGN_IDENTITY)" ./scripts/install-local.sh
 
 test: web
 	pnpm --dir web typecheck

@@ -9,6 +9,10 @@ if [ ! -x "$bin" ]; then
 fi
 
 export ROCKYMEM_HOME="${ROCKYMEM_HOME:-$HOME/Library/Application Support/rocky-mem}"
+# Keep the stdio proxy out of Desktop/Documents so macOS TCC does not ask for
+# workspace access on every launch or write.
+mkdir -p "$ROCKYMEM_HOME"
+cd "$ROCKYMEM_HOME"
 # Agent transport is service-only. `rockymem mcp` fails closed when the daemon
 # is unreachable; it must never open SQLite itself.
 exec "$bin" mcp
