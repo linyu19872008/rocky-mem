@@ -9,7 +9,8 @@ import {
   relativeTime,
   surfaceLabel,
   targetLabel,
-  targetTypeLabel,
+  targetTypeLabelValue,
+  TARGET_TYPES,
   type ActivityItem,
 } from "../lib/activity";
 import { ActivityDrawer } from "../components/ActivityDrawer";
@@ -45,7 +46,6 @@ const RANGES: { days: Range; key: string }[] = [
 ];
 
 const ACTIONS = ["read", "write", "update", "verify", "reject", "resolve", "archive", "backup", "export", "purge"];
-const TARGETS = ["memory", "experience", "source", "chunk", "pack", "store", "meta"];
 
 function dayKey(intl: ReturnType<typeof useIntl>, ts: number): string {
   const d = new Date(ts * 1000);
@@ -321,7 +321,7 @@ export function AuditPage() {
 
   function renderTarget(item: ActivityItem) {
     const labelText = targetLabel(intl, item);
-    const typeText = targetTypeLabel(intl, item);
+    const typeText = targetTypeLabelValue(intl, item.target_type);
     const uid = (item.target_uid || "").trim();
     if (item.target_type === "pack" || !uid) {
       return <span className="kind">{labelText}</span>;
@@ -459,9 +459,9 @@ export function AuditPage() {
         <label className="select-wrap">
           <select className="select" value={target} onChange={(e) => setTarget(e.target.value)} aria-label={intl.formatMessage({ id: "activity.filter.target" })}>
             <option value="all">{intl.formatMessage({ id: "activity.filter.allTargets" })}</option>
-            {TARGETS.map((t) => (
+            {TARGET_TYPES.map((t) => (
               <option key={t} value={t}>
-                {label(intl, "kind", t)}
+                {targetTypeLabelValue(intl, t)}
               </option>
             ))}
           </select>

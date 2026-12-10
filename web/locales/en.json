@@ -308,7 +308,7 @@
   "label.scope.session": "session",
   "label.scope.team": "team",
   "label.kind.source": "source",
-  "label.kind.chunk": "chunk",
+  "label.kind.chunk": "Chunk",
   "label.kind.unknown": "unknown",
   "label.relation.contradicts": "contradicts",
   "label.relation.complements": "complements",

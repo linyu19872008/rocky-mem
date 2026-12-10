@@ -31,8 +31,10 @@ migration note.
 
 - **Localized enum labels.** The trust donut tooltip now uses the same localized
   trust labels as its legend; inbox confidence and compose chunk counts go
-  through `intl`. A `check:enums` guard rejects raw enum JSX text and the two
-  previously hardcoded labels.
+  through `intl`; the audit target dropdown uses one centralized target-type
+  map, and unknown surface/actor values fall back to localized labels. A
+  `check:enums` guard rejects raw enum JSX text, hardcoded confidence/chunks
+  labels, and target types missing from either locale bundle.
 
 ## [0.15.0] — 2026-12-09
 
