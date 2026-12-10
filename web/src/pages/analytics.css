@@ -392,3 +392,27 @@
 .chart-body.search-merged {
   height: 260px;
 }
+
+.chart-legend .bar-swatch {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+}
+
+.chart-legend .line-swatch {
+  width: 18px;
+  height: 2px;
+  border-radius: 99px;
+}
+
+.chart-tooltip-note {
+  margin-block-start: 5px;
+  padding-block-start: 5px;
+  border-block-start: 1px solid var(--line);
+  color: var(--faint);
+  font-size: 10.5px;
+}
+
+.chart-body.search-merged.rate-only {
+  height: 300px;
+}

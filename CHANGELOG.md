@@ -22,6 +22,11 @@ migration note.
   `detail_truncated`. Existing `detail_matched` / `detail_returned` semantics are
   unchanged.
 
+- **Search quality chart visibility.** The hit-rate line is thicker with a
+  surface halo and visible points, bars are quieter, the right axis is green,
+  and a “rate only” toggle expands the line. The tooltip reports hits, counted
+  searches and the resulting rate; legacy rows remain excluded.
+
 ## [0.15.0] — 2026-12-09
 
 ### Added

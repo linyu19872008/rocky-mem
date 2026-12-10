@@ -127,7 +127,7 @@ function ChartTooltip({
   );
 }
 
-type SearchPoint = { total?: number; rate?: number | null };
+type SearchPoint = { total?: number; hits?: number; counted?: number; rate?: number | null };
 
 function SearchTooltip({
   active,
@@ -135,12 +135,12 @@ function SearchTooltip({
   label,
 }: {
   active?: boolean;
-  payload?: Array<{ payload?: SearchPoint }>;
+  payload?: Array<{ name?: string; payload?: SearchPoint }>;
   label?: string;
 }) {
   const intl = useIntl();
   if (!active || !payload?.length) return null;
-  const row = payload[0]?.payload;
+  const row = payload.find((item) => item.name !== "__rateHalo")?.payload;
   if (!row) return null;
   return (
     <div className="chart-tooltip">
@@ -154,6 +154,12 @@ function SearchTooltip({
         <span className="chart-tooltip-dot" style={{ background: "var(--ok)" }} />
         <span>{intl.formatMessage({ id: "analytics.chart.hitRate" })}</span>
         <b>{row.rate == null ? "—" : `${Math.round(row.rate * 100)}%`}</b>
+      </div>
+      <div className="chart-tooltip-note">
+        {intl.formatMessage(
+          { id: "analytics.search.sample" },
+          { hits: row.hits || 0, counted: row.counted || 0 },
+        )}
       </div>
     </div>
   );
@@ -298,6 +304,7 @@ export function AnalyticsPage() {
   }
 
   const [growthMode, setGrowthMode] = useState<"new" | "cumulative">("cumulative");
+  const [rateOnly, setRateOnly] = useState(false);
   const series = data?.series;
   const hasCreated = {
     memory: (series?.created.memory || []).some((n) => n > 0),
@@ -337,7 +344,7 @@ export function AnalyticsPage() {
       const total = series.search.total[i] || 0;
       const counted = total - (series.search.uncounted[i] || 0);
       const hits = series.search.hit[i] || 0;
-      return { label: shortDate(label), total, rate: counted > 0 ? hits / counted : null };
+      return { label: shortDate(label), total, hits, counted, rate: counted > 0 ? hits / counted : null };
     });
   }, [series]);
 
@@ -562,18 +569,29 @@ export function AnalyticsPage() {
               wide
               title={<FormattedMessage id="analytics.chart.search" />}
               hint={<FormattedMessage id="analytics.chart.searchHint" />}
+              actions={
+                <div className="segmented small" role="tablist" aria-label={intl.formatMessage({ id: "analytics.chart.searchMode" })}>
+                  <button type="button" role="tab" aria-selected={!rateOnly} className={!rateOnly ? "active" : ""} onClick={() => setRateOnly(false)}>
+                    <FormattedMessage id="analytics.chart.combined" />
+                  </button>
+                  <button type="button" role="tab" aria-selected={rateOnly} className={rateOnly ? "active" : ""} onClick={() => setRateOnly(true)}>
+                    <FormattedMessage id="analytics.chart.rateOnly" />
+                  </button>
+                </div>
+              }
             >
               <div className="chart-legend">
-                <span><i style={{ background: "var(--button)" }} /><FormattedMessage id="analytics.legend.searches" /></span>
-                <span><i style={{ background: "var(--ok)" }} /><FormattedMessage id="analytics.chart.hitRate" /></span>
+                {!rateOnly ? <span><i className="bar-swatch" style={{ background: "var(--button)" }} /><FormattedMessage id="analytics.legend.searches" /></span> : null}
+                <span><i className="line-swatch" style={{ background: "var(--ok)" }} /><FormattedMessage id="analytics.chart.hitRate" /></span>
               </div>
-              <div className="chart-body search-merged">
+              <div className={`chart-body search-merged ${rateOnly ? "rate-only" : ""}`}>
                 <ResponsiveContainer width="100%" height="100%">
                   <ComposedChart data={searchSeries} margin={{ top: 8, right: 4, bottom: 0, left: 0 }}>
                     <CartesianGrid stroke="var(--line)" strokeDasharray="3 3" vertical={false} />
                     <XAxis dataKey="label" interval="preserveStartEnd" tick={{ fill: "var(--muted)", fontSize: 11 }} tickLine={false} axisLine={false} minTickGap={24} />
                     <YAxis
                       yAxisId="count"
+                      hide={rateOnly}
                       allowDecimals={false}
                       tick={{ fill: "var(--muted)", fontSize: 11 }}
                       tickLine={false}
@@ -585,28 +603,48 @@ export function AnalyticsPage() {
                       orientation="right"
                       domain={[0, 1]}
                       tickFormatter={(v) => `${Math.round(Number(v) * 100)}%`}
-                      tick={{ fill: "var(--muted)", fontSize: 11 }}
+                      tick={{ fill: "var(--ok)", fontSize: 11, fontWeight: 600 }}
                       tickLine={false}
                       axisLine={false}
                       width={44}
                     />
                     <Tooltip content={<SearchTooltip />} cursor={{ fill: "var(--surface-2)" }} />
-                    <Bar
-                      yAxisId="count"
-                      dataKey="total"
-                      name={intl.formatMessage({ id: "analytics.legend.searches" })}
-                      fill="var(--button)"
-                      radius={[3, 3, 0, 0]}
+                    {!rateOnly ? (
+                      <Bar
+                        yAxisId="count"
+                        dataKey="total"
+                        name={intl.formatMessage({ id: "analytics.legend.searches" })}
+                        fill="var(--button)"
+                        fillOpacity={0.75}
+                        maxBarSize={18}
+                        radius={[3, 3, 0, 0]}
+                        isAnimationActive={false}
+                      />
+                    ) : null}
+                    <Line
+                      yAxisId="rate"
+                      type="linear"
+                      dataKey="rate"
+                      name="__rateHalo"
+                      stroke="var(--surface)"
+                      strokeWidth={6}
+                      dot={false}
+                      activeDot={false}
+                      legendType="none"
+                      connectNulls={false}
                       isAnimationActive={false}
                     />
                     <Line
                       yAxisId="rate"
-                      type="monotone"
+                      type="linear"
                       dataKey="rate"
                       name={intl.formatMessage({ id: "analytics.chart.hitRate" })}
                       stroke="var(--ok)"
-                      strokeWidth={2}
-                      dot={{ r: 2, fill: "var(--ok)", strokeWidth: 0 }}
+                      strokeWidth={3}
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      dot={{ r: 3.5, fill: "var(--ok)", stroke: "var(--surface)", strokeWidth: 2 }}
+                      activeDot={{ r: 5, fill: "var(--ok)", stroke: "var(--surface)", strokeWidth: 2 }}
                       connectNulls={false}
                       isAnimationActive={false}
                     />
