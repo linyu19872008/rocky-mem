@@ -41,6 +41,12 @@ migration note.
   MCP proxy run from `~/Library/Application Support/rocky-mem` so routine writes
   do not require Desktop/Documents access. See `docs/macos-tcc.md`.
 
+- **Settings page UX.** The page now uses a centered 1040px shell, language and
+  appearance cards, a health status summary with KPI/status badges and refresh,
+  a two-column data action grid with per-action busy/feedback states, and
+  URL-backed tabs with keyboard navigation. Language changes show an explicit
+  refresh action; backups expose the last result and copyable path.
+
 ## [0.15.0] — 2026-12-09
 
 ### Added
