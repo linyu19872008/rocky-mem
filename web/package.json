@@ -9,7 +9,8 @@
     "typecheck": "tsc --noEmit",
     "preview": "vite preview",
     "i18n:check": "node scripts/i18n-check.mjs",
-    "check:dialogs": "node scripts/check-dialogs.mjs"
+    "check:dialogs": "node scripts/check-dialogs.mjs",
+    "check:enums": "node scripts/check-ui-enums.mjs"
   },
   "dependencies": {
     "react": "^19.3.1",

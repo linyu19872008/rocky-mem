@@ -57,6 +57,12 @@ Analytics uses `GET /api/v1/analytics?from=&to=&bucket=&tz_offset=`. It returns 
 
 ## Locale resolution
 
+**Enum values are not data.** Trust, status, action, surface and review enums
+must go through `intl.formatMessage` or `label()`. UIDs, queries, tags, project
+names, paths and raw JSON are data and stay verbatim. A static
+`check:enums` guard rejects raw `active/proposed/contested/stale/falsified/archived`
+JSX text, hardcoded `confidence ${...}` and raw `... chunks` labels.
+
 1. `?lang=`
 2. Cookie `rocky_mem_locale`
 3. `Accept-Language`

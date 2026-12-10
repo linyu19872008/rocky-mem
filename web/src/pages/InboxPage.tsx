@@ -507,7 +507,7 @@ export function InboxPage() {
                     {[
                       row.symptom,
                       row.exp_type ? label(intl, "expType", row.exp_type) : "",
-                      row.confidence != null ? `confidence ${row.confidence}` : "",
+                      row.confidence != null ? intl.formatMessage({ id: "inbox.confidence" }, { value: row.confidence }) : "",
                     ]
                       .filter(Boolean)
                       .join(" · ")}
@@ -557,7 +557,7 @@ export function InboxPage() {
                     {[
                       row.symptom,
                       row.exp_type ? label(intl, "expType", row.exp_type) : "",
-                      row.confidence != null ? `confidence ${row.confidence}` : "",
+                      row.confidence != null ? intl.formatMessage({ id: "inbox.confidence" }, { value: row.confidence }) : "",
                     ]
                       .filter(Boolean)
                       .join(" · ")}

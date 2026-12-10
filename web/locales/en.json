@@ -806,5 +806,7 @@
   "activity.pack.note": "Hits are direct query matches; the pack also contains standing preferences/project briefs and may be smaller than hits when the budget truncates it.",
   "analytics.search.sample": "{hits} hits / {counted} counted searches",
   "analytics.search.noDataNote": "No counted searches; shown as 0%",
-  "analytics.search.noDataShort": "No data"
+  "analytics.search.noDataShort": "No data",
+  "inbox.confidence": "confidence {value}",
+  "compose.chunkCount": "{count} chunks"
 }

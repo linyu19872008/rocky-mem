@@ -29,6 +29,11 @@ migration note.
   Only the hovered panel renders a tooltip, so the shared syncId no longer produces
   two bubbles. Legacy rows remain excluded.
 
+- **Localized enum labels.** The trust donut tooltip now uses the same localized
+  trust labels as its legend; inbox confidence and compose chunk counts go
+  through `intl`. A `check:enums` guard rejects raw enum JSX text and the two
+  previously hardcoded labels.
+
 ## [0.15.0] — 2026-12-09
 
 ### Added

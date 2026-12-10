@@ -8,6 +8,7 @@ BACKUP_RETAIN ?= 14
 web:
 	pnpm --dir web install --frozen-lockfile
 	pnpm --dir web i18n:check
+	pnpm --dir web check:enums
 	pnpm --dir web build
 
 build: web

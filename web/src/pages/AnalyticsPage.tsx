@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useSearchParams } from "react-router-dom";
-import { FormattedMessage, useIntl } from "react-intl";
+import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 import {
   Bar,
   BarChart,
@@ -186,6 +186,43 @@ function RateDot({
       strokeWidth={payload?.hasData ? 0 : 1.5}
       opacity={payload?.hasData ? 1 : 0.65}
     />
+  );
+}
+
+function trustLabel(intl: IntlShape, trust: string): string {
+  return intl.formatMessage({
+    id: `analytics.trust.${trust}`,
+    defaultMessage: intl.formatMessage({ id: "entry.trust.unknown" }),
+  });
+}
+
+type TrustRow = { trust?: string; count?: number };
+
+function TrustTooltip({
+  active,
+  payload,
+}: {
+  active?: boolean;
+  payload?: Array<{ payload?: TrustRow }>;
+}) {
+  const intl = useIntl();
+  if (!active || !payload?.length) return null;
+  const row = payload[0]?.payload;
+  if (!row?.trust) return null;
+  return (
+    <div className="chart-tooltip">
+      <div className="chart-tooltip-label">
+        {intl.formatMessage({ id: "analytics.chart.trust" })}
+      </div>
+      <div className="chart-tooltip-row">
+        <span
+          className="chart-tooltip-dot"
+          style={{ background: trustColor[row.trust] || "var(--muted)" }}
+        />
+        <span>{trustLabel(intl, row.trust)}</span>
+        <b>{row.count ?? 0}</b>
+      </div>
+    </div>
   );
 }
 
@@ -576,7 +613,7 @@ export function AnalyticsPage() {
                       <Pie data={trust} dataKey="count" nameKey="trust" innerRadius="62%" outerRadius="86%" paddingAngle={2} stroke="none" isAnimationActive={false}>
                         {trust.map((item) => <Cell key={item.trust} fill={trustColor[item.trust] || "var(--muted)"} />)}
                       </Pie>
-                      <Tooltip content={<ChartTooltip />} />
+                      <Tooltip content={<TrustTooltip />} />
                     </PieChart>
                   </ResponsiveContainer>
                   <div className="trust-center">
@@ -588,7 +625,7 @@ export function AnalyticsPage() {
                   {trust.map((item) => (
                     <div key={item.trust}>
                       <span className="trust-dot" style={{ background: trustColor[item.trust] || "var(--muted)" }} />
-                      <FormattedMessage id={`analytics.trust.${item.trust}`} defaultMessage={item.trust} />
+                      {trustLabel(intl, item.trust)}
                       <b>{item.count}</b>
                     </div>
                   ))}
