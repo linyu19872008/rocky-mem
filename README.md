@@ -20,7 +20,7 @@ Memory is state. Experience is a ledger. Both are searchable in one call.
 
 ---
 
-**v0.17.0 · contract 3 · schema 9.** A local daemon, seven MCP tools, and an
+**v0.17.1 · contract 3 · schema 9.** A local daemon, seven MCP tools, and an
 embedded web UI. SQLite solo is supported; PostgreSQL is a single-user
 alternative store, not a collaboration backend.
 

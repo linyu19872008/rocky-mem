@@ -9,6 +9,14 @@ Until `1.0.0`, minor versions may include breaking changes. Breaking changes are
 always marked `!` in the commit subject and listed under **Changed** with a
 migration note.
 
+## [0.17.1] — 2026-12-11
+
+### Changed
+
+- Dependency maintenance: `modernc.org/sqlite` 1.64.0, `golang.org/x/sys`
+  0.51.0, `actions/setup-node` 7.2.0, `react-intl` 12.2.3, Vite 8.4.1 and
+  `@vitejs/plugin-react` 6.3.1. No contract or schema change.
+
 ## [0.17.0] — 2026-12-10
 
 ### Added
